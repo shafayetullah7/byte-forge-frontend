@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 const origin = process.env.FIXTURE_ORIGIN ?? "http://127.0.0.1:3177";
-const browser = await chromium.launch({ headless: true });
+const channel = process.env.FIXTURE_CHROME_CHANNEL;
+const browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
+console.error("browser version:", browser.version());
 try {
   const context = await browser.newContext();
   const page = await context.newPage();

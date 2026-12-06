@@ -10,8 +10,13 @@ permissions:
 
 jobs:
   fixture:
+    name: fixture-${{ matrix.gate }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [http, browser, alpine]
     defaults:
       run:
         working-directory: experiments/solid2-compatibility
@@ -63,29 +68,29 @@ jobs:
       - name: Strict lint
         run: pnpm lint
       - name: HTTP SSR and server contract acceptance
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: matrix.gate == 'http'
         run: |
           set -euo pipefail
           node dist/server/node.js > "$RUNNER_TEMP/solid2/server.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
           pnpm smoke | tee "$RUNNER_TEMP/solid2/smoke.json"
-      - name: Preserve HTTP evidence immediately
-        if: ${{ always() && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: solid2-http-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/solid2/smoke.json
-            ${{ runner.temp }}/solid2/server.log
-          if-no-files-found: warn
-          retention-days: 30
-      - name: Install Chromium for hydrated browser tests
+      - name: Prepare browser for hydrated tests
         id: chromium
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm exec playwright install --with-deps chromium
+        if: matrix.gate == 'browser'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version | tee "$RUNNER_TEMP/solid2/browser-version.txt"
+            echo "FIXTURE_CHROME_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else
+            pnpm exec playwright install chromium
+            pnpm exec playwright --version | tee "$RUNNER_TEMP/solid2/browser-version.txt"
+          fi
       - name: Hydrated browser and server function acceptance
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        if: matrix.gate == 'browser'
         run: |
           set -euo pipefail
           node dist/server/node.js > "$RUNNER_TEMP/solid2/browser-server.log" 2>&1 &
@@ -98,7 +103,7 @@ jobs:
           done
           pnpm browser | tee "$RUNNER_TEMP/solid2/browser.json"
       - name: Alpine runtime without source or dev dependencies
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: matrix.gate == 'alpine'
         run: |
           set -euo pipefail
           docker build -t solid2-fixture:ci .
@@ -109,7 +114,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: solid2-compatibility-${{ github.sha }}
+          name: solid2-${{ matrix.gate }}-${{ github.sha }}
           path: ${{ runner.temp }}/solid2/
           if-no-files-found: ignore
           retention-days: 30
