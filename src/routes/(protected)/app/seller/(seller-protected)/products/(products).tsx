@@ -1,5 +1,5 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
-import { createMemo, createSignal, Show, Loading, Errored, createEffect } from "solid-js";
+import { createMemo, createSignal, Show, Loading, Errored, onSettled, latest, isPending } from "solid-js";
 
 import { useI18n } from "~/i18n";
 import { getProducts } from "~/lib/api/endpoints/seller/products.api";
@@ -38,7 +38,8 @@ export default function ProductsPage() {
   const [currentPage, setCurrentPage] = createSignal(1);
   const ITEMS_PER_PAGE = 10;
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-sort-panel]")) {
@@ -66,21 +67,8 @@ export default function ProductsPage() {
     { deferStream: true }
   );
 
-  const [stableProducts, setStableProducts] = createSignal<{
-    data: any[];
-    meta: { total: number; pages: number };
-  } | undefined>(undefined);
-  const [isRefetching, setIsRefetching] = createSignal(false);
-
-  createEffect(() => {
-    const d = productsData();
-    if (d !== undefined) {
-      setStableProducts(d);
-      setIsRefetching(false);
-    } else if (stableProducts() !== undefined) {
-      setIsRefetching(true);
-    }
-  });
+  const stableProducts = () => latest(productsData);
+  const isRefetching = () => isPending(productsData) && stableProducts() !== undefined;
 
   const products = createMemo(() => stableProducts()?.data ?? []);
   const meta = createMemo(() => stableProducts()?.meta);

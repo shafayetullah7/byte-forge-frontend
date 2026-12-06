@@ -1,3 +1,4 @@
+import { normalizeBoundaryError } from "~/components/errors";
 import { action, useAction, useSubmission } from "@solidjs/router";
 import { Loading, createMemo, createEffect, createSignal, Show, For } from "solid-js";
 import { Errored } from "solid-js";
@@ -148,43 +149,43 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
   const totalMovementPages = createMemo(() => movements()?.meta?.pages ?? 1);
 
-  createEffect(() => {
-    if (restockSubmission.result?.success === false && restockSubmission.result?.error) {
-      const msg = restockSubmission.result.error.message;
+  createEffect(() => restockSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      const msg = result.error.message;
       toaster.error(msg.includes(".") ? msg : msg || t("seller.products.inventoryDetail.restockFailed"));
     }
   });
 
-  createEffect(() => {
-    if (restockSubmission.result?.success === true && !restockSubmission.pending) {
+  createEffect(() => [restockSubmission.result, restockSubmission.pending] as const, ([result, pending]) => {
+    if (result?.success === true && !pending) {
       toaster.success(t("seller.products.inventoryDetail.restockSuccess"));
       setShouldCloseModal(true);
     }
   });
 
-  createEffect(() => {
-    if (adjustSubmission.result?.success === false && adjustSubmission.result?.error) {
-      const msg = adjustSubmission.result.error.message;
+  createEffect(() => adjustSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      const msg = result.error.message;
       toaster.error(msg.includes(".") ? msg : msg || t("seller.products.inventoryDetail.adjustFailed"));
     }
   });
 
-  createEffect(() => {
-    if (adjustSubmission.result?.success === true && !adjustSubmission.pending) {
+  createEffect(() => [adjustSubmission.result, adjustSubmission.pending] as const, ([result, pending]) => {
+    if (result?.success === true && !pending) {
       toaster.success(t("seller.products.inventoryDetail.adjustSuccess"));
       setShouldCloseModal(true);
     }
   });
 
-  createEffect(() => {
-    if (damagedSubmission.result?.success === false && damagedSubmission.result?.error) {
-      const msg = damagedSubmission.result.error.message;
+  createEffect(() => damagedSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      const msg = result.error.message;
       toaster.error(msg.includes(".") ? msg : msg || t("seller.products.inventoryDetail.damagedFailed"));
     }
   });
 
-  createEffect(() => {
-    if (damagedSubmission.result?.success === true && !damagedSubmission.pending) {
+  createEffect(() => [damagedSubmission.result, damagedSubmission.pending] as const, ([result, pending]) => {
+    if (result?.success === true && !pending) {
       toaster.success(t("seller.products.inventoryDetail.damagedSuccess"));
       setShouldCloseModal(true);
     }
@@ -269,14 +270,14 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
     setShouldCloseModal(false);
   };
 
-  createEffect(() => {
-    if (shouldCloseModal()) {
+  createEffect(shouldCloseModal, (shouldClose) => {
+    if (shouldClose) {
       handleCloseModal();
     }
   });
 
   return (
-    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="inventory" />}>
+    <Errored fallback={(error) => <SectionErrorFallback error={normalizeBoundaryError(error())} title="inventory" />}>
       <Loading fallback={
         <div class="flex items-center justify-center py-12">
           <SpinnerIcon class="h-8 w-8 text-gray-400 animate-spin" />
@@ -364,7 +365,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
               <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2">
-                  <Errored fallback={(error) => <SectionErrorFallback error={error()} title="variant stock" />}>
+                  <Errored fallback={(error) => <SectionErrorFallback error={normalizeBoundaryError(error())} title="variant stock" />}>
                     <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
                       <div class="px-6 py-4 border-b border-cream-200 dark:border-forest-700 flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -395,7 +396,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                   </Errored>
                 </div>
                 <div>
-                  <Errored fallback={(error) => <SectionErrorFallback error={error()} title="stock movements" />}>
+                  <Errored fallback={(error) => <SectionErrorFallback error={normalizeBoundaryError(error())} title="stock movements" />}>
                     <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
                       <div class="px-6 py-4 border-b border-cream-200 dark:border-forest-700 flex items-center justify-between">
                         <div class="flex items-center gap-2">

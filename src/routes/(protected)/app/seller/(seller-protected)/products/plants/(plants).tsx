@@ -1,9 +1,9 @@
-import { createSignal, createMemo, For, Show, Loading, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, Loading, onSettled, latest, isPending } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
-import type { PlantFilter, PlantListResponse, PlantStatus } from "~/lib/api/types/seller.types";
+import type { PlantFilter, PlantStatus } from "~/lib/api/types/seller.types";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { FilterIcon, ChevronLeftIcon, ChevronRightIcon, ArchiveIcon, SortIcon, PackageIcon, PlusIcon, XIcon, MagnifyingGlassIcon, FolderIcon, DollarSignIcon, CubeIcon, ClockIcon, CheckCircleIcon, Squares2x2Icon, TagIcon } from "~/components/icons";
@@ -66,7 +66,8 @@ export default function PlantsPage() {
   const [currentPage, setCurrentPage] = createSignal(1);
   const ITEMS_PER_PAGE = 10;
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-sort-panel]")) {
@@ -117,19 +118,8 @@ export default function PlantsPage() {
   const tagGroupsData = createMemo(() => getTags(), { deferStream: true });
 
   // Stable signal pattern - keeps showing old data during refetch (prevents blinking)
-  const [stablePlants, setStablePlants] = createSignal<PlantListResponse | undefined>(undefined);
-  const [isRefetching, setIsRefetching] = createSignal(false);
-
-  createEffect(() => {
-    const d = apiData();
-    if (d !== undefined) {
-      setStablePlants(d);
-      setIsRefetching(false);
-    } else if (stablePlants() !== undefined) {
-      // apiData is undefined but we have stable data → refetching
-      setIsRefetching(true);
-    }
-  });
+  const stablePlants = () => latest(apiData);
+  const isRefetching = () => isPending(apiData) && stablePlants() !== undefined;
 
   const flatCategories = createMemo<CategoryOption[]>(() => {
     const tree = categoryTreeData();
