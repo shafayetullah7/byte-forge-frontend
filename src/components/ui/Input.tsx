@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { splitProps, Show, createUniqueId, createMemo } from "solid-js";
+import { Show, createUniqueId, createMemo } from "solid-js";
 import {
   fieldControlClass,
   fieldCounter,
@@ -18,14 +18,11 @@ export interface InputProps extends Omit<JSX.InputHTMLAttributes<HTMLInputElemen
 }
 
 export default function Input(props: InputProps) {
-  const [local, others] = splitProps(props, [
-    "label",
-    "error",
-    "class",
-    "required",
-    "maxLength",
-    "size",
-  ]);
+  const local = props;
+  const others = () => {
+    const { label, error, class, required, maxLength, size, ...attributes } = props;
+    return attributes;
+  };
 
   const inputId = createUniqueId();
   const size = () => local.size ?? "md";
@@ -83,9 +80,9 @@ export default function Input(props: InputProps) {
         <input
           id={inputId}
           class={inputClass()}
-          {...others}
+          {...others()}
           onInput={onInputHandler}
-          aria-invalid={!!local.error}
+          aria-invalid={local.error ? "true" : "false"}
           aria-describedby={local.error ? errorId : undefined}
         />
         <Show when={hasCounter()}>

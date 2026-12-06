@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createContext, createEffect, createSignal, useContext, onMount } from "solid-js";
+import { createContext, createEffect, createSignal, useContext, onSettled } from "solid-js";
 import { isServer } from "@solidjs/web";
 
 export type Theme = "light" | "dark" | "system";
@@ -20,7 +20,7 @@ export function ThemeProvider(props: {
     const [systemTheme, setSystemTheme] = createSignal<"light" | "dark">("light");
 
     // Sync with system preference
-    onMount(() => {
+    onSettled(() => {
         const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
         setSystemTheme(mediaQuery.matches ? "dark" : "light");
 
@@ -38,9 +38,7 @@ export function ThemeProvider(props: {
     };
 
     // Sync theme class and cookies
-    createEffect(() => {
-        const currentTheme = resolvedTheme();
-        const locTheme = theme();
+    createEffect(() => [resolvedTheme(), theme()] as const, ([currentTheme, locTheme]) => {
 
         if (!isServer) {
             // Update cookie
@@ -63,7 +61,7 @@ export function ThemeProvider(props: {
     };
 
     return (
-        <ThemeContext.Provider value={value}>{props.children}</ThemeContext.Provider>
+        <ThemeContext value={value}>{props.children}</ThemeContext>
     );
 }
 

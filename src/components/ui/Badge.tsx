@@ -1,12 +1,15 @@
 import type { JSX } from "@solidjs/web";
-import { splitProps } from "solid-js";
 
 export interface BadgeProps extends JSX.HTMLAttributes<HTMLSpanElement> {
   variant?: "forest" | "sage" | "terracotta" | "cream" | "default";
 }
 
 export default function Badge(props: BadgeProps) {
-  const [local, others] = splitProps(props, ["variant", "class", "children"]);
+  const local = props;
+  const others = () => {
+    const { variant, class, children, ...attributes } = props;
+    return attributes;
+  };
 
   const variant = () => local.variant || "default";
 
@@ -29,7 +32,7 @@ export default function Badge(props: BadgeProps) {
     }`;
 
   return (
-    <span class={classes()} {...others}>
+    <span class={classes()} {...others()}>
       {local.children}
     </span>
   );

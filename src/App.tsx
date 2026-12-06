@@ -1,4 +1,4 @@
-import { MetaProvider, Title, Meta } from "@solidjs/meta";
+import { Title, Meta } from "@solidjs/meta";
 import { Router } from "./router";
 import { Loading, createEffect } from "solid-js";
 import { revalidate } from "@solidjs/router";
@@ -66,11 +66,11 @@ export default function App() {
   });
 
   return (
-    <I18nContext.Provider value={i18n}>
+    <I18nContext value={i18n}>
       <ThemeProvider initialTheme={initialTheme}>
         <Router>
           {(props) => (
-            <MetaProvider>
+            <>
               <Title>Byte Forge</Title>
               <Meta
                 name="description"
@@ -90,10 +90,10 @@ export default function App() {
                 {props.children}
                 <Toaster />
               </Loading>
-            </MetaProvider>
+            </>
           )}
         </Router>
       </ThemeProvider>
-    </I18nContext.Provider>
+    </I18nContext>
   );
 }

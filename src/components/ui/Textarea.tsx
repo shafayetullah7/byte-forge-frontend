@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { splitProps, Show, createUniqueId, createMemo } from "solid-js";
+import { Show, createUniqueId, createMemo } from "solid-js";
 import {
   fieldControlClass,
   fieldCounterIdle,
@@ -17,14 +17,11 @@ export interface TextareaProps extends JSX.TextareaHTMLAttributes<HTMLTextAreaEl
 }
 
 export default function Textarea(props: TextareaProps) {
-  const [local, others] = splitProps(props, [
-    "label",
-    "error",
-    "class",
-    "required",
-    "maxLength",
-    "size",
-  ]);
+  const local = props;
+  const others = () => {
+    const { label, error, class, required, maxLength, size, ...attributes } = props;
+    return attributes;
+  };
 
   const textareaId = createUniqueId();
   const size = () => local.size ?? "md";
@@ -82,9 +79,9 @@ export default function Textarea(props: TextareaProps) {
         <textarea
           id={textareaId}
           class={textareaClass()}
-          {...others}
+          {...others()}
           onInput={onInputHandler}
-          aria-invalid={!!local.error}
+          aria-invalid={local.error ? "true" : "false"}
           aria-describedby={local.error ? errorId : undefined}
         />
         <Show when={hasCounter()}>

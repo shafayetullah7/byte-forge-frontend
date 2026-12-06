@@ -26,7 +26,7 @@ export const dictionaries = {
 
 const CONTEXT_ID = "byteforge_i18n_context";
 
-function getContext(): Context<I18nContextInterface | undefined> {
+function getContext(): Context<I18nContextInterface> {
   if (import.meta.env.DEV) {
     const globalContext = (globalThis as any)[CONTEXT_ID];
     if (globalContext) return globalContext;

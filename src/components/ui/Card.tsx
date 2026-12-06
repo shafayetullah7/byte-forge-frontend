@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { splitProps, Show } from "solid-js";
+import { Show } from "solid-js";
 
 export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
   variant?: "default" | "bordered" | "tinted";
@@ -8,13 +8,11 @@ export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
 }
 
 export default function Card(props: CardProps) {
-  const [local, others] = splitProps(props, [
-    "variant",
-    "class",
-    "title",
-    "description",
-    "children",
-  ]);
+  const local = props;
+  const others = () => {
+    const { variant, class, title, description, children, ...attributes } = props;
+    return attributes;
+  };
 
   const variant = () => local.variant || "default";
 
@@ -31,7 +29,7 @@ export default function Card(props: CardProps) {
   const classes = () => `${baseStyles} ${variantStyles[variant()]} p-6 ${local.class || ""}`;
 
   return (
-    <div class={classes()} {...others}>
+    <div class={classes()} {...others()}>
       <Show when={local.title}>
         <h3 class="h5 mb-2">
           {local.title}

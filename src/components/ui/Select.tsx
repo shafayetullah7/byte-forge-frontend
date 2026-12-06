@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, splitProps } from "solid-js";
+import { For, Show } from "solid-js";
 import {
   fieldControlClass,
   fieldError,
@@ -24,17 +24,11 @@ export interface SelectProps
 }
 
 export function Select(props: SelectProps) {
-  const [local, rest] = splitProps(props, [
-    "label",
-    "options",
-    "error",
-    "class",
-    "value",
-    "id",
-    "placeholder",
-    "required",
-    "size",
-  ]);
+  const local = props;
+  const rest = () => {
+    const { label, options, error, class, value, id, placeholder, required, size, ...attributes } = props;
+    return attributes;
+  };
   const labelId = () => local.label
     ? local.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")
     : "select";
@@ -53,7 +47,7 @@ export function Select(props: SelectProps) {
         </label>
       </Show>
       <select
-        {...rest}
+        {...rest()}
         id={id()}
         value={local.value ?? ""}
         class={fieldControlClass({

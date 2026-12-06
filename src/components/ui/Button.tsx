@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { splitProps, Show } from "solid-js";
+import { Show } from "solid-js";
 import {
   buttonBase,
   buttonSizes,
@@ -16,14 +16,11 @@ export interface ButtonProps
 }
 
 export default function Button(props: ButtonProps) {
-  const [local, others] = splitProps(props, [
-    "variant",
-    "size",
-    "class",
-    "children",
-    "loading",
-    "disabled",
-  ]);
+  const local = props;
+  const others = () => {
+    const { variant, size, class, children, loading, disabled, ...attributes } = props;
+    return attributes;
+  };
 
   const variant = () => local.variant || "primary";
   const size = () => local.size || "md";
@@ -35,7 +32,7 @@ export default function Button(props: ButtonProps) {
     <button 
       class={classes()} 
       disabled={local.loading || local.disabled}
-      {...others}
+      {...others()}
     >
       <Show when={local.loading}>
         <svg 
