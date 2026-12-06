@@ -13,7 +13,7 @@ function FilterChip(props: {
   return (
     <span class={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${props.colorClass || "bg-forest-100 text-forest-700 dark:bg-forest-900/40 dark:text-forest-300"}`}>
       {props.label}
-      <button onClick={props.onRemove} class="ml-0.5 hover:text-forest-900 dark:hover:text-forest-100">
+      <button onClick={() => props.onRemove()} class="ml-0.5 hover:text-forest-900 dark:hover:text-forest-100">
         <XCircleIcon class="w-3 h-3" />
       </button>
     </span>
@@ -83,7 +83,7 @@ export function FilterBar(props: {
             </Show>
             <Show when={props.statusFilter || props.paymentFilter}>
               <button
-                onClick={props.onClearFilters}
+                onClick={() => props.onClearFilters()}
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-forest-700 hover:bg-gray-200 dark:hover:bg-forest-600 transition-colors"
               >
                 <XCircleIcon class="w-3.5 h-3.5" />

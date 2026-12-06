@@ -34,19 +34,19 @@ const CheckoutStepIndicator: Component<StepIndicatorProps> = (props) => {
         <For each={stepOrder}>
           {(stepKey, index) => {
             const Icon = stepIcons[stepKey];
-            const isCompleted = index() < currentStepIndex();
-            const isCurrent = index() === currentStepIndex();
+            const isCompleted = () => index() < currentStepIndex();
+            const isCurrent = () => index() === currentStepIndex();
 
             return (
               <li class="flex items-center">
                 {/* Step circle */}
                 <div class="flex items-center">
                   <Show
-                    when={isCompleted}
+                    when={isCompleted()}
                     fallback={
                       <div
                         class={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors ${
-                          isCurrent
+                          isCurrent()
                             ? "border-forest-600 bg-forest-600 text-white"
                             : "border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500"
                         }`}
@@ -65,9 +65,9 @@ const CheckoutStepIndicator: Component<StepIndicatorProps> = (props) => {
                 <div class="ml-3">
                   <span
                     class={`text-sm font-medium ${
-                      isCurrent
+                      isCurrent()
                         ? "text-forest-800 dark:text-cream-50"
-                        : isCompleted
+                        : isCompleted()
                         ? "text-forest-600 dark:text-forest-400"
                         : "text-gray-400 dark:text-gray-500"
                     }`}
@@ -80,7 +80,7 @@ const CheckoutStepIndicator: Component<StepIndicatorProps> = (props) => {
                 <Show when={index() < stepOrder.length - 1}>
                   <div
                     class={`flex-1 h-0.5 mx-4 ${
-                      isCompleted ? "bg-forest-600" : "bg-gray-200 dark:bg-gray-700"
+                      isCompleted() ? "bg-forest-600" : "bg-gray-200 dark:bg-gray-700"
                     }`}
                   />
                 </Show>

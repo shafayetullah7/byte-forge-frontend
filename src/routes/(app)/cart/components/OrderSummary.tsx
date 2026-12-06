@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import { createSignal, createMemo, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, Show, createEffect, onCleanup } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { CartItem } from "~/lib/api/types/cart.types";
 import { formatPrice } from "../../plants/constants";
@@ -49,29 +49,38 @@ const OrderSummary: Component<{
   const [shippingLoading, setShippingLoading] = createSignal(false);
 
   // Fetch shipping rates when district changes
-  createEffect(async () => {
+  createEffect(() => {
     const districtId = props.deliveryDistrictId;
-    if (!districtId || shopGroups().size === 0) {
+    const shopIds = [...shopGroups().keys()];
+    let cancelled = false;
+    onCleanup(() => { cancelled = true; });
+
+    if (!districtId || shopIds.length === 0) {
       setShippingRates(new Map());
+      setShippingLoading(false);
       return;
     }
 
+    setShippingRates(new Map());
     setShippingLoading(true);
-    const rates = new Map<string, number>();
 
-    for (const [shopId] of shopGroups()) {
-      try {
-        const rate = await getPublicShippingRate(shopId, districtId);
-        if (rate) {
-          rates.set(shopId, parseFloat(rate.cost));
+    void (async () => {
+      const rates = new Map<string, number>();
+      for (const shopId of shopIds) {
+        if (cancelled) return;
+        try {
+          const rate = await getPublicShippingRate(shopId, districtId);
+          if (rate) rates.set(shopId, parseFloat(rate.cost));
+        } catch {
+          // Rate not configured for this shop/district.
         }
-      } catch {
-        // Rate not configured for this shop/district
       }
-    }
 
-    setShippingRates(rates);
-    setShippingLoading(false);
+      if (!cancelled) {
+        setShippingRates(rates);
+        setShippingLoading(false);
+      }
+    })();
   });
 
   const totalShipping = createMemo(() => {

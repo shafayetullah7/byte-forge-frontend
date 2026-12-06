@@ -60,13 +60,11 @@ function OrderStatusBanner(props: { order: OrderDetail }) {
     }
   };
 
-  const key = bannerKey();
-  if (!key) return null;
-
   return (
-    <div class="rounded-xl border border-cream-200 dark:border-cream-800 bg-cream-50 dark:bg-cream-900/20 p-4 mb-4">
+    <Show when={bannerKey()}>
+      <div class="rounded-xl border border-cream-200 dark:border-cream-800 bg-cream-50 dark:bg-cream-900/20 p-4 mb-4">
       <p class="text-sm text-cream-800 dark:text-cream-200">
-        {t(`buyer.orders.details.${key}`)}
+        {t(`buyer.orders.details.${bannerKey()}`)}
       </p>
       <Show when={isCod() && (props.order.status === "SHIPPED" || props.order.status === "DELIVERED")}>
         <p class="text-sm font-medium text-cream-900 dark:text-cream-100 mt-2">
@@ -80,13 +78,13 @@ function OrderStatusBanner(props: { order: OrderDetail }) {
           </p>
         )}
       </Show>
-    </div>
+      </div>
+    </Show>
   );
 }
 
 function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const { t } = useI18n();
-  const order = props.order;
   const [isCancelModalOpen, setIsCancelModalOpen] = createSignal(false);
   const [isConfirmReceiptOpen, setIsConfirmReceiptOpen] = createSignal(false);
   const [reviewItem, setReviewItem] = createSignal<OrderItemDetail | null>(null);
@@ -95,15 +93,14 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const [reviewTitle, setReviewTitle] = createSignal("");
   const [reviewComment, setReviewComment] = createSignal("");
 
-  const canCancel =
-    order.status === "PENDING_PAYMENT" || order.status === "PROCESSING";
-  const canConfirmReceipt = order.status === "SHIPPED";
-  const isCancelled = order.status === "CANCELLED" || order.status === "EXPIRED";
-  const isCod = order.paymentMethodKey === "COD";
+  const canCancel = () => props.order.status === "PENDING_PAYMENT" || props.order.status === "PROCESSING";
+  const canConfirmReceipt = () => props.order.status === "SHIPPED";
+  const isCancelled = () => props.order.status === "CANCELLED" || props.order.status === "EXPIRED";
+  const isCod = () => props.order.paymentMethodKey === "COD";
 
   const timelineEvents = createMemo(() =>
-    buildTimelineFromHistory(order.statusHistory, (status) =>
-      getOrderStatusLabel(status, t, order.paymentMethodKey),
+    buildTimelineFromHistory(props.order.statusHistory, (status) =>
+      getOrderStatusLabel(status, t, props.order.paymentMethodKey),
     ),
   );
 
@@ -156,7 +153,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
 
   const executeCancel = () => {
     cancelTrigger({
-      orderId: order.id,
+      orderId: props.order.id,
       groupId: props.groupId,
       reason: cancelReason().trim() || undefined,
     });
@@ -164,7 +161,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
 
   const executeConfirmReceipt = () => {
     confirmDeliveryTrigger({
-      orderId: order.id,
+      orderId: props.order.id,
       groupId: props.groupId,
     });
   };
@@ -189,20 +186,20 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
     <div class="space-y-5">
       <div class="flex items-center gap-3 flex-wrap">
         <h2 class="text-xl font-bold text-gray-900 dark:text-white">
-          {order.orderNumber}
+          {props.order.orderNumber}
         </h2>
-        <OrderStatusBadge status={order.status} paymentMethodKey={order.paymentMethodKey} />
+        <OrderStatusBadge status={props.order.status} paymentMethodKey={props.order.paymentMethodKey} />
       </div>
 
-      <OrderStatusBanner order={order} />
+      <OrderStatusBanner order={props.order} />
 
-      <Show when={isCod && order.status !== "COMPLETED" && order.status !== "CANCELLED" && order.status !== "EXPIRED"}>
+      <Show when={isCod() && props.order.status !== "COMPLETED" && props.order.status !== "CANCELLED" && props.order.status !== "EXPIRED"}>
         <div class="rounded-xl border border-forest-200 dark:border-forest-700 bg-forest-50 dark:bg-forest-900/20 px-4 py-3 text-sm text-forest-800 dark:text-forest-200">
-          {t("buyer.orders.details.payOnDeliveryAmount", { amount: order.total })}
+          {t("buyer.orders.details.payOnDeliveryAmount", { amount: props.order.total })}
         </div>
       </Show>
 
-      <Show when={order.notes}>
+      <Show when={props.order.notes}>
         {(notes) => (
           <div class="bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-800 rounded-xl p-4">
             <div class="flex items-start gap-3">
@@ -215,7 +212,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
         )}
       </Show>
 
-      <Show when={isCancelled}>
+      <Show when={isCancelled()}>
         <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4">
           <div class="flex items-start gap-3">
             <XCircleIcon class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
@@ -223,14 +220,14 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
               <p class="text-sm font-semibold text-red-800 dark:text-red-300">
                 {t("buyer.orders.details.orderCancelled")}
               </p>
-              <Show when={order.cancelledReason}>
+              <Show when={props.order.cancelledReason}>
                 {(reason) => (
                   <p class="text-sm text-red-600 dark:text-red-400 mt-1">
                     {reason()}
                   </p>
                 )}
               </Show>
-              <Show when={order.cancelledAt}>
+              <Show when={props.order.cancelledAt}>
                 {(date) => (
                   <p class="text-xs text-red-500 dark:text-red-400 mt-1">
                     {t("buyer.orders.details.cancelledOn")} {formatFullDate(date())}
@@ -245,38 +242,38 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
           <OrderItemsSection
-            items={order.items}
+            items={props.order.items}
             onReview={(item) => setReviewItem(item)}
           />
-          <Show when={order.shipment}>
+          <Show when={props.order.shipment}>
             {(shipment) => <ShipmentTrackingCard shipment={shipment()} />}
           </Show>
-          <OrderTimeline events={timelineEvents()} currentStatus={order.status} />
+          <OrderTimeline events={timelineEvents()} currentStatus={props.order.status} />
         </div>
 
         <div class="lg:col-span-1">
           <div class="sticky top-4 space-y-6">
             <OrderSummaryWithPayment
-              subtotal={order.subtotal}
-              shippingCost={order.shippingCost}
-              tax={order.tax}
-              total={order.total}
-              paymentMethod={order.paymentMethod}
-              paymentMethodId={order.paymentMethodId}
-              paymentMethodKey={order.paymentMethodKey}
-              paymentMethodDisplayName={order.paymentMethodDisplayName}
-              paymentMethodLogoUrl={order.paymentMethodLogoUrl}
-              paymentStatus={order.paymentStatus}
+              subtotal={props.order.subtotal}
+              shippingCost={props.order.shippingCost}
+              tax={props.order.tax}
+              total={props.order.total}
+              paymentMethod={props.order.paymentMethod}
+              paymentMethodId={props.order.paymentMethodId}
+              paymentMethodKey={props.order.paymentMethodKey}
+              paymentMethodDisplayName={props.order.paymentMethodDisplayName}
+              paymentMethodLogoUrl={props.order.paymentMethodLogoUrl}
+              paymentStatus={props.order.paymentStatus}
             />
 
-            <ShopInfoCard shopName={order.shopName} shopLogo={order.shopLogo} shopId={order.shopId} />
+            <ShopInfoCard shopName={props.order.shopName} shopLogo={props.order.shopLogo} shopId={props.order.shopId} />
 
-            <Show when={order.address}>
+            <Show when={props.order.address}>
               {(addr) => <ShippingAddressCompact address={addr()} />}
             </Show>
 
             <div class="space-y-2.5">
-              <Show when={canConfirmReceipt}>
+              <Show when={canConfirmReceipt()}>
                 <Button
                   variant="primary"
                   class="w-full"
@@ -289,7 +286,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
                 </Button>
               </Show>
 
-              <Show when={canCancel}>
+              <Show when={canCancel()}>
                 <button
                   onClick={() => setIsCancelModalOpen(true)}
                   disabled={isCancelling()}
@@ -300,7 +297,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
                 </button>
               </Show>
 
-              <Show when={order.status === "COMPLETED"}>
+              <Show when={props.order.status === "COMPLETED"}>
                 <A
                   href="/app/products"
                   class="block w-full text-center px-4 py-2.5 bg-forest-600 hover:bg-forest-700 text-white rounded-xl font-semibold text-sm transition-colors shadow-sm"
@@ -349,7 +346,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
         onConfirm={executeConfirmReceipt}
         title={t("buyer.orders.details.confirmReceiptDialogTitle")}
         description={t("buyer.orders.details.confirmReceiptDialogBody", {
-          shopName: order.shopName,
+          shopName: props.order.shopName,
         })}
         confirmLabel={t("buyer.orders.details.confirmReceiptButton")}
         cancelLabel={t("common.cancel")}

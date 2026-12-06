@@ -144,7 +144,7 @@ export default function CartPage() {
                 <div class="lg:col-span-2 space-y-3">
                   <div class="flex items-center justify-between px-1">
                     <button
-                      onClick={allSelected() ? deselectAll : selectAll}
+                      onClick={() => allSelected() ? deselectAll() : selectAll()}
                       class="text-sm text-forest-600 dark:text-forest-400 hover:underline font-medium"
                     >
                       {allSelected() ? t("cart.deselectAll") : t("cart.selectAll")}
@@ -240,15 +240,15 @@ export default function CartPage() {
 }
 
 function StockBadge(props: { item: CartItem; t: Translator }) {
-  const info = getStockStatusLabel(props.item.stockStatus, props.item.availableQuantity, props.t);
+  const info = () => getStockStatusLabel(props.item.stockStatus, props.item.availableQuantity, props.t);
   return (
-    <span class={`inline-flex items-center gap-1.5 text-xs font-medium ${info.color}`}>
+    <span class={`inline-flex items-center gap-1.5 text-xs font-medium ${info().color}`}>
       <span class={`w-1.5 h-1.5 rounded-full ${
         props.item.stockStatus === "in_stock" ? "bg-forest-500"
           : props.item.stockStatus === "low_stock" ? "bg-cream-500"
           : "bg-terracotta-500"
       }`} />
-      {info.label}
+      {info().label}
     </span>
   );
 }

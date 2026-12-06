@@ -13,14 +13,14 @@ export interface AddressCardProps {
 const AddressCard: Component<AddressCardProps> = (props) => {
     const { t } = useI18n();
 
-    const isShipping = props.address.type === "shipping";
+    const isShipping = () => props.address.type === "shipping";
 
     return (
         <div class="bg-white dark:bg-forest-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow p-6 relative">
             {/* Type Badge */}
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2">
-                    {isShipping ? (
+                    {isShipping() ? (
                         <div class="p-2 bg-forest-100 dark:bg-forest-900/40 rounded-lg">
                             <MapPinIcon class="w-4 h-4 text-forest-600 dark:text-sage-400" />
                         </div>
@@ -31,12 +31,12 @@ const AddressCard: Component<AddressCardProps> = (props) => {
                     )}
                     <span
                         class={`px-3 py-1 text-xs font-semibold rounded-full ${
-                            isShipping
+                            isShipping()
                                 ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300"
                                 : "bg-sage-100 dark:bg-sage-900/40 text-sage-800 dark:text-sage-300"
                         }`}
                     >
-                        {isShipping
+                        {isShipping()
                             ? t("buyer.addresses.types.shipping")
                             : t("buyer.addresses.types.billing")}
                     </span>

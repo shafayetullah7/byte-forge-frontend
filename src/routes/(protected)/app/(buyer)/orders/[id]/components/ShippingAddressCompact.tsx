@@ -6,8 +6,6 @@ import { MapPinIcon, PackageIcon } from "~/components/icons";
 export function ShippingAddressCompact(props: { address: OrderAddressDetail }) {
   const { t } = useI18n();
 
-  const addr = props.address;
-
   return (
     <div class="bg-white dark:bg-forest-800 rounded-xl border border-gray-200 dark:border-forest-700 shadow-sm">
       <div class="px-5 py-3 border-b border-gray-100 dark:border-forest-700">
@@ -21,16 +19,16 @@ export function ShippingAddressCompact(props: { address: OrderAddressDetail }) {
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <p class="text-sm font-semibold text-gray-900 dark:text-white">
-              {addr.recipientName}
+              {props.address.recipientName}
             </p>
-            {addr.companyName && (
+            {props.address.companyName && (
               <p class="text-xs text-gray-500 dark:text-gray-400">
-                {addr.companyName}
+                {props.address.companyName}
               </p>
             )}
           </div>
           <span class="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
-            {addr.phone}
+            {props.address.phone}
           </span>
         </div>
 
@@ -40,25 +38,25 @@ export function ShippingAddressCompact(props: { address: OrderAddressDetail }) {
         {/* Address Lines */}
         <div class="space-y-1">
           <p class="text-sm text-gray-700 dark:text-gray-300">
-            {addr.addressLine1}
+            {props.address.addressLine1}
           </p>
-          {addr.addressLine2 && (
+          {props.address.addressLine2 && (
             <p class="text-sm text-gray-500 dark:text-gray-400">
-              {addr.addressLine2}
+              {props.address.addressLine2}
             </p>
           )}
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            {addr.city}
-            {addr.state ? `, ${addr.state}` : ""}
-            {addr.postalCode ? ` - ${addr.postalCode}` : ""}
+            {props.address.city}
+            {props.address.state ? `, ${props.address.state}` : ""}
+            {props.address.postalCode ? ` - ${props.address.postalCode}` : ""}
           </p>
           <p class="text-sm text-gray-600 dark:text-gray-400">
-            {addr.country}
+            {props.address.country}
           </p>
         </div>
 
         {/* Delivery Instructions */}
-        <Show when={addr.deliveryInstructions}>
+        <Show when={props.address.deliveryInstructions}>
           {(instructions) => (
             <div class="flex items-start gap-2 bg-cream-50 dark:bg-cream-900/20 rounded-lg p-3">
               <PackageIcon class="w-3.5 h-3.5 text-cream-600 dark:text-cream-400 flex-shrink-0 mt-0.5" />
