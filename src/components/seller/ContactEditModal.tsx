@@ -1,4 +1,4 @@
-import { createSignal, createEffect } from "solid-js";
+import { createEffect } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Button from "~/components/ui/Button";
@@ -18,7 +18,6 @@ export interface ContactEditModalProps {
 
 export default function ContactEditModal(props: ContactEditModalProps) {
   const { t } = useI18n();
-  const [hasSubmitted, setHasSubmitted] = createSignal(false);
 
   // Close modal when parent signals success
   createEffect(() => {
@@ -28,7 +27,7 @@ export default function ContactEditModal(props: ContactEditModalProps) {
   });
 
   // Initialize form with existing contact data
-  const [contactForm, { Form, Field }] = createForm<ContactFormData>({
+  const [, { Form, Field }] = createForm<ContactFormData>({
     initialValues: {
       businessEmail: props.contact?.businessEmail || "",
       phone: props.contact?.phone || "",
@@ -58,7 +57,6 @@ export default function ContactEditModal(props: ContactEditModalProps) {
   });
 
   const handleSubmit = async (values: ContactFormData) => {
-    setHasSubmitted(true);
     
     // Clean up empty strings to undefined for optional fields
     const cleanedData: UpdateContactDto = {};
@@ -72,7 +70,7 @@ export default function ContactEditModal(props: ContactEditModalProps) {
     try {
       await props.onSave(cleanedData);
       // Modal will close only if parent's createEffect sees success
-    } catch (error) {
+    } catch {
       // Modal stays open on error
     }
   };

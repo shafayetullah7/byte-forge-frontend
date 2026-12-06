@@ -1,5 +1,5 @@
 import { createAsync, useNavigate, useAction } from "@solidjs/router";
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import Button from "~/components/ui/Button";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";

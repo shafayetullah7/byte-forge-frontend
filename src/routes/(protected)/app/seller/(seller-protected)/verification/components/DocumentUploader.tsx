@@ -4,7 +4,6 @@ import { FileUpload } from '~/components/ui/FileUpload';
 import { deleteMediaAction, uploadMediaAction } from '~/lib/media/media.actions';
 import { prepareImageForUpload } from '~/lib/media/prepare-image-for-upload';
 import { toaster } from '~/components/ui/Toast';
-import { useI18n } from '~/i18n';
 
 export interface DocumentUploaderProps {
     label: string;
@@ -21,7 +20,6 @@ export interface DocumentUploaderProps {
 }
 
 export function DocumentUploader(props: DocumentUploaderProps) {
-    const { t } = useI18n();
     const uploadTrigger = useAction(uploadMediaAction);
     const deleteTrigger = useAction(deleteMediaAction);
     const [previewUrl, setPreviewUrl] = createSignal<string | null>(props.previewUrl ?? null);
@@ -29,8 +27,6 @@ export function DocumentUploader(props: DocumentUploaderProps) {
     const [fileType, setFileType] = createSignal<string | null>(null);
     const [fileSize, setFileSize] = createSignal<number | null>(null);
     const [isUploading, setIsUploading] = createSignal(false);
-
-    const hasFile = () => !!(props.uploadedMediaId || previewUrl() || fileName());
 
     const handleFileSelect = async (file: File) => {
         const maxSizeMB = props.maxSizeMB || 10;

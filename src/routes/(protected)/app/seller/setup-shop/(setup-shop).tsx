@@ -1,4 +1,4 @@
-import { createSignal, createEffect, Show, For, ParentComponent, Suspense } from "solid-js";
+import { createSignal, createEffect, Show, Suspense } from "solid-js";
 import { createStore } from "solid-js/store";
 import { slugify } from "~/lib/utils/slugify";
 import { useNavigate, action, useSubmission, useAction, createAsync, type RouteDefinition, redirect } from "@solidjs/router";
@@ -37,7 +37,7 @@ const AVAILABLE_LOCALES: Locale[] = ["en", "bn"];
 
 export default function SetupShop() {
     const navigate = useNavigate();
-    const { t, locale, setLocale } = useI18n();
+    const { t } = useI18n();
     const shop = createAsync(() => getShop(), { deferStream: true });
     const applyTrigger = useAction(applyAsSellerAction);
     const submission = useSubmission(applyAsSellerAction);

@@ -1,11 +1,11 @@
-import { For, createMemo, Show } from "solid-js";
+import { For, createMemo } from "solid-js";
 import { ErrorBoundary } from "solid-js";
 import { useParams, createAsync, A } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
 import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
 import { getSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
 import { buildSellerOrderHref, filterOrdersByProduct, flattenProductOrderRows } from "~/lib/orders/seller-order.utils";
-import { getStatusVariant, formatPrice, formatNumber, formatCurrency, getStatusLabel } from "./helpers";
+import { getStatusVariant, formatPrice, formatCurrency, getStatusLabel } from "./helpers";
 import { MOCK_PRODUCT_STATS } from "./mock-data";
 import { OrderStatusBadge } from "~/components/orders";
 import Badge from "~/components/ui/Badge";

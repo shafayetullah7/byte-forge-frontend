@@ -4,12 +4,11 @@ import {
   MagnifyingGlassIcon,
   SortIcon,
   FilterIcon,
-  XIcon,
 } from "~/components/icons";
 import { FilterSelect } from "~/components/ui/FilterSelect";
 import { fieldControlClass } from "~/components/ui";
 import { FilterChip } from "./FilterChip";
-import { SORT_OPTIONS, getTypeLabel } from "./utils";
+import { getTypeLabel } from "./utils";
 
 export function FilterBar(props: {
   searchQuery: string;

@@ -1,9 +1,5 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import {
-  Squares2x2Icon,
-  CheckCircleIcon,
-  FolderIcon,
-  ArchiveIcon,
   PackageIcon,
 } from "~/components/icons";
 
@@ -59,13 +55,6 @@ export function TableLoading() {
     </div>
   );
 }
-
-const STAT_CARDS = [
-  { labelKey: "seller.products.stats.totalProducts", icon: Squares2x2Icon, valueColor: "default", iconBg: "bg-cream-100 dark:bg-cream-900/40", iconColor: "text-cream-600 dark:text-cream-400" },
-  { labelKey: "seller.products.stats.active", icon: CheckCircleIcon, valueColor: "forest", iconBg: "bg-forest-100 dark:bg-forest-900/40", iconColor: "text-forest-600 dark:text-forest-400" },
-  { labelKey: "seller.products.stats.draft", icon: FolderIcon, valueColor: "cream", iconBg: "bg-cream-100 dark:bg-cream-900/40", iconColor: "text-cream-600 dark:text-cream-400" },
-  { labelKey: "seller.products.stats.archived", icon: ArchiveIcon, valueColor: "terracotta", iconBg: "bg-terracotta-100 dark:bg-terracotta-900/40", iconColor: "text-terracotta-600 dark:text-terracotta-400" },
-];
 
 export function OverallStatsCard(props: {
   label: string;

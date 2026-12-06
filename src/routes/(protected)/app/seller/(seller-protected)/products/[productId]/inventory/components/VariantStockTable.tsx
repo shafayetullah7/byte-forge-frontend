@@ -1,7 +1,6 @@
-import { For, Show, createSignal } from "solid-js";
+import { For, Show } from "solid-js";
 import Badge from "~/components/ui/Badge";
 import {
-  DotsVerticalIcon,
   PlusIcon,
   ArrowPathIcon,
   AlertTriangleIcon,
@@ -18,8 +17,6 @@ interface VariantStockTableProps {
 }
 
 export default function VariantStockTable(props: VariantStockTableProps) {
-  const [expandedRow, setExpandedRow] = createSignal<string | null>(null);
-
   const getStockBarColor = (status: string) => {
     switch (status) {
       case "out_of_stock": return "bg-terracotta-500";
