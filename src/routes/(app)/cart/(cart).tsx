@@ -7,7 +7,7 @@ import {
   Errored,
   Loading,
 } from "solid-js";
-import { createAsync, useAction } from "@solidjs/router";
+import { useAction } from "@solidjs/router";
 import { useI18n, type Translator } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
 import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
@@ -43,7 +43,7 @@ function LoadingFallback() {
 
 export default function CartPage() {
   const { t } = useI18n();
-  const cart = createAsync(() => getCart(), { deferStream: true });
+  const cart = createMemo(() => getCart(), { deferStream: true });
   const updateCartTrigger = useAction(updateCartItemAction);
   const removeCartTrigger = useAction(removeCartItemAction);
   const items = createMemo(() => cart()?.items ?? []);

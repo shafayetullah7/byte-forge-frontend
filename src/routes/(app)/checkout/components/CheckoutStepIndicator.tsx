@@ -1,4 +1,5 @@
-import { Component, For, Show, type JSXElement } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Component, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import {
   CheckIcon,
@@ -13,7 +14,7 @@ interface StepIndicatorProps {
   currentStep: CheckoutStep;
 }
 
-type StepIconComponent = (props: { class?: string }) => JSXElement;
+type StepIconComponent = (props: { class?: string }) => JSX.Element;
 
 const stepIcons: Record<CheckoutStep, StepIconComponent> = {
   address: MapPinIcon,

@@ -41,10 +41,8 @@ export default function CheckoutPage() {
 
   // Redirect to cart if cart is empty (e.g., after order placement + refresh)
   let hasRedirected = false;
-  createEffect(() => {
+  createEffect(() => [checkout.cartItems(), checkout.cartLoaded()] as const, ([items, isLoaded]) => {
     if (hasRedirected) return;
-    const items = checkout.cartItems();
-    const isLoaded = checkout.cartLoaded();
     if (isLoaded && items.length === 0) {
       hasRedirected = true;
       navigate("/cart", { replace: true });
@@ -53,7 +51,8 @@ export default function CheckoutPage() {
 
   return (
     <Errored
-      fallback={(error) => {
+      fallback={(readError) => {
+        const error = readError();
         if (error instanceof Response) throw error;
         if (error instanceof ApiError && error.statusCode === 401) {
           return <RedirectToLogin />;
@@ -68,7 +67,7 @@ export default function CheckoutPage() {
                 </h2>
               </div>
               <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-                {boundaryErrorMessage(error())}
+                {boundaryErrorMessage(error)}
               </p>
               <button
                 onClick={() => window.location.reload()}

@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import { createSignal, createMemo, Show, createEffect, onCleanup } from "solid-js";
+import { createSignal, createMemo, Show, createEffect } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { CartItem } from "~/lib/api/types/cart.types";
 import { formatPrice } from "../../plants/constants";
@@ -49,11 +49,8 @@ const OrderSummary: Component<{
   const [shippingLoading, setShippingLoading] = createSignal(false);
 
   // Fetch shipping rates when district changes
-  createEffect(() => {
-    const districtId = props.deliveryDistrictId;
-    const shopIds = [...shopGroups().keys()];
+  createEffect(() => [props.deliveryDistrictId, [...shopGroups().keys()]] as const, ([districtId, shopIds]) => {
     let cancelled = false;
-    onCleanup(() => { cancelled = true; });
 
     if (!districtId || shopIds.length === 0) {
       setShippingRates(new Map());
@@ -81,6 +78,7 @@ const OrderSummary: Component<{
         setShippingLoading(false);
       }
     })();
+    return () => { cancelled = true; };
   });
 
   const totalShipping = createMemo(() => {

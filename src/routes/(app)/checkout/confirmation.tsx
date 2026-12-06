@@ -1,7 +1,7 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Errored, Loading, Show, createMemo } from "solid-js";
-import { useNavigate, useSearchParams, createAsync } from "@solidjs/router";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
@@ -37,7 +37,7 @@ export default function ConfirmationPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const paymentMethods = createAsync(() => getActivePaymentMethods(), { deferStream: true });
+  const paymentMethods = createMemo(() => getActivePaymentMethods(), { deferStream: true });
 
   const orderNumber = () => (searchParams.order as string) ?? "";
   const paymentMethod = () => (searchParams.method as PaymentMethod) ?? null;
@@ -56,7 +56,8 @@ export default function ConfirmationPage() {
 
   return (
     <Errored
-      fallback={(error) => {
+      fallback={(readError) => {
+        const error = readError();
         if (error instanceof Response) throw error;
         if (error instanceof ApiError && error.statusCode === 401) {
           return <RedirectToLogin />;
@@ -71,7 +72,7 @@ export default function ConfirmationPage() {
                 </h2>
               </div>
               <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-                {boundaryErrorMessage(error())}
+                {boundaryErrorMessage(error)}
               </p>
               <button
                 onClick={() => navigate("/cart", { replace: true })}

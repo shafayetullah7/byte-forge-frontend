@@ -1,5 +1,5 @@
-import { createSignal, createMemo, createEffect } from "solid-js";
-import { useNavigate, createAsync, useAction, useLocation } from "@solidjs/router";
+import { createSignal, createMemo, createEffect, isPending } from "solid-js";
+import { useNavigate, useAction, useLocation } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { useSession, goToLoginFromLocation } from "~/lib/auth";
 import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
@@ -9,7 +9,6 @@ import { placeOrderAction } from "./actions";
 import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
 import type { Address } from "~/lib/api/types/address.types";
 import type {
-  PriceBreakdownResponse,
   PaymentMethod,
   CheckoutPaymentMethodOption,
 } from "~/lib/api/types/checkout.types";
@@ -24,11 +23,10 @@ export function useCheckout() {
   const session = useSession();
   const placeOrderTrigger = useAction(placeOrderAction);
 
-  createEffect(() => {
-    const user = session();
+  createEffect(() => [session(), location.pathname, location.search] as const, ([user, pathname, search]) => {
     if (user === undefined) return;
     if (user === null) {
-      goToLoginFromLocation(location.pathname, location.search);
+      goToLoginFromLocation(pathname, search);
     }
   });
 
@@ -40,7 +38,7 @@ export function useCheckout() {
   const [itemsInitialized, setItemsInitialized] = createSignal(false);
   const [addressInitialized, setAddressInitialized] = createSignal(false);
 
-  const activePaymentMethods = createAsync(
+  const activePaymentMethods = createMemo(
     () => getActivePaymentMethods(),
     { deferStream: true }
   );
@@ -56,24 +54,21 @@ export function useCheckout() {
     }));
   });
 
-  createEffect(() => {
-    const methods = paymentMethods();
+  createEffect(() => [paymentMethods(), selectedPaymentMethod()] as const, ([methods, selected]) => {
     if (methods.length === 0) return;
-    const selected = selectedPaymentMethod();
     if (!methods.some((method) => method.key === selected)) {
       setSelectedPaymentMethod(methods[0].key);
     }
   });
 
-  const cart = createAsync(() => getCart(), { deferStream: true });
+  const cart = createMemo(() => getCart(), { deferStream: true });
   const cartItems = createMemo(() => cart()?.items ?? []);
   const cartLoaded = createMemo(() => cart() !== undefined);
 
   const [selectedItemIds, setSelectedItemIds] = createSignal<Set<string>>(new Set());
 
-  createEffect(() => {
-    const items = cartItems();
-    if (items.length > 0 && !itemsInitialized()) {
+  createEffect(() => [cartItems(), itemsInitialized()] as const, ([items, initialized]) => {
+    if (items.length > 0 && !initialized) {
       setSelectedItemIds(new Set(items.map((item) => item.id)));
       setItemsInitialized(true);
     }
@@ -83,18 +78,17 @@ export function useCheckout() {
     cartItems().filter((item) => selectedItemIds().has(item.id))
   );
 
-  const addresses = createAsync(() => getAddresses({ type: "shipping" }), { deferStream: true });
+  const addresses = createMemo(() => getAddresses({ type: "shipping" }), { deferStream: true });
 
-  createEffect(() => {
-    const addrList = addresses();
-    if (addrList && addrList.length > 0 && !selectedAddressId() && !addressInitialized()) {
+  createEffect(() => [addresses(), selectedAddressId(), addressInitialized()] as const, ([addrList, selected, initialized]) => {
+    if (addrList && addrList.length > 0 && !selected && !initialized) {
       const defaultAddr = addrList.find((address: Address) => address.isDefault) ?? addrList[0];
       setSelectedAddressId(defaultAddr.id);
       setAddressInitialized(true);
     }
   });
 
-  const priceBreakdown = createAsync<PriceBreakdownResponse | undefined>(
+  const priceBreakdown = createMemo(
     () => {
       const addressId = selectedAddressId();
       const items = selectedItems();
@@ -169,7 +163,7 @@ export function useCheckout() {
     cartItems,
     cartLoaded,
     paymentMethods,
-    paymentMethodsLoading: () => activePaymentMethods() === undefined,
+    paymentMethodsLoading: () => isPending(activePaymentMethods),
     orderNotes,
     setOrderNotes,
   };
