@@ -1,7 +1,7 @@
 import { Component, createMemo, createEffect, Suspense } from "solid-js";
 import { createStore } from "solid-js/store";
 import { useI18n } from "~/i18n";
-import { A, createAsync, action, useAction, useSubmission } from "@solidjs/router";
+import { createAsync, action, useAction, useSubmission } from "@solidjs/router";
 import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
@@ -135,13 +135,13 @@ const AddressesPage: Component = () => {
                                 </p>
                             </div>
                         </div>
-                        <A
+                        <a
                             href="/app/addresses/new"
                             class="inline-flex items-center gap-2 px-5 py-2.5 bg-forest-600 dark:bg-sage-600 hover:bg-forest-700 dark:hover:bg-sage-700 text-white rounded-xl font-semibold text-sm transition-colors shadow-sm"
                         >
                             <PlusIcon class="w-4 h-4" />
                             {t("buyer.addresses.addNew")}
-                        </A>
+                        </a>
                     </div>
                 </div>
 

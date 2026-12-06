@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+
 
 export default function NotFound() {
   return (
@@ -12,13 +12,13 @@ export default function NotFound() {
         to learn how to build Solid apps.
       </p>
       <p class="my-4">
-        <A href="/" class="text-sky-600 hover:underline">
+        <a href="/" class="text-sky-600 hover:underline">
           Home
-        </A>
+        </a>
         {" - "}
-        <A href="/help" class="text-sky-600 hover:underline">
+        <a href="/help" class="text-sky-600 hover:underline">
           Help Center
-        </A>
+        </a>
       </p>
     </main>
   );

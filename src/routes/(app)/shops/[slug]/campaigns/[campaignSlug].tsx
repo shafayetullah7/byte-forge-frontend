@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A, createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
+import { createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -59,12 +59,12 @@ export default function ShopCampaignDetailPage() {
           <>
             <Title>{formatPageTitle(campaign().title)}</Title>
             <article class="max-w-3xl mx-auto space-y-6">
-              <A
+              <a
                 href={`/shops/${params.slug}/campaigns`}
                 class="text-sm text-forest-600 dark:text-forest-400 hover:underline"
               >
                 ← {t("public.shops.detail.backToCampaigns")}
-              </A>
+              </a>
               <Show when={campaign().bannerUrl}>
                 <img
                   src={cloudinaryUrl(campaign().bannerUrl, "hero")}
@@ -103,7 +103,7 @@ export default function ShopCampaignDetailPage() {
                   <div class="grid sm:grid-cols-2 gap-4">
                     <For each={campaign().products}>
                       {(product) => (
-                        <A
+                        <a
                           href={`/plants/${product.slug}`}
                           class="flex gap-3 p-3 rounded-xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-forest-300 dark:hover:border-forest-600 transition-colors"
                         >
@@ -124,7 +124,7 @@ export default function ShopCampaignDetailPage() {
                               {formatPrice(product.price)}
                             </p>
                           </div>
-                        </A>
+                        </a>
                       )}
                     </For>
                   </div>

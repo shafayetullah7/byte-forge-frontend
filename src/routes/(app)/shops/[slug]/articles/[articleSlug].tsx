@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { A, createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
+import { createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -58,12 +58,12 @@ export default function ShopArticleDetailPage() {
           <>
             <Title>{formatPageTitle(article().title)}</Title>
             <article class="max-w-3xl mx-auto space-y-6">
-              <A
+              <a
                 href={`/shops/${params.slug}/articles`}
                 class="text-sm text-forest-600 dark:text-forest-400 hover:underline"
               >
                 ← {t("public.shops.detail.backToArticles")}
-              </A>
+              </a>
               <Show when={article().coverUrl}>
                 <img
                   src={cloudinaryUrl(article().coverUrl, "hero")}

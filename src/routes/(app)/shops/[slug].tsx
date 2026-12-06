@@ -1,15 +1,5 @@
 import { createEffect, Show } from "solid-js";
-import {
-  A,
-  useParams,
-  useSearchParams,
-  useNavigate,
-  createAsync,
-  useAction,
-  useSubmission,
-  type RouteSectionProps,
-  type RouteDefinition,
-} from "@solidjs/router";
+import { useParams, useSearchParams, useNavigate, createAsync, useAction, useSubmission, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -161,12 +151,12 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
             <div class="min-h-screen bg-cream-50 dark:bg-forest-900 pb-16">
               <div class="max-w-7xl mx-auto px-4 pt-4">
-                <A
+                <a
                   href="/shops"
                   class="inline-flex items-center text-sm text-forest-600 dark:text-cream-200 hover:underline"
                 >
                   ← {t("public.shops.directory.backToShops")}
-                </A>
+                </a>
               </div>
 
               <ShopHero
@@ -197,9 +187,9 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
               {t("public.shops.directory.notFound")}
             </h1>
             <p class="text-gray-500 mt-2">{t("public.shops.directory.notFoundDescription")}</p>
-            <A href="/shops" class="inline-block mt-4 text-forest-600 hover:underline">
+            <a href="/shops" class="inline-block mt-4 text-forest-600 hover:underline">
               {t("public.shops.directory.backToShops")}
-            </A>
+            </a>
           </div>
         </div>
       </Show>

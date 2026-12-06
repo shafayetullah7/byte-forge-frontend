@@ -1,6 +1,6 @@
 import { Component } from "solid-js";
 import { useI18n } from "~/i18n";
-import { A } from "@solidjs/router";
+
 import { MapPinIcon, PlusIcon } from "~/components/icons";
 
 const AddressEmptyState: Component = () => {
@@ -17,13 +17,13 @@ const AddressEmptyState: Component = () => {
             <p class="text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto mb-6">
                 {t("buyer.addresses.empty.description")}
             </p>
-            <A
+            <a
                 href="/app/addresses/new"
                 class="inline-flex items-center gap-2 px-5 py-3 bg-forest-600 dark:bg-sage-600 text-white font-semibold rounded-xl hover:bg-forest-700 dark:hover:bg-sage-700 transition-colors"
             >
                 <PlusIcon class="w-5 h-5" />
                 {t("buyer.addresses.addNew")}
-            </A>
+            </a>
         </div>
     );
 };

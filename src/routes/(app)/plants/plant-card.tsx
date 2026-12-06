@@ -1,4 +1,4 @@
-import { A, useNavigate } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import { Show, For } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { PublicPlantListItem } from "~/lib/api/types/public/plants.types";
@@ -12,7 +12,7 @@ export function PlantCard(props: { plant: PublicPlantListItem; priority?: boolea
   const inStock = () => props.plant.inStock;
 
   return (
-    <A
+    <a
       href={`/plants/${props.plant.slug}`}
       class="group flex flex-col w-full min-w-0 bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 overflow-hidden hover:shadow-lg hover:border-forest-300 dark:hover:border-forest-600 transition-all duration-300"
     >
@@ -142,6 +142,6 @@ export function PlantCard(props: { plant: PublicPlantListItem; priority?: boolea
           </span>
         </div>
       </div>
-    </A>
+    </a>
   );
 }

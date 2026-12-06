@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+
 import { ChevronRightIcon } from "~/components/icons";
 import type { Component } from "solid-js";
 
@@ -20,13 +20,13 @@ const SectionHeader: Component<{
         )}
       </div>
       {props.action && (
-        <A
+        <a
           href={props.action.href}
           class="inline-flex items-center gap-1 text-sm font-medium text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 transition-colors"
         >
           {props.action.label}
           <ChevronRightIcon class="w-4 h-4" />
-        </A>
+        </a>
       )}
     </div>
   );
