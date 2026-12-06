@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { ClockIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { CARE_INSTRUCTION_ITEMS } from "../care-instruction-config";
@@ -29,12 +29,12 @@ export function CareInstructionsPreview(props: {
         title={t("seller.products.plantOverview.careInstructions")}
         icon={<ClockIcon class="w-4 h-4 text-gray-400" />}
         action={
-          <A
+          <a
             href={`/app/seller/products/plants/${props.plantId}/care`}
             class="text-xs text-forest-600 dark:text-forest-400 hover:underline"
           >
             {t("seller.products.plantOverview.viewCareGuide")} →
-          </A>
+          </a>
         }
       >
         <div class="space-y-4">

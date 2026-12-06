@@ -1,6 +1,6 @@
 import { createSignal, createMemo, Show, createEffect, ErrorBoundary, Suspense, For, onMount } from "solid-js";
 import { createStore } from "solid-js/store";
-import { A, createAsync, action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
+import { createAsync, action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
@@ -610,12 +610,12 @@ export function PlantWizardPage() {
               >
                 {t("common.retry") || "Retry"}
               </button>
-              <A
+              <a
                 href="/app/seller/products/plants"
                 class="px-4 py-2 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded-lg text-sm font-medium hover:bg-red-200 dark:hover:bg-red-700 transition-colors"
               >
                 {t("seller.products.newPlant.backToPlants")}
-              </A>
+              </a>
             </div>
           </div>
         </div>
@@ -635,12 +635,12 @@ export function PlantWizardPage() {
           {/* Page Header */}
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
-              <A
+              <a
                 href="/app/seller/products/plants"
                 class="p-2 rounded-lg hover:bg-cream-100 dark:hover:bg-forest-700 transition-colors"
               >
                 <ChevronLeftIcon class="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              </A>
+              </a>
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-forest-600 flex items-center justify-center shadow-sm">
                   <SunIcon class="w-5 h-5 text-white" />

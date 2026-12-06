@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+
 import { DollarSignIcon } from "~/components/icons";
 import Badge from "~/components/ui/Badge";
 import { useI18n } from "~/i18n";
@@ -40,12 +40,12 @@ export function PricingInventorySection(props: {
           </p>
         </div>
       </div>
-      <A
+      <a
         href={`/app/seller/products/plants/${props.plant.id}/inventory`}
         class="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-forest-600 dark:text-forest-400 hover:underline"
       >
         {t("seller.products.plantOverview.manageInventory")}
-      </A>
+      </a>
     </SectionCard>
   );
 }

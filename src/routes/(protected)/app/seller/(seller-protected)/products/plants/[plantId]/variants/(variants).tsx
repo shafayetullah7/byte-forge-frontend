@@ -1,6 +1,6 @@
 import { For, Show, createSignal } from "solid-js";
 import { ErrorBoundary } from "solid-js";
-import { A, useParams, createAsync } from "@solidjs/router";
+import { useParams, createAsync } from "@solidjs/router";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { usePlantSectionEdit } from "~/lib/plants/usePlantSectionEdit";
 import { fromPlantDetailToForm, createEmptyVariant } from "~/lib/types/plant-form";
@@ -193,12 +193,12 @@ export default function VariantsRoute() {
                                     </div>
                                   }
                                 />
-                                <A
+                                <a
                                   href={`/app/seller/products/plants/${plantData().id}/inventory`}
                                   class="inline-flex items-center gap-1 text-xs text-forest-600 dark:text-forest-400 hover:underline mt-1"
                                 >
                                   {t("seller.products.plantOverview.manageStock")}
-                                </A>
+                                </a>
                               </div>
                               <div>
                                 <Show when={variant.plantAttributes}>

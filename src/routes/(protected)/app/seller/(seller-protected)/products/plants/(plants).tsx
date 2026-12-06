@@ -1,5 +1,5 @@
 import { createSignal, createMemo, For, Show, Suspense, createEffect } from "solid-js";
-import { A, createAsync, useNavigate } from "@solidjs/router";
+import { createAsync, useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
@@ -249,13 +249,13 @@ export default function PlantsPage() {
               </p>
             </div>
           </div>
-          <A
+          <a
             href="/app/seller/products/plants/new"
             class="inline-flex items-center gap-2 px-5 py-2.5 bg-forest-600 hover:bg-forest-700 text-white rounded-lg font-semibold shadow-sm hover:shadow-md transition-colors"
           >
             <PlusIcon class="w-5 h-5" />
             {t("seller.products.addPlant")}
-          </A>
+          </a>
         </div>
       </div>
 
@@ -635,13 +635,13 @@ export default function PlantsPage() {
                     </button>
                   }
                 >
-                  <A
+                  <a
                     href="/app/seller/products/plants/new"
                     class="inline-flex items-center gap-2 px-5 py-2.5 bg-forest-600 hover:bg-forest-700 text-white rounded-lg font-semibold shadow-sm hover:shadow-md transition-colors"
                   >
                     <PlusIcon class="w-5 h-5" />
                     {t("seller.products.addPlant")}
-                  </A>
+                  </a>
                 </Show>
               </div>
             }

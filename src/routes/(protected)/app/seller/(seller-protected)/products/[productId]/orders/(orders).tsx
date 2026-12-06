@@ -1,6 +1,6 @@
 import { createSignal, createMemo, For, Show, Suspense } from "solid-js";
 import { ErrorBoundary } from "solid-js";
-import { useParams, createAsync, A } from "@solidjs/router";
+import { useParams, createAsync } from "@solidjs/router";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { MagnifyingGlassIcon } from "~/components/icons";
 import { FilterSelect, fieldControlClass } from "~/components/ui";
@@ -98,7 +98,7 @@ export default function ProductOrdersRoute() {
                     {(row) => (
                       <tr>
                         <td colspan={COLUMN_COUNT} class="p-0 border-b border-cream-100 dark:border-forest-700/50">
-                          <A
+                          <a
                             href={buildSellerOrderHref(row.orderId)}
                             class="grid grid-cols-7 gap-3 px-4 py-3 hover:bg-cream-50 dark:hover:bg-forest-900/30 transition-colors no-underline text-inherit"
                             aria-label={t("seller.orders.viewOrder", { orderNumber: row.orderNumber })}
@@ -115,7 +115,7 @@ export default function ProductOrdersRoute() {
                               <OrderStatusBadge status={row.status} paymentMethodKey={row.paymentMethodKey} />
                             </div>
                             <span class="text-sm text-gray-500 dark:text-gray-400 self-center">{formatDate(row.createdAt)}</span>
-                          </A>
+                          </a>
                         </td>
                       </tr>
                     )}

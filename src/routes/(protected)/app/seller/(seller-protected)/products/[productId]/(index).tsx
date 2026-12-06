@@ -1,6 +1,6 @@
 import { For, createMemo } from "solid-js";
 import { ErrorBoundary } from "solid-js";
-import { useParams, createAsync, A } from "@solidjs/router";
+import { useParams, createAsync } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
 import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
 import { getSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
@@ -259,7 +259,7 @@ export default function ProductOverviewRoute() {
                       return (
                         <tr>
                           <td colspan={5} class="p-0">
-                            <A
+                            <a
                               href={buildSellerOrderHref(order.orderId)}
                               class="grid grid-cols-5 gap-3 px-6 py-3 hover:bg-cream-50 dark:hover:bg-forest-700/30 transition-colors no-underline text-inherit"
                               aria-label={t("seller.orders.viewOrder", { orderNumber: order.orderNumber })}
@@ -272,7 +272,7 @@ export default function ProductOverviewRoute() {
                                 <OrderStatusBadge status={order.status} paymentMethodKey={order.paymentMethodKey} />
                               </div>
                               <span class="text-gray-500 dark:text-gray-400 text-xs self-center">{timeAgo(order.createdAt)}</span>
-                            </A>
+                            </a>
                           </td>
                         </tr>
                       );

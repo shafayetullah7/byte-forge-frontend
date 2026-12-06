@@ -1,5 +1,5 @@
 import { ErrorBoundary, Suspense, For, Show, createMemo } from "solid-js";
-import { A, useParams, useLocation, createAsync, type RouteSectionProps } from "@solidjs/router";
+import { useParams, useLocation, createAsync, type RouteSectionProps } from "@solidjs/router";
 import Badge from "~/components/ui/Badge";
 import { PageErrorFallback } from "~/components/seller/PageErrorFallback";
 import { getProductSummary } from "~/lib/api/endpoints/seller/products.api";
@@ -57,13 +57,13 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
             {/* Breadcrumb & Header */}
               <div class="mb-6">
                 <nav class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
-                  <A href="/app/seller" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
+                  <a href="/app/seller" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
                     {t("seller.products.productDetail.breadcrumb.dashboard")}
-                  </A>
+                  </a>
                   <ChevronRightIcon class="w-4 h-4" />
-                  <A href="/app/seller/products" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
+                  <a href="/app/seller/products" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
                     {t("seller.products.productDetail.breadcrumb.products")}
-                  </A>
+                  </a>
                   <ChevronRightIcon class="w-4 h-4" />
                   <span class="text-forest-800 dark:text-cream-50 font-medium truncate">{product()!.name}</span>
                 </nav>
@@ -71,12 +71,12 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                 <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                   {/* Left: Back + Product Info */}
                   <div class="flex items-start gap-4">
-                    <A
+                    <a
                       href="/app/seller/products"
                       class="p-2 rounded-lg hover:bg-cream-100 dark:hover:bg-forest-700 transition-colors flex-shrink-0 mt-1"
                     >
                       <ChevronLeftIcon class="w-5 h-5 text-gray-600 dark:text-gray-400" />
-                    </A>
+                    </a>
                     <div>
                       <div class="flex items-center gap-3 flex-wrap mb-2">
                         <h1 class="text-2xl md:text-3xl font-bold text-forest-800 dark:text-cream-50">
@@ -89,13 +89,13 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                           {getProductTypeLabel(product()!.productType)}
                         </span>
                         {product()!.productType === PRODUCT_TYPE.PLANT && (
-                          <A
+                          <a
                             href={`/app/seller/products/plants/${product()!.id}`}
                             class="inline-flex items-center gap-1 text-xs text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 hover:underline transition-colors"
                           >
                             <ArrowTopRightOnSquareIcon class="w-3.5 h-3.5" />
                             {t("seller.products.productDetail.plantDetails")}
-                          </A>
+                          </a>
                         )}
                       </div>
                       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -131,7 +131,7 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                   <nav class="flex gap-0 -mb-px overflow-x-auto">
                     <For each={tabs()}>
                       {(tab) => (
-                        <A
+                        <a
                           href={`/app/seller/products/${product()!.id}/${tab.path}`}
                           class={`px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                             isActiveTab(tab.path)
@@ -140,7 +140,7 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                           }`}
                         >
                           {tab.label}
-                        </A>
+                        </a>
                       )}
                     </For>
                   </nav>
