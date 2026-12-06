@@ -1,4 +1,4 @@
-import { Component, createMemo, createEffect, Suspense } from "solid-js";
+import { Component, createMemo, createEffect, Loading } from "solid-js";
 import { createStore } from "solid-js/store";
 import { useI18n } from "~/i18n";
 import { createAsync, action, useAction, useSubmission } from "@solidjs/router";
@@ -145,7 +145,7 @@ const AddressesPage: Component = () => {
                     </div>
                 </div>
 
-                <Suspense fallback={<AddressSkeleton />}>
+                <Loading fallback={<AddressSkeleton />}>
                     {(() => {
                         const list = addresses();
                         if (!list) return null;
@@ -183,7 +183,7 @@ const AddressesPage: Component = () => {
                             </>
                         );
                     })()}
-                </Suspense>
+                </Loading>
             </div>
             </div>
         </SafeErrorBoundary>

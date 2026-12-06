@@ -1,7 +1,7 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
 import { createAsync } from "@solidjs/router";
-import { Suspense, Show, ErrorBoundary, ParentComponent } from "solid-js";
-import { InlineErrorFallback } from "~/components/errors";
+import { Loading, Show, Errored, ParentComponent } from "solid-js";
+import { InlineErrorFallback, normalizeBoundaryError } from "~/components/errors";
 import { SubscribeNagModal } from "~/components/seller/SubscribeNagModal";
 import { SellerLayout } from "~/components/layout/dashboard/SellerLayout";
 import { useI18n } from "~/i18n";
@@ -19,12 +19,12 @@ const SellerProtectedLayout: ParentComponent = (props) => {
 
     return (
         <SellerLayout>
-            <ErrorBoundary
+            <Errored
                 fallback={(error, reset) => (
-                    <InlineErrorFallback error={error} reset={reset} label="seller page" />
+                    <InlineErrorFallback error={normalizeBoundaryError(error())} reset={reset} label="seller page" />
                 )}
             >
-                <Suspense
+                <Loading
                     fallback={
                         <div class="flex justify-center py-20">
                             <div
@@ -45,8 +45,8 @@ const SellerProtectedLayout: ParentComponent = (props) => {
                         />
                         {props.children}
                     </Show>
-                </Suspense>
-            </ErrorBoundary>
+                </Loading>
+            </Errored>
         </SellerLayout>
     );
 };

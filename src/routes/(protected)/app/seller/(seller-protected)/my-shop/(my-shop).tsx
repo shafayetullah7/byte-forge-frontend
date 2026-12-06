@@ -1,5 +1,5 @@
 import { createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
-import { Suspense, createMemo, createEffect, createSignal } from "solid-js";
+import { Loading, createMemo, createEffect, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import ShopHeader from "~/components/seller/ShopHeader";
 import ShopStatusCard from "~/components/seller/ShopStatusCard";
@@ -278,7 +278,7 @@ export default function MyShopPage() {
             </div>
           </div>
 
-          <Suspense fallback={
+          <Loading fallback={
             <div class="space-y-8">
               <div class="h-72 bg-white/50 dark:bg-forest-900/50 backdrop-blur-sm rounded-2xl animate-pulse" />
               <div class="h-32 bg-white/50 dark:bg-forest-900/50 backdrop-blur-sm rounded-2xl animate-pulse" />
@@ -481,7 +481,7 @@ export default function MyShopPage() {
                 </div>
               );
             })()}
-          </Suspense>
+          </Loading>
         </div>
       </div>
     </SafeErrorBoundary>

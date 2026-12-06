@@ -1,4 +1,4 @@
-import { Component, For, Show, Suspense, createMemo } from "solid-js";
+import { Component, For, Show, Loading, createMemo } from "solid-js";
 import { createAsync } from "@solidjs/router";
 import { useSession } from "~/lib/auth";
 import { useI18n } from "~/i18n";
@@ -48,9 +48,9 @@ const BuyerDashboard: Component = () => {
                             <div class="p-3 bg-forest-100 dark:bg-forest-900/40 rounded-lg">
                                 <ShoppingBagIcon class="w-6 h-6 text-forest-600 dark:text-sage-400" />
                             </div>
-                            <Suspense fallback={<span class="text-3xl font-bold">—</span>}>
+                            <Loading fallback={<span class="text-3xl font-bold">—</span>}>
                                 <span class="text-3xl font-bold text-forest-800 dark:text-cream-50">{orderCount()}</span>
-                            </Suspense>
+                            </Loading>
                         </div>
                         <h6 class="body-small text-forest-700 dark:text-cream-200/80 mb-2">
                             {t("buyer.dashboard.stats.orders")}
@@ -179,7 +179,7 @@ const BuyerDashboard: Component = () => {
                     </a>
                 </div>
 
-                <Suspense
+                <Loading
                     fallback={
                         <div class="text-sm text-gray-500 dark:text-gray-400 py-8">
                             {t("common.loading")}
@@ -245,7 +245,7 @@ const BuyerDashboard: Component = () => {
                             </For>
                         </div>
                     </Show>
-                </Suspense>
+                </Loading>
             </section>
         </div>
     );

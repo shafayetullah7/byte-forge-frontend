@@ -1,5 +1,5 @@
 import { createAsync } from "@solidjs/router";
-import { For, Suspense } from "solid-js";
+import { For, Loading } from "solid-js";
 import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { sellerShopApi } from "~/lib/api/endpoints/seller/shop-detail.api";
@@ -78,7 +78,7 @@ export default function VerificationHistoryPage() {
             </p>
           </div>
 
-          <Suspense fallback={<div class="h-96 bg-cream-100 dark:bg-forest-800 animate-pulse rounded-2xl" />}>
+          <Loading fallback={<div class="h-96 bg-cream-100 dark:bg-forest-800 animate-pulse rounded-2xl" />}>
             <div class="space-y-6">
               <Card title={t("seller.shop.historyPage.currentStatusTitle")}>
                 <div class="flex items-center justify-between">
@@ -155,7 +155,7 @@ export default function VerificationHistoryPage() {
                 </div>
               )}
             </div>
-          </Suspense>
+          </Loading>
         </div>
       </div>
     </SafeErrorBoundary>

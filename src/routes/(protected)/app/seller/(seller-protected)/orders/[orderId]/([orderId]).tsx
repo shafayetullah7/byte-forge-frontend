@@ -1,7 +1,7 @@
 import {
   Component,
   Show,
-  Suspense,
+  Loading,
   createEffect,
   createMemo,
   createSignal,
@@ -259,7 +259,7 @@ const SellerOrderDetailPage: Component = () => {
         />
       )}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="flex items-center justify-center py-12">
             <div class="animate-spin w-8 h-8 border-4 border-forest-600 border-t-transparent rounded-full" />
@@ -450,7 +450,7 @@ const SellerOrderDetailPage: Component = () => {
             </div>
           )}
         </Show>
-      </Suspense>
+      </Loading>
     </SafeErrorBoundary>
   );
 };

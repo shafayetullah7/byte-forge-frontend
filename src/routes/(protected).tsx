@@ -17,24 +17,24 @@ const ProtectedLayout: ParentComponent = (props) => {
     const location = useLocation();
 
     // Client-side backup guard (for client-side navigation)
-    createEffect(() => {
-        const userData = user();
+    createEffect(() => [user(), location.pathname, location.search] as const, ([userData, pathname, search]) => {
 
         // Don't do anything while loading (undefined state)
         if (userData === undefined) return;
 
         // If userData is explicitly null, user is not logged in → OIDC login
         if (userData === null) {
-            goToLoginFromLocation(location.pathname, location.search);
+            goToLoginFromLocation(pathname, search);
         }
     });
     return (
         <Errored
-            fallback={(error, reset) => {
+            fallback={(readError, reset) => {
+                const error = readError();
                 // Log error for debugging
                 console.error("[ProtectedLayout ErrorBoundary] Caught error:", error);
                 console.error("[ProtectedLayout ErrorBoundary] Error type:", error?.constructor?.name);
-                console.error("[ProtectedLayout ErrorBoundary] Error stack:", error?.stack);
+                console.error("[ProtectedLayout ErrorBoundary] Error stack:", (error instanceof Error ? error.stack : undefined));
 
                 // Fix #3: Don't catch Response objects (SSR redirects)
                 if (error instanceof Response) {

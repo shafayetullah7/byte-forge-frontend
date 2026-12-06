@@ -1,4 +1,4 @@
-import { Component, Show, For, createMemo, createEffect, createSignal, Suspense } from "solid-js";
+import { Component, Show, For, createMemo, createEffect, createSignal, Loading } from "solid-js";
 import { createAsync, useParams, useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
@@ -418,7 +418,7 @@ const OrderDetails: Component = () => {
         <InlineErrorFallback error={error} reset={reset} label={t("buyer.orders.details.title")} />
       )}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="flex items-center justify-center py-12">
             <div class="animate-spin w-8 h-8 border-4 border-forest-600 border-t-transparent rounded-full" />
@@ -520,7 +520,7 @@ const OrderDetails: Component = () => {
             </div>
           )}
         </Show>
-      </Suspense>
+      </Loading>
     </SafeErrorBoundary>
   );
 };

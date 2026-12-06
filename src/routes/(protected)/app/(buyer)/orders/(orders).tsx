@@ -1,4 +1,4 @@
-import { Show, createMemo, createDeferred, Suspense, createSignal, createEffect } from "solid-js";
+import { Show, createMemo, createDeferred, Loading, createSignal, createEffect } from "solid-js";
 import { createAsync, useSearchParams } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { useI18n } from "~/i18n";
@@ -109,11 +109,11 @@ export default function OrdersPage() {
           <InlineErrorFallback error={error} reset={reset} label="order statistics" />
         )}
       >
-        <Suspense fallback={<StatsLoading />}>
+        <Loading fallback={<StatsLoading />}>
           <Show when={statsData()}>
             {(stats) => <StatsDisplay stats={stats()} />}
           </Show>
-        </Suspense>
+        </Loading>
       </SafeErrorBoundary>
 
       <FilterBar

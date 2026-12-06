@@ -3,6 +3,11 @@ import type { JSX } from "@solidjs/web";
 
 type Reset = () => void;
 
+export function normalizeBoundaryError(value: unknown): Error {
+  if (value instanceof Error) return value;
+  return new Error(typeof value === "string" ? value : "An unexpected error occurred");
+}
+
 export interface SafeErrorBoundaryProps {
   fallback: (error: Error, reset: Reset) => JSX.Element;
   children: JSX.Element;
@@ -13,7 +18,7 @@ export interface SafeErrorBoundaryProps {
  */
 export function SafeErrorBoundary(props: SafeErrorBoundaryProps) {
   return (
-    <Errored fallback={props.fallback}>
+    <Errored fallback={(error, reset) => props.fallback(normalizeBoundaryError(error()), reset)}>
       {props.children}
     </Errored>
   );
