@@ -1,5 +1,5 @@
 import { For, Show, createMemo } from "solid-js";
-import { A, createAsync } from "@solidjs/router";
+import { createAsync } from "@solidjs/router";
 import { SparklesIcon } from "~/components/icons";
 import { CampaignOfferCard } from "~/components/offers/CampaignOfferCard";
 import { useI18n } from "~/i18n";
@@ -42,13 +42,13 @@ export function HomeOffers() {
                 {t("landing.campaigns.title")}
               </h2>
             </div>
-            <A
+            <a
               href="/offers"
               class="body-small text-forest-600 dark:text-forest-400 font-semibold hover:underline mt-4 sm:mt-0"
               {...homeClickAttrs("home_offers.view_all")}
             >
               {t("landing.campaigns.viewAll")} →
-            </A>
+            </a>
           </div>
 
           <Show
@@ -70,13 +70,13 @@ export function HomeOffers() {
                   <p class="body-small text-gray-600 dark:text-gray-400 mb-4">
                     {t("landing.campaigns.homeEmptyHint")}
                   </p>
-                  <A
+                  <a
                     href="/offers"
                     class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-forest-200 dark:border-forest-600 body-small font-semibold text-forest-700 dark:text-cream-100 hover:bg-forest-50 dark:hover:bg-forest-700 transition-standard"
                     {...homeClickAttrs("home_offers.view_all")}
                   >
                     {t("landing.campaigns.viewAll")}
-                  </A>
+                  </a>
                 </div>
               }
             >

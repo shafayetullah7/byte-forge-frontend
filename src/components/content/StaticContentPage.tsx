@@ -1,6 +1,5 @@
 import { For, Show, type Component, type JSX } from "solid-js";
 import { Title, Meta, Link } from "@solidjs/meta";
-import { A } from "@solidjs/router";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { formatPageTitle, absoluteUrl } from "~/lib/seo/meta";
 
@@ -59,12 +58,12 @@ const StaticContentPage: Component<{
         <div class="mt-8 flex flex-wrap gap-4">
           <For each={props.relatedLinks ?? []}>
             {(link) => (
-              <A
+              <a
                 href={link.href}
                 class="text-sm font-medium text-forest-600 dark:text-forest-400 hover:underline"
               >
                 {link.label}
-              </A>
+              </a>
             )}
           </For>
         </div>

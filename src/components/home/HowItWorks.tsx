@@ -1,5 +1,4 @@
 import { createMemo, createSignal } from "solid-js";
-import { A } from "@solidjs/router";
 import {
   ShoppingBagIcon,
   ShopIcon,
@@ -157,12 +156,12 @@ export function HowItWorks() {
                     {item.step}
                   </span>
                   {item.href ? (
-                    <A
+                    <a
                       href={item.href}
                       class="h4 mt-2 mb-3 block hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded"
                     >
                       {title()}
-                    </A>
+                    </a>
                   ) : (
                     <h3 class="h4 mt-2 mb-3">{title()}</h3>
                   )}

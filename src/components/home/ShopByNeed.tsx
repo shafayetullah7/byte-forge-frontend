@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
 import {
   DollarSignIcon,
@@ -60,7 +59,7 @@ export function ShopByNeed() {
               {(preset) => {
                 const Icon = NEED_PRESET_ICONS[preset.icon];
                 return (
-                  <A
+                  <a
                     href={buildPlantsFilterHref(preset.filter)}
                     class="group flex flex-col gap-3 rounded-xl border border-cream-200 dark:border-forest-700 bg-cream-50 dark:bg-forest-900 p-5 shadow-sm hover:border-forest-300 dark:hover:border-forest-500 hover:shadow-md transition-standard"
                     role="listitem"
@@ -78,7 +77,7 @@ export function ShopByNeed() {
                     <span class="text-gray-600 dark:text-gray-400 text-sm leading-snug">
                       {t(preset.descriptionKey)}
                     </span>
-                  </A>
+                  </a>
                 );
               }}
             </For>

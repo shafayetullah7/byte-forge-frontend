@@ -1,4 +1,4 @@
-import { A, createAsync } from "@solidjs/router";
+import { createAsync } from "@solidjs/router";
 import { For, Show, createMemo } from "solid-js";
 import { ShopIcon, HeartIcon } from "~/components/icons";
 import { LinkButton } from "~/components/ui";
@@ -73,13 +73,13 @@ export function Hero() {
           <div class="flex flex-wrap justify-center gap-2 mb-10 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
             <For each={heroCategories()}>
               {(category) => (
-                <A
+                <a
                   href={buildPlantsCategoryHref(category.id)}
                   class="px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white body-small font-medium hover:bg-white/20 hover:border-white/40 transition-standard"
                   {...homeClickAttrs(`hero.category_chip.${category.slug}`)}
                 >
                   {category.name}
-                </A>
+                </a>
               )}
             </For>
           </div>

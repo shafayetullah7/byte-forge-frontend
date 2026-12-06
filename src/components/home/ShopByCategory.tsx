@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A, createAsync } from "@solidjs/router";
+import { createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getCategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { getCategoryIcon } from "~/lib/home/category-icon";
@@ -41,7 +41,7 @@ export function ShopByCategory() {
               {(category) => {
                 const Icon = getCategoryIcon(category.slug);
                 return (
-                  <A
+                  <a
                     href={buildPlantsCategoryHref(category.id)}
                     class="group flex flex-shrink-0 snap-start flex-col items-center gap-2 rounded-xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 px-2 py-3 min-w-[5.25rem] md:min-w-0 shadow-sm hover:border-forest-200 dark:hover:border-forest-500 hover:shadow transition-standard"
                     role="listitem"
@@ -56,7 +56,7 @@ export function ShopByCategory() {
                     <span class="text-xs font-medium text-center text-forest-900 dark:text-cream-100 leading-tight line-clamp-2 px-0.5">
                       {category.name}
                     </span>
-                  </A>
+                  </a>
                 );
               }}
             </For>

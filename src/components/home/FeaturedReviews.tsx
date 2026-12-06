@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A, createAsync } from "@solidjs/router";
+import { createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getFeaturedPublicReviews } from "~/lib/api/endpoints/public/reviews.api";
 import type { FeaturedPublicReview } from "~/lib/api/types/review.types";
@@ -47,12 +47,12 @@ function ReviewCard(props: { review: FeaturedPublicReview }) {
       }
     >
       {(slug) => (
-        <A
+        <a
           href={`/plants/${slug()}`}
           class="block h-full rounded-xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 p-4 hover:border-forest-300 dark:hover:border-forest-500 hover:shadow-md transition-standard focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500"
         >
           {cardInner}
-        </A>
+        </a>
       )}
     </Show>
   );
@@ -75,13 +75,13 @@ export function FeaturedReviews() {
             <h2 id={headingId} class="text-xl font-bold text-forest-800 dark:text-cream-50">
               {t("landing.featuredReviews.title")}
             </h2>
-            <A
+            <a
               href="/plants"
               class="text-sm text-forest-600 dark:text-forest-400 hover:underline shrink-0"
               {...homeClickAttrs("featured_reviews.explore_plants")}
             >
               {t("landing.featuredReviews.explorePlants")}
-            </A>
+            </a>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <For each={reviews() ?? []}>{(review) => <ReviewCard review={review} />}</For>

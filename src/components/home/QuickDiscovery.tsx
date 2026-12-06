@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { DISCOVERY_PRESETS } from "~/lib/home/discovery-presets";
 import {
@@ -36,24 +35,24 @@ export function QuickDiscovery() {
           >
             <For each={DISCOVERY_PRESETS}>
               {(preset) => (
-                <A
+                <a
                   href={buildPlantsFilterHref(preset.filter)}
                   class="px-5 py-2.5 rounded-full border border-forest-200 dark:border-forest-600 bg-white dark:bg-forest-800 text-forest-800 dark:text-cream-100 body-small font-medium hover:border-forest-400 dark:hover:border-forest-500 hover:bg-forest-50 dark:hover:bg-forest-700 transition-standard"
                   role="listitem"
                   {...homeClickAttrs(`quick_discovery.preset.${preset.id}`)}
                 >
                   {t(preset.labelKey)}
-                </A>
+                </a>
               )}
             </For>
-            <A
+            <a
               href="/find"
               class="px-5 py-2.5 rounded-full border border-terracotta-300 dark:border-terracotta-600 bg-terracotta-50 dark:bg-terracotta-950/40 text-terracotta-800 dark:text-terracotta-200 body-small font-semibold hover:border-terracotta-400 dark:hover:border-terracotta-500 transition-standard"
               role="listitem"
               {...homeClickAttrs("quick_discovery.plant_finder")}
             >
               {t("landing.plantFinder.cta")}
-            </A>
+            </a>
           </div>
         </div>
       </section>

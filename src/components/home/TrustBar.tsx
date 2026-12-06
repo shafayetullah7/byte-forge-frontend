@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 import {
   ShieldCheckIcon,
   CheckCircleIcon,
@@ -73,12 +72,12 @@ export function TrustBar() {
             return (
               <div class="flex items-center gap-3 justify-center md:justify-start">
                 {item.href ? (
-                  <A
+                  <a
                     href={item.href}
                     class="flex items-center gap-3 hover:opacity-90 transition-standard focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded-lg"
                   >
                     {content}
-                  </A>
+                  </a>
                 ) : (
                   content
                 )}

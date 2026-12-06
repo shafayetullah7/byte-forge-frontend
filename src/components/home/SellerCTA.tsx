@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 import { ShopIcon, TrendingUpIcon, CheckIcon } from "~/components/icons";
 import { LinkButton } from "~/components/ui";
 import { config } from "~/lib/config";
@@ -52,12 +51,12 @@ export function SellerCTA() {
                 <ShopIcon class="w-5 h-5 mr-2" />
                 {t("landing.sellerCTA.startSelling")}
               </LinkButton>
-              <A
+              <a
                 href="/help"
                 class="inline-flex items-center justify-center px-8 py-3.5 border-2 border-forest-600 dark:border-forest-400 text-forest-700 dark:text-forest-300 rounded-12 font-semibold body-base hover:bg-forest-50 dark:hover:bg-forest-800/50 transition-standard"
               >
                 {t("landing.sellerCTA.learnMore")}
-              </A>
+              </a>
             </div>
           </div>
 
