@@ -24,8 +24,8 @@ export interface ShopInfoEditModalProps {
 
 export default function ShopInfoEditModal(props: ShopInfoEditModalProps) {
 
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       props.onClose();
     }
   });
@@ -124,7 +124,7 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
       size="2xl"
     >
       <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
-        <form noValidate onSubmit={submit} class="space-y-6">
+        <form novalidate onSubmit={submit} class="space-y-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div class="space-y-4">
               <div class="flex items-center gap-2 mb-2">

@@ -33,8 +33,8 @@ export function SubscribeNagModal(props: SubscribeNagModalProps) {
     return true;
   });
 
-  createEffect(() => {
-    setIsOpen(shouldNag());
+  createEffect(shouldNag, (shouldOpen) => {
+    setIsOpen(shouldOpen);
   });
 
   const handleClose = () => {

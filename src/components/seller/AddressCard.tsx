@@ -21,8 +21,8 @@ export default function AddressCard(props: AddressCardProps) {
   const hasAddress = () => enTranslation() || bnTranslation();
 
   // Close modal when parent signals (success)
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       setIsModalOpen(false);
       // Notify parent to reset the signal immediately
       if (props.onClose) {
@@ -32,8 +32,8 @@ export default function AddressCard(props: AddressCardProps) {
   });
 
   // Reset shouldClose when modal opens (prevents immediate close on reopen)
-  createEffect(() => {
-    if (isModalOpen() && props.shouldClose) {
+  createEffect(() => [isModalOpen(), props.shouldClose] as const, ([isOpen, shouldClose]) => {
+    if (isOpen && shouldClose) {
       console.log("AddressCard: Modal opened but shouldClose=true, resetting");
       if (props.onClose) {
         props.onClose();

@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { fieldControlClass } from "~/components/ui";
 
 export interface CategoryOption {
@@ -84,7 +84,8 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
   });
 
   // Close dropdown on outside click
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-category-dropdown]")) {

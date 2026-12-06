@@ -34,8 +34,8 @@ export default function ShopBrandingModal(props: ShopBrandingModalProps) {
   });
 
   // Close modal when parent signals success
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       props.onClose();
     }
   });

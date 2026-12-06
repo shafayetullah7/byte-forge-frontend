@@ -18,8 +18,8 @@ export interface ContactEditModalProps {
 export default function ContactEditModal(props: ContactEditModalProps) {
 
   // Close modal when parent signals success
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       props.onClose();
     }
   });
@@ -128,7 +128,7 @@ function ContactEditModalForm(props: ContactEditModalProps) {
       size="2xl"
     >
       <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
-        <form noValidate onSubmit={submit} class="space-y-6">
+        <form novalidate onSubmit={submit} class="space-y-6">
           {/* Contact Information Section */}
           <div>
             <SectionHeader
