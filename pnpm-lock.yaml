@@ -191,9 +191,6 @@ importers:
       '@fontsource/noto-sans-bengali':
         specifier: ^5.2.11
         version: 5.2.11
-      '@modular-forms/solid':
-        specifier: ^0.25.1
-        version: 0.25.1(@typescript/typescript6@6.0.2)(solid-js@1.9.10)
       '@solid-primitives/i18n':
         specifier: ^2.2.1
         version: 2.2.1(solid-js@1.9.10)
@@ -835,11 +832,6 @@ packages:
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
     engines: {node: '>=18'}
     hasBin: true
-
-  '@modular-forms/solid@0.25.1':
-    resolution: {integrity: sha512-issNZ3xl4tj+1K7KT4dNTQaRq5SmVUXgUPeGTMjtrAzCeTnwM/u6vUxSuTY2bcMw4GzTxreFXLx1xMMhrFkt0A==}
-    peerDependencies:
-      solid-js: ^1.3.1
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -3587,14 +3579,6 @@ packages:
   uzip@0.20201231.0:
     resolution: {integrity: sha512-OZeJfZP+R0z9D6TmBgLq2LHzSSptGMGDGigGiEe0pr8UBe/7fdflgHlHBNDASTXB5jnFuxHpNaJywSg8YFeGng==}
 
-  valibot@1.2.0:
-    resolution: {integrity: sha512-mm1rxUsmOxzrwnX5arGS+U4T25RdvpPjPN4yR0u9pUBov9+zGVtO84tif1eY4r6zWxVxu3KzIyknJy3rxfRZZg==}
-    peerDependencies:
-      typescript: '>=5'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
   validate-html-nesting@1.2.4:
     resolution: {integrity: sha512-doQi7e8EJ2OWneSG1aZpJluS6A49aZM0+EICXWKm1i6WvqTLmq0tpUcImc4KTWG50mORO0C4YDBtOCSYvElftw==}
 
@@ -4237,13 +4221,6 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - supports-color
-
-  '@modular-forms/solid@0.25.1(@typescript/typescript6@6.0.2)(solid-js@1.9.10)':
-    dependencies:
-      solid-js: 1.9.10
-      valibot: 1.2.0(@typescript/typescript6@6.0.2)
-    transitivePeerDependencies:
-      - typescript
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -6946,10 +6923,6 @@ snapshots:
   util-deprecate@1.0.2: {}
 
   uzip@0.20201231.0: {}
-
-  valibot@1.2.0(@typescript/typescript6@6.0.2):
-    optionalDependencies:
-      typescript: '@typescript/typescript6@6.0.2'
 
   validate-html-nesting@1.2.4: {}
 
