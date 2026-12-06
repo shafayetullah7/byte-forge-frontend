@@ -101,9 +101,8 @@ const EditAddressPage: Component = () => {
     const [errors, setErrors] = createStore<Record<string, string | undefined>>({});
 
     // Initialize only for the requested record, not each background refresh.
-    createRenderEffect(() => {
-        const addr = address();
-        if (addr && addr.id === params.address_id && !initialized()) {
+    createRenderEffect(() => [address(), params.address_id, initialized()] as const, ([addr, addressId, isInitialized]) => {
+        if (addr && addr.id === addressId && !isInitialized) {
             setForm({
                 label: addr.label,
                 recipientName: addr.recipientName,
@@ -195,8 +194,7 @@ const EditAddressPage: Component = () => {
         return dto;
     };
 
-    createEffect(() => {
-        const result = addressSubmission.result;
+    createEffect(() => addressSubmission.result, (result) => {
         if (!result) return;
 
         if (result.success === true) {

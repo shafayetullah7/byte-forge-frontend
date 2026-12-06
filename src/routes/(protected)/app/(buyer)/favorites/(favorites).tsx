@@ -27,11 +27,11 @@ const Favorites: Component = () => {
   const removeTrigger = useAction(removeFromWishlistAction);
   const removeSubmission = useSubmission(removeFromWishlistAction);
 
-  createEffect(() => {
-    if (removeSubmission.result?.success === true) {
+  createEffect(() => removeSubmission.result, (result) => {
+    if (result?.success === true) {
       toaster.success(t("buyer.favorites.removed"));
-    } else if (removeSubmission.result?.success === false) {
-      toaster.error(removeSubmission.result.error?.message ?? t("common.error"));
+    } else if (result?.success === false) {
+      toaster.error(result.error?.message ?? t("common.error"));
     }
   });
 

@@ -1,4 +1,4 @@
-import { Show, createMemo, createDeferred, Loading, createSignal, createEffect } from "solid-js";
+import { Show, createMemo, Loading, createSignal, createEffect, latest, isPending } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { useI18n } from "~/i18n";
@@ -37,7 +37,11 @@ export default function OrdersPage() {
   };
 
   // Debounced search - prevents network request on every keystroke
-  const deferredSearch = createDeferred(searchQuery, { timeoutMs: 300 });
+  const [deferredSearch, setDeferredSearch] = createSignal(searchQuery());
+  createEffect(searchQuery, (query) => {
+    const timer = setTimeout(() => setDeferredSearch(query), 300);
+    return () => clearTimeout(timer);
+  });
 
   // Inline filter params - no separate memo needed
   const ordersData = createMemo(
@@ -57,19 +61,8 @@ export default function OrdersPage() {
   // Stats - no filter dependency, fetched once
   const statsData = createMemo(() => getOrdersStats(), { deferStream: true });
 
-  const [stableOrders, setStableOrders] = createSignal<
-    Awaited<ReturnType<typeof getOrders>> | undefined
-  >(undefined);
-
-  createEffect(() => {
-    const data = ordersData();
-    if (data !== undefined) {
-      setStableOrders(data);
-    }
-  });
-
-  const isRefetching = () =>
-    ordersData() === undefined && stableOrders() !== undefined;
+  const stableOrders = () => latest(ordersData);
+  const isRefetching = () => isPending(ordersData) && stableOrders() !== undefined;
 
   const totalItems = createMemo(() => stableOrders()?.meta?.total ?? 0);
   const totalPages = createMemo(() => stableOrders()?.meta?.pages ?? 1);

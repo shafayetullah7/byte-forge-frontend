@@ -162,8 +162,7 @@ const NewAddressPage: Component = () => {
         return dto;
     };
 
-    createEffect(() => {
-        const result = addressSubmission.result;
+    createEffect(() => addressSubmission.result, (result) => {
         if (!result) return;
 
         if (result.success === true) {

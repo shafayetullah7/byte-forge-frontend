@@ -85,8 +85,7 @@ const AddressesPage: Component = () => {
     const setDefaultTrigger = useAction(setDefaultAddressAction);
     const setDefaultSubmission = useSubmission(setDefaultAddressAction);
 
-    createEffect(() => {
-        const result = deleteSubmission.result;
+    createEffect(() => deleteSubmission.result, (result) => {
         if (!result) return;
 
         if (result.success === true) {
@@ -96,8 +95,7 @@ const AddressesPage: Component = () => {
         }
     });
 
-    createEffect(() => {
-        const result = setDefaultSubmission.result;
+    createEffect(() => setDefaultSubmission.result, (result) => {
         if (!result) return;
 
         if (result.success === true) {

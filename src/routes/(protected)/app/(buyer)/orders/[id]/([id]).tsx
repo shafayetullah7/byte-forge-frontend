@@ -111,8 +111,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const confirmDeliverySubmission = useSubmission(confirmDeliveryAction);
   const submitReviewSubmission = useSubmission(submitReviewAction);
 
-  createEffect(() => {
-    const result = cancelSubmission.result;
+  createEffect(() => cancelSubmission.result, (result) => {
     if (!result) return;
 
     if (result.success === true) {
@@ -124,8 +123,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
     }
   });
 
-  createEffect(() => {
-    const result = submitReviewSubmission.result;
+  createEffect(() => submitReviewSubmission.result, (result) => {
     if (!result) return;
 
     if (result.success === true) {
@@ -139,8 +137,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
     }
   });
 
-  createEffect(() => {
-    const result = confirmDeliverySubmission.result;
+  createEffect(() => confirmDeliverySubmission.result, (result) => {
     if (!result) return;
 
     if (result.success === true) {
