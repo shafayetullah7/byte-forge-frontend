@@ -91,7 +91,7 @@ export default function ContactInfoCard(props: ContactInfoCardProps) {
           </div>
         </div>
         <button
-          onClick={props.onEdit}
+          onClick={() => props.onEdit?.()}
           class="p-2 text-gray-400 hover:text-terracotta-500 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 rounded-lg transition-all" 
           title={t("common.edit")}
           disabled={!props.onEdit}

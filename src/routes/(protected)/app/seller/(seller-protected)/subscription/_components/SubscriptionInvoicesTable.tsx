@@ -160,21 +160,22 @@ export function SubscriptionInvoicesTable() {
 function InvoiceStatusBadge(props: { status: string }) {
   const { t } = useI18n();
 
-  const variant =
+  const variant = () =>
     props.status === "PAID"
       ? "forest"
       : props.status === "PENDING"
         ? "sage"
         : "default";
 
-  const statusKey = props.status.toLowerCase() as "paid" | "pending" | "failed" | "void";
-  const label =
-    statusKey === "paid" ||
-    statusKey === "pending" ||
-    statusKey === "failed" ||
-    statusKey === "void"
+  const label = () => {
+    const statusKey = props.status.toLowerCase();
+    return statusKey === "paid" ||
+      statusKey === "pending" ||
+      statusKey === "failed" ||
+      statusKey === "void"
       ? t(`seller.subscription.invoices.statusValues.${statusKey}`)
       : props.status;
+  };
 
-  return <Badge variant={variant}>{label}</Badge>;
+  return <Badge variant={variant()}>{label()}</Badge>;
 }

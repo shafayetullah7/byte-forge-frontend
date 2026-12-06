@@ -31,8 +31,8 @@ export const CurrencyInput: Component<CurrencyInputProps> = (props) => {
         max={maxVal()}
         placeholder={props.placeholder}
         value={props.value}
-        onInput={props.onInput}
-        onBlur={props.onBlur}
+        onInput={(event) => props.onInput(event)}
+        onBlur={(event) => props.onBlur?.(event)}
         disabled={props.disabled}
         class={fieldControlClass({
           size: size(),

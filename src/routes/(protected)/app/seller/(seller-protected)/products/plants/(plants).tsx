@@ -32,7 +32,7 @@ function FilterChip(props: { label: string; removeLabel: string; onRemove: () =>
       {props.label}
       <button
         type="button"
-        onClick={props.onRemove}
+        onClick={() => props.onRemove()}
         aria-label={props.removeLabel}
         class="ml-0.5 p-0.5 rounded-full hover:bg-forest-200 dark:hover:bg-forest-800 transition-colors"
       >

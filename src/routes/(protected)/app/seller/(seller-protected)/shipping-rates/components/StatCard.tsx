@@ -14,16 +14,16 @@ const colorClasses: Record<string, { bg: string; icon: string; text: string }> =
 };
 
 export const StatCard: Component<StatCardProps> = (props) => {
-  const c = colorClasses[props.color] || colorClasses.forest;
+  const c = () => colorClasses[props.color] || colorClasses.forest;
   return (
     <div class="bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 p-4 shadow-sm">
       <div class="flex items-center gap-3">
-        <div class={`w-9 h-9 rounded-xl ${c.bg} flex items-center justify-center flex-shrink-0`}>
-          <props.icon class={`w-4 h-4 ${c.icon}`} />
+        <div class={`w-9 h-9 rounded-xl ${c().bg} flex items-center justify-center flex-shrink-0`}>
+          <props.icon class={`w-4 h-4 ${c().icon}`} />
         </div>
         <div class="min-w-0">
           <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{props.label}</p>
-          <p class={`text-lg font-bold ${c.text} truncate`}>{props.value}</p>
+          <p class={`text-lg font-bold ${c().text} truncate`}>{props.value}</p>
         </div>
       </div>
     </div>

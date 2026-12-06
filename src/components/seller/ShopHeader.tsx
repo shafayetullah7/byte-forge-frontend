@@ -58,7 +58,7 @@ export default function ShopHeader(props: ShopHeaderProps) {
 
         {/* Floating Edit Button */}
         <button 
-          onClick={props.onEdit}
+          onClick={() => props.onEdit?.()}
           class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-terracotta-500 hover:text-white dark:hover:bg-terracotta-500 transition-all shadow-lg hover:shadow-xl flex items-center justify-center"
           title="Edit Banner"
         >
@@ -90,7 +90,7 @@ export default function ShopHeader(props: ShopHeaderProps) {
               )}
             </div>
             <button 
-              onClick={props.onEdit}
+              onClick={() => props.onEdit?.()}
               class="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white shadow-lg flex items-center justify-center transition-colors"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

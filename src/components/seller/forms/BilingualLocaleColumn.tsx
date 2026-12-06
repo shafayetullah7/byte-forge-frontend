@@ -10,7 +10,7 @@ export function BilingualLocaleColumn(props: {
   optionalLabel?: string;
   children: JSX.Element;
 }) {
-  const badgeClass =
+  const badgeClass = () =>
     props.locale === "en"
       ? "bg-gradient-to-br from-forest-500 to-forest-600"
       : "bg-gradient-to-br from-terracotta-500 to-terracotta-600";
@@ -19,7 +19,7 @@ export function BilingualLocaleColumn(props: {
     <div class="space-y-4">
       <div class="flex items-center gap-2 mb-2">
         <div
-          class={`flex items-center justify-center w-8 h-8 rounded-lg text-white text-sm font-bold shrink-0 ${badgeClass}`}
+          class={`flex items-center justify-center w-8 h-8 rounded-lg text-white text-sm font-bold shrink-0 ${badgeClass()}`}
         >
           {props.locale === "en" ? "EN" : "বা"}
         </div>

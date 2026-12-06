@@ -72,7 +72,7 @@ export function FilterBar(props: {
 
           <div data-sort-panel class="hidden lg:block relative">
             <button
-              onClick={props.onToggleSortPanel}
+              onClick={() => props.onToggleSortPanel()}
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-cream-200 dark:border-forest-700 focus:border-forest-500 dark:focus:border-forest-400 bg-white dark:bg-forest-800 text-forest-800 dark:text-cream-50 transition-standard focus-ring-flat min-w-[200px]"
             >
               <SortIcon class="w-4 h-4 text-gray-400" />
@@ -109,7 +109,7 @@ export function FilterBar(props: {
                 </div>
                 <div class="p-3 border-t border-cream-200 dark:border-forest-700">
                   <button
-                    onClick={props.onResetSort}
+                    onClick={() => props.onResetSort()}
                     class="w-full text-center text-xs text-terracotta-600 dark:text-terracotta-400 hover:underline font-medium"
                   >
                     {t("seller.products.sort.resetToDefault")}
@@ -128,7 +128,7 @@ export function FilterBar(props: {
                 {t("seller.products.activeFilters")} ({props.activeFilterCount})
               </p>
               <button
-                onClick={props.onClearFilters}
+                onClick={() => props.onClearFilters()}
                 class="text-sm text-terracotta-600 dark:text-terracotta-400 hover:underline font-medium"
               >
                 {t("seller.products.clearAll")}
