@@ -60,7 +60,7 @@ export function PlantSectionFieldEditor(props: {
   );
 
   const noopWarning = () => {};
-  const inventoryHref = `/app/seller/products/plants/${props.plantId}/inventory`;
+  const inventoryHref = () => `/app/seller/products/plants/${props.plantId}/inventory`;
 
   return (
     <>
@@ -217,7 +217,7 @@ export function PlantSectionFieldEditor(props: {
           propagationTypeOptions={selectOptions.propagationTypeOptions()}
           containerTypeOptions={selectOptions.containerTypeOptions()}
           stockFieldsDisabled
-          inventoryLinkHref={inventoryHref}
+          inventoryLinkHref={inventoryHref()}
           variantFilterId={variantIdFromSection(props.sectionId as `variant:${string}`)}
           hideToolbar
           hideIntro

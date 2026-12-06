@@ -72,7 +72,7 @@ export interface VariantStore {
 }
 
 function VariantImageUpload(props: {
-  variantIndex: number;
+  variantId: string;
   mediaIds: string[];
   mediaUrls: string[];
   setVariants: (fn: (v: VariantStore[]) => VariantStore[]) => void;
@@ -82,6 +82,8 @@ function VariantImageUpload(props: {
   const uploadTrigger = useAction(uploadMediaAction);
 
   const handleUpload = async (file: File) => {
+    if (isUploading() || props.mediaIds.length >= 10) return;
+    const variantId = props.variantId;
     setIsUploading(true);
     try {
       const uploadFile = await prepareImageForUpload(file, { maxSizeMB: 3 });
@@ -96,12 +98,17 @@ function VariantImageUpload(props: {
       if (!result || result.success === false) {
         throw new Error(result?.error?.message ?? props.t("seller.products.newPlant.imageUploadFailed"));
       }
-      props.setVariants(v => v.map((item, i) => i === props.variantIndex ? {
-        ...item,
-        mediaIds: [...item.mediaIds, result.data.id],
-        mediaUrls: [...item.mediaUrls, result.data.url]
-      } : item));
-      toaster.success(props.t("seller.products.newPlant.imageUploaded"));
+      let attached = false;
+      props.setVariants(v => v.map(item => {
+        if (item.id !== variantId || item.mediaIds.length >= 10) return item;
+        attached = true;
+        return {
+          ...item,
+          mediaIds: [...item.mediaIds, result.data.id],
+          mediaUrls: [...item.mediaUrls, result.data.url],
+        };
+      }));
+      if (attached) toaster.success(props.t("seller.products.newPlant.imageUploaded"));
     } catch (err: any) {
       toaster.error(err.message || props.t("seller.products.newPlant.imageUploadFailed"));
     } finally {
@@ -110,7 +117,8 @@ function VariantImageUpload(props: {
   };
 
   const handleDelete = (idx: number) => {
-    props.setVariants(v => v.map((item, i) => i === props.variantIndex ? {
+    const variantId = props.variantId;
+    props.setVariants(v => v.map(item => item.id === variantId ? {
       ...item,
       mediaIds: item.mediaIds.filter((_, j) => j !== idx),
       mediaUrls: item.mediaUrls.filter((_, j) => j !== idx)
@@ -283,7 +291,7 @@ export function VariantCatalogFields(props: {
         <div class="flex items-center gap-3">
           <button
             type="button"
-            onClick={props.addVariant}
+            onClick={() => props.addVariant()}
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-cream-200 dark:border-forest-600 text-sm font-medium text-gray-700 dark:text-gray-300 hover:border-forest-500 hover:text-forest-600 dark:hover:text-forest-400 hover:bg-forest-50 dark:hover:bg-forest-800/30 transition-colors"
           >
             <PlusIcon class="w-4 h-4" />
@@ -309,7 +317,7 @@ export function VariantCatalogFields(props: {
           <p class="text-xs text-red-600 dark:text-red-400 font-medium mb-6">
             {props.t("seller.products.newPlant.variantEmptyWarning")}
           </p>
-          <button type="button" onClick={props.addVariant} class="px-6 py-2.5 bg-forest-600 text-white rounded-lg text-sm font-medium hover:bg-forest-700 transition-colors">
+          <button type="button" onClick={() => props.addVariant()} class="px-6 py-2.5 bg-forest-600 text-white rounded-lg text-sm font-medium hover:bg-forest-700 transition-colors">
             + {props.t("seller.products.newPlant.addVariant")}
           </button>
         </div>
@@ -318,20 +326,22 @@ export function VariantCatalogFields(props: {
       {/* Variant Cards */}
       <Index each={visibleVariants()}>
         {(variant, visibleIndex) => {
-          const i = props.variantFilterId
+          const i = () => props.variantFilterId
             ? props.variants.findIndex((v) => v.id === variant().id)
             : visibleIndex;
-          const baseCount = props.variants.filter(v => v.isBase).length;
-          const isLastBase = variant().isBase && baseCount === 1;
+          const isLastBase = () => variant().isBase && props.variants.filter(v => v.isBase).length === 1;
 
-          const attrs = [
-            variant().growthStage, variant().plantForm, variant().variegation,
-            variant().leafDensity, variant().stemCount, variant().currentHeight,
-            variant().currentSpread, variant().propagationType, variant().containerType,
-            variant().containerSize, variant().bundleType
-          ];
-          const filled = attrs.filter(a => a && a !== '').length;
-          const completionPercent = Math.round((filled / attrs.length) * 100);
+          const completionPercent = createMemo(() => {
+            const current = variant();
+            const attrs = [
+              current.growthStage, current.plantForm, current.variegation,
+              current.leafDensity, current.stemCount, current.currentHeight,
+              current.currentSpread, current.propagationType, current.containerType,
+              current.containerSize, current.bundleType
+            ];
+            const filled = attrs.filter(a => a && a !== '').length;
+            return Math.round((filled / attrs.length) * 100);
+          });
 
           return (
             <details class="variant-details border border-cream-200 dark:border-forest-700 rounded-xl overflow-hidden" open>
@@ -341,7 +351,7 @@ export function VariantCatalogFields(props: {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                   </svg>
                   <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    {props.t("seller.products.newPlant.variantTitle")} #{i + 1}
+                    {props.t("seller.products.newPlant.variantTitle")} #{i() + 1}
                   </span>
                   <Show when={variant().isBase}>
                     <span class="text-xs px-2 py-0.5 rounded-full bg-forest-100 text-forest-700 dark:bg-forest-700 dark:text-forest-200 font-medium">
@@ -366,15 +376,15 @@ export function VariantCatalogFields(props: {
                   </div>
 
                   {/* Completion Progress */}
-                  <Show when={completionPercent > 0 && completionPercent < 100}>
+                  <Show when={completionPercent() > 0 && completionPercent() < 100}>
                     <div class="hidden md:flex items-center gap-2">
                       <div class="w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-1">
                         <div
                           class="bg-forest-500 h-1 rounded-full transition-all"
-                          style={{ width: `${completionPercent}%` }}
+                          style={{ width: `${completionPercent()}%` }}
                         />
                       </div>
-                      <span class="text-xs text-gray-500">{completionPercent}%</span>
+                      <span class="text-xs text-gray-500">{completionPercent()}%</span>
                     </div>
                   </Show>
 
@@ -389,7 +399,7 @@ export function VariantCatalogFields(props: {
                   <div class="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); props.duplicateVariant(i); }}
+                      onClick={(e) => { e.stopPropagation(); props.duplicateVariant(i()); }}
                       class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-forest-700 text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
                       title={props.t("seller.products.newPlant.duplicateVariant") || "Duplicate variant"}
                     >
@@ -398,7 +408,7 @@ export function VariantCatalogFields(props: {
                     <Show when={props.variants.length > 1}>
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); props.removeVariant(i); }}
+                        onClick={(e) => { e.stopPropagation(); props.removeVariant(i()); }}
                         class="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                       >
                         <TrashIcon class="w-4 h-4" />
@@ -414,22 +424,22 @@ export function VariantCatalogFields(props: {
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <Input
                     type="number"
-                    id={`variant-${i}-price`}
+                    id={`variant-${i()}-price`}
                     label={props.t("seller.products.newPlant.priceLabel")}
                     required
                     placeholder={props.t("seller.products.newPlant.pricePlaceholder")}
                     value={variant().price}
                     onInput={(e) => {
                       const v = e.currentTarget.value;
-                      props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, price: v === "" ? "" : parseFloat(v) } : item));
+                      props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, price: v === "" ? "" : parseFloat(v) } : item));
                     }}
-                    error={props.errors[`variants.${i}.price`]}
+                    error={props.errors[`variants.${i()}.price`]}
                     min={0}
                   />
                   <Show when={variant().trackInventory || props.stockFieldsDisabled}>
                     <Input
                       type="number"
-                      id={`variant-${i}-inventory`}
+                      id={`variant-${i()}-inventory`}
                       label={props.stockFieldsDisabled
                         ? props.t("seller.products.newPlant.inventoryCountLabel")
                         : props.t("seller.products.newPlant.initialStockLabel")}
@@ -439,7 +449,7 @@ export function VariantCatalogFields(props: {
                       value={variant().inventoryCount}
                       onInput={(e) => {
                         const v = e.currentTarget.value;
-                        props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, inventoryCount: v === "" ? "" : parseInt(v, 10) } : item));
+                        props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, inventoryCount: v === "" ? "" : parseInt(v, 10) } : item));
                       }}
                       min={0}
                       step={1}
@@ -466,54 +476,54 @@ export function VariantCatalogFields(props: {
                 {/* Variant Title (Bilingual) */}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
-                    id={`variant-${i}-title-en`}
+                    id={`variant-${i()}-title-en`}
                     label={props.t("seller.products.newPlant.variantTitleEnLabel")}
                     placeholder={props.t("seller.products.newPlant.variantTitlePlaceholder")}
                     value={variant().translations.en.title}
-                    onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, translations: { ...item.translations, en: { title: e.currentTarget.value } } } : item))}
+                    onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, translations: { ...item.translations, en: { title: e.currentTarget.value } } } : item))}
                   />
                   <Input
-                    id={`variant-${i}-title-bn`}
+                    id={`variant-${i()}-title-bn`}
                     label={props.t("seller.products.newPlant.variantTitleBnLabel")}
                     placeholder={props.t("seller.products.newPlant.variantTitlePlaceholderBn")}
                     value={variant().translations.bn.title}
-                    onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, translations: { ...item.translations, bn: { title: e.currentTarget.value } } } : item))}
+                    onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, translations: { ...item.translations, bn: { title: e.currentTarget.value } } } : item))}
                   />
                 </div>
 
                 {/* SKU */}
                 <Input
-                  id={`variant-${i}-sku`}
+                  id={`variant-${i()}-sku`}
                   label={props.t("seller.products.newPlant.skuLabel")}
                   placeholder={props.t("seller.products.newPlant.skuPlaceholder")}
                   value={variant().sku}
-                  onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, sku: e.currentTarget.value } : item))}
+                  onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, sku: e.currentTarget.value } : item))}
                 />
 
                 {/* Variant images */}
-                <VariantImageUpload variantIndex={i} mediaIds={variant().mediaIds} mediaUrls={variant().mediaUrls} setVariants={props.setVariants} t={props.t} />
+                <VariantImageUpload variantId={variant().id} mediaIds={variant().mediaIds} mediaUrls={variant().mediaUrls} setVariants={props.setVariants} t={props.t} />
 
                 {/* Checkboxes */}
                 <div class="flex flex-wrap gap-6">
                   <CheckboxField
-                    id={`variant-${i}-track`}
+                    id={`variant-${i()}-track`}
                     label={props.t("seller.products.newPlant.trackInventoryLabel")}
                     checked={variant().trackInventory}
                     disabled={props.stockFieldsDisabled}
-                    onChange={(v) => props.setVariants(vr => vr.map((item, idx) => idx === i ? {
+                    onChange={(v) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? {
                       ...item,
                       trackInventory: v,
                       ...(v ? {} : { inventoryCount: "", lowStockThreshold: "" }),
                     } : item))}
                   />
-                  <label for={`variant-${i}-base`} class="flex items-center gap-2.5 cursor-pointer group">
+                  <label for={`variant-${i()}-base`} class="flex items-center gap-2.5 cursor-pointer group">
                     <div class="relative">
                       <input
                         type="radio"
                         name="baseVariant"
-                        id={`variant-${i}-base`}
+                        id={`variant-${i()}-base`}
                         checked={variant().isBase}
-                        onChange={() => props.setVariants(vr => vr.map((item, idx) => ({ ...item, isBase: idx === i })))}
+                        onChange={() => props.setVariants(vr => vr.map((item, idx) => ({ ...item, isBase: idx === i() })))}
                         class="sr-only peer"
                       />
                       <div class="w-5 h-5 rounded-full border-2 border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-900/30 peer-checked:bg-forest-600 peer-checked:border-forest-600 transition-colors flex items-center justify-center">
@@ -526,16 +536,16 @@ export function VariantCatalogFields(props: {
                       {props.t("seller.products.newPlant.isBaseLabel")}
                     </span>
                   </label>
-                  <Show when={isLastBase}>
+                  <Show when={isLastBase()}>
                     <span class="text-xs text-gray-400 dark:text-gray-500 self-center">
                       ({props.t("seller.products.newPlant.atLeastOneBase") || "At least one base required"})
                     </span>
                   </Show>
                   <CheckboxField
-                    id={`variant-${i}-active`}
+                    id={`variant-${i()}-active`}
                     label={props.t("seller.products.newPlant.isActiveLabel")}
                     checked={variant().isActive}
-                    onChange={(v) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, isActive: v } : item))}
+                    onChange={(v) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, isActive: v } : item))}
                   />
                 </div>
 
@@ -543,13 +553,13 @@ export function VariantCatalogFields(props: {
                 <Show when={variant().trackInventory && !props.stockFieldsDisabled}>
                   <Input
                     type="number"
-                    id={`variant-${i}-low-stock`}
+                    id={`variant-${i()}-low-stock`}
                     label={props.t("seller.products.newPlant.lowStockThresholdLabel")}
                     placeholder={props.t("seller.products.newPlant.lowStockThresholdPlaceholder")}
                     value={variant().lowStockThreshold}
                     onInput={(e) => {
                       const v = e.currentTarget.value;
-                      props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, lowStockThreshold: v === "" ? "" : parseInt(v, 10) } : item));
+                      props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, lowStockThreshold: v === "" ? "" : parseInt(v, 10) } : item));
                     }}
                     min={0}
                   />
@@ -567,39 +577,39 @@ export function VariantCatalogFields(props: {
                       label={props.t("seller.products.newPlant.growthStageLabel")}
                       options={props.growthStageOptions}
                       value={variant().growthStage}
-                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, growthStage: e.currentTarget.value } : item))}
+                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, growthStage: e.currentTarget.value } : item))}
                       placeholder={props.t("seller.products.newPlant.growthStagePlaceholder")}
                     />
                     <Select
                       label={props.t("seller.products.newPlant.plantFormLabel")}
                       options={props.plantFormOptions}
                       value={variant().plantForm}
-                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, plantForm: e.currentTarget.value } : item))}
+                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, plantForm: e.currentTarget.value } : item))}
                       placeholder={props.t("seller.products.newPlant.plantFormPlaceholder")}
                     />
                     <Select
                       label={props.t("seller.products.newPlant.variegationLabel")}
                       options={props.variegationOptions}
                       value={variant().variegation}
-                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, variegation: e.currentTarget.value } : item))}
+                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, variegation: e.currentTarget.value } : item))}
                       placeholder={props.t("seller.products.newPlant.variegationPlaceholder")}
                     />
                     <Select
                       label={props.t("seller.products.newPlant.leafDensityLabel")}
                       options={props.leafDensityOptions}
                       value={variant().leafDensity}
-                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, leafDensity: e.currentTarget.value } : item))}
+                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, leafDensity: e.currentTarget.value } : item))}
                       placeholder={props.t("seller.products.newPlant.leafDensityPlaceholder")}
                     />
                     <Input
                       type="number"
-                      id={`variant-${i}-stem-count`}
+                      id={`variant-${i()}-stem-count`}
                       label={props.t("seller.products.newPlant.stemCountLabel")}
                       placeholder={props.t("seller.products.newPlant.stemCountPlaceholder")}
                       value={variant().stemCount}
                       onInput={(e) => {
                         const v = e.currentTarget.value;
-                        props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, stemCount: v === "" ? "" : parseInt(v) } : item));
+                        props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, stemCount: v === "" ? "" : parseInt(v) } : item));
                       }}
                       min={1}
                     />
@@ -608,18 +618,18 @@ export function VariantCatalogFields(props: {
                     {/* Dimensions */}
                     <AttributeFieldset title={props.t("seller.products.newPlant.currentDimensions")} emoji="📏">
                     <Input
-                      id={`variant-${i}-current-height`}
+                      id={`variant-${i()}-current-height`}
                       label={props.t("seller.products.newPlant.currentHeightLabel")}
                       placeholder={props.t("seller.products.newPlant.currentHeightPlaceholder")}
                       value={variant().currentHeight}
-                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, currentHeight: e.currentTarget.value } : item))}
+                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, currentHeight: e.currentTarget.value } : item))}
                     />
                     <Input
-                      id={`variant-${i}-current-spread`}
+                      id={`variant-${i()}-current-spread`}
                       label={props.t("seller.products.newPlant.currentSpreadLabel")}
                       placeholder={props.t("seller.products.newPlant.currentSpreadPlaceholder")}
                       value={variant().currentSpread}
-                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, currentSpread: e.currentTarget.value } : item))}
+                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, currentSpread: e.currentTarget.value } : item))}
                     />
                   </AttributeFieldset>
 
@@ -629,29 +639,29 @@ export function VariantCatalogFields(props: {
                       label={props.t("seller.products.newPlant.propagationTypeLabel")}
                       options={props.propagationTypeOptions}
                       value={variant().propagationType}
-                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, propagationType: e.currentTarget.value } : item))}
+                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, propagationType: e.currentTarget.value } : item))}
                       placeholder={props.t("seller.products.newPlant.propagationTypePlaceholder")}
                     />
                     <Select
                       label={props.t("seller.products.newPlant.containerTypeLabel")}
                       options={props.containerTypeOptions}
                       value={variant().containerType}
-                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, containerType: e.currentTarget.value } : item))}
+                      onChange={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, containerType: e.currentTarget.value } : item))}
                       placeholder={props.t("seller.products.newPlant.containerTypePlaceholder")}
                     />
                     <Input
-                      id={`variant-${i}-container-size`}
+                      id={`variant-${i()}-container-size`}
                       label={props.t("seller.products.newPlant.containerSizeLabel")}
                       placeholder={props.t("seller.products.newPlant.containerSizePlaceholder")}
                       value={variant().containerSize}
-                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, containerSize: e.currentTarget.value } : item))}
+                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, containerSize: e.currentTarget.value } : item))}
                     />
                     <Input
-                      id={`variant-${i}-bundle`}
+                      id={`variant-${i()}-bundle`}
                       label={props.t("seller.products.newPlant.bundleTypeLabel")}
                       placeholder={props.t("seller.products.newPlant.bundleTypePlaceholder")}
                       value={variant().bundleType}
-                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i ? { ...item, bundleType: e.currentTarget.value } : item))}
+                      onInput={(e) => props.setVariants(vr => vr.map((item, idx) => idx === i() ? { ...item, bundleType: e.currentTarget.value } : item))}
                     />
                   </AttributeFieldset>
                 </div>
