@@ -1,5 +1,5 @@
-import { Show } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
+
 import { useI18n } from "~/i18n";
 import { getSellerSubscription } from "~/lib/api/endpoints/seller/subscription.api";
 import { getShopStatus } from "~/lib/context/shop-context";
@@ -8,8 +8,8 @@ import { SELLER_SUBSCRIPTION_PATH } from "~/lib/subscription/subscription-gate-u
 
 export function SubscriptionDashboardBanner() {
   const { t } = useI18n();
-  const shopStatus = createAsync(() => getShopStatus(), { deferStream: true });
-  const subscription = createAsync(() => getSellerSubscription(), { deferStream: true });
+  const shopStatus = createMemo(() => getShopStatus(), { deferStream: true });
+  const subscription = createMemo(() => getSellerSubscription(), { deferStream: true });
 
   const shouldShow = () => {
     const shop = shopStatus();

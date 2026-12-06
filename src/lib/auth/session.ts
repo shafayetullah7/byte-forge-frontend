@@ -1,4 +1,5 @@
-import { query, createAsync, action } from "@solidjs/router";
+import { createMemo } from "solid-js";
+import { query, action } from "@solidjs/router";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
@@ -60,4 +61,4 @@ export const performLogout = async (): Promise<boolean> => {
   return result.success;
 };
 
-export const useSession = () => createAsync(() => getSession(), { deferStream: true });
+export const useSession = () => createMemo(() => getSession(), { deferStream: true });

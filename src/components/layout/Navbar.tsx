@@ -1,5 +1,4 @@
-import { createAsync } from "@solidjs/router";
-import { createSignal, onSettled, onCleanup, Show } from "solid-js";
+import { createSignal, onSettled, onCleanup, Show, createMemo, latest } from "solid-js";
 import { isServer } from "@solidjs/web";
 import { HeartIcon, ShoppingBagIcon, Bars3Icon } from "../icons";
 import { AuthSection } from "./AuthSection";
@@ -17,9 +16,8 @@ export function Navbar() {
   const user = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
   const { t } = useI18n();
-  const cartCount = createAsync(() => getCartCount(), {
-    initialValue: { itemsCount: 0, totalQuantity: 0 },
-  });
+  const cartCount = createMemo(() => getCartCount());
+  const cartQuantity = () => latest(cartCount)?.totalQuantity ?? 0;
 
   const handleClickOutside = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -81,9 +79,9 @@ export function Navbar() {
                 aria-label={t("common.cart")}
               >
                 <ShoppingBagIcon class="w-5 h-5" />
-                <Show when={cartCount()?.totalQuantity > 0}>
+                <Show when={cartQuantity() > 0}>
                   <span class="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-5 px-1.5 flex items-center justify-center bg-terracotta-500 text-white text-[10px] font-bold rounded-full leading-none">
-                    {cartCount()?.totalQuantity}
+                    {cartQuantity()}
                   </span>
                 </Show>
               </a>

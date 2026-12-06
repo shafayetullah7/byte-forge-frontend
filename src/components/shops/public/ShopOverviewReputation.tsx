@@ -1,5 +1,5 @@
-import { Show, Loading, type Component } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Show, Loading, type Component, createMemo } from "solid-js";
+
 import { getShopReviews } from "~/lib/public-shops/public-shop.service";
 import type { PublicShopProfile } from "~/lib/types/public/shops.types";
 import { ShopReputationSection } from "./ShopAboutSection";
@@ -14,7 +14,7 @@ const ShopOverviewReputationContent: Component<{
   labels: Record<string, string>;
   t: (key: string) => string;
 }> = (props) => {
-  const reviews = createAsync(() => getShopReviews(props.slug));
+  const reviews = createMemo(() => getShopReviews(props.slug));
 
   const summary = () => {
     const data = reviews()?.summary;
