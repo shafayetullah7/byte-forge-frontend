@@ -52,4 +52,4 @@ pnpm start
 
 Run `pnpm typecheck` for the native TypeScript 7 compiler and `pnpm typecheck:compat` for the TypeScript 6 compatibility compiler (retained for existing compiler-API tooling). Both are checked in CI.
 
-Run `pnpm lint` for Oxlint and Solid 1 reactivity diagnostics. Any lint warning or error fails the command and CI. Run `pnpm test:run` for the unit suite; an empty suite is a failure. Do not suppress diagnostics merely to obtain a green check. The Solid 2 migration must review the plugin settings separately.
+Run `pnpm lint` for Oxlint and Solid 1 reactivity diagnostics. Any lint warning or error fails the command and CI. Run `pnpm test:run` for the unit suite; an empty suite is a failure. Vitest 5.1.2 provides `pnpm test:coverage` for coverage and `pnpm test:ui` for the local test UI. Do not suppress diagnostics merely to obtain a green check. The Solid 2 migration must review the plugin settings separately.
