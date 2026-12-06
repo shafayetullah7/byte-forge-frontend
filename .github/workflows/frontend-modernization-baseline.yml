@@ -42,6 +42,26 @@ jobs:
         run: |
           node scripts/capture-frontend-baseline.mjs > "$RUNNER_TEMP/frontend-baseline/inventory.json"
           node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/inventory.json"); console.log(JSON.stringify({runtime:r.runtime,trackedFiles:r.trackedFiles,sourceFiles:r.sourceFiles,sourceByArea:r.sourceByArea,tests:r.testFiles.length,routeCandidates:r.routeCandidates.length,indicators:r.indicators,callCounts:r.callCounts,unresolvedLocalImports:r.unresolvedLocalImports.length,largestSourceFiles:r.largestSourceFiles.slice(0,10)},null,2))'
+      - name: Framework migration inventory
+        if: matrix.check == 'inventory'
+        run: |
+          node scripts/capture-framework-migration.mjs > "$RUNNER_TEMP/frontend-baseline/framework-migration.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/framework-migration.json"); console.log(JSON.stringify({files:r.trackedSourceFiles,routeModuleCandidates:r.routeModuleCandidates.length,imports:Object.fromEntries(Object.entries(r.imports).map(([k,v])=>[k,Object.keys(v).length])),sites:Object.fromEntries(Object.entries(r.syntaxSites).map(([k,v])=>[k,v.count]))},null,2))'
+      - name: Framework registry compatibility evidence
+        if: matrix.check == 'inventory'
+        shell: bash
+        run: |
+          node --input-type=module <<'JS' > "$RUNNER_TEMP/frontend-baseline/framework-registry.json"
+          import { execFileSync } from "node:child_process";
+          const packages = ["solid-js", "@solidjs/web", "@solidjs/router", "@solidjs/meta", "@solidjs/vite-plugin", "filesystem-routing", "vite", "@solidjs/testing-library", "@solidjs/diagnostics", "eslint-plugin-solid", "@modular-forms/solid", "@solid-primitives/i18n", "@solidjs/start", "vite-plugin-solid", "@tailwindcss/vite", "tailwindcss", "zod", "browser-image-compression", "jsdom"];
+          const metadata = {};
+          for (const name of packages) {
+            const tags = JSON.parse(execFileSync("npm", ["view", name, "dist-tags", "--json"], { encoding: "utf8" }));
+            const latest = JSON.parse(execFileSync("npm", ["view", name + "@" + tags.latest, "version", "engines", "peerDependencies", "peerDependenciesMeta", "dependencies", "--json"], { encoding: "utf8" }));
+            metadata[name] = { tags, latest };
+          }
+          console.log(JSON.stringify(metadata, null, 2));
+          JS
       - name: Existing TypeScript check
         if: matrix.check == 'typecheck'
         run: |
