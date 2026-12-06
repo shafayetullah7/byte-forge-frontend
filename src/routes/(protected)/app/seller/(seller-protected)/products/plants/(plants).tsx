@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, Suspense, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, Loading, createEffect } from "solid-js";
 import { createAsync, useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
@@ -261,7 +261,7 @@ export default function PlantsPage() {
 
       {/* Stats Cards - isolated Suspense so stats never blink during filter refetch */}
       <div class="mb-6">
-        <Suspense fallback={
+        <Loading fallback={
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
             <div class="h-24 bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 animate-pulse" />
             <div class="h-24 bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 animate-pulse" />
@@ -315,7 +315,7 @@ export default function PlantsPage() {
               </div>
             </div>
           </div>
-        </Suspense>
+        </Loading>
       </div>
 
       {/* Search & Filter Bar */}

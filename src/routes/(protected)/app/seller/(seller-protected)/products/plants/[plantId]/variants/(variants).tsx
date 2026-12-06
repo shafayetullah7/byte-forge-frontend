@@ -1,5 +1,6 @@
+import { normalizeBoundaryError } from "~/components/errors";
 import { For, Show, createSignal } from "solid-js";
-import { ErrorBoundary } from "solid-js";
+import { Errored } from "solid-js";
 import { useParams, createAsync } from "@solidjs/router";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { usePlantSectionEdit } from "~/lib/plants/usePlantSectionEdit";
@@ -81,10 +82,10 @@ export default function VariantsRoute() {
   };
 
   return (
-    <ErrorBoundary fallback={(error) => (
+    <Errored fallback={(error) => (
       <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
         <p class="text-sm text-amber-700 dark:text-amber-300">
-          Failed to load variants: {error.message}
+          Failed to load variants: {normalizeBoundaryError(error()).message}
         </p>
       </div>
     )}>
@@ -309,6 +310,6 @@ export default function VariantsRoute() {
         loading={sectionEdit.isSaving()}
         closeOnConfirm={false}
       />
-    </ErrorBoundary>
+    </Errored>
   );
 }

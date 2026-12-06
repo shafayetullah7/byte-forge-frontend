@@ -1,6 +1,6 @@
 import { createAsync, action, useAction, useSubmission } from "@solidjs/router";
-import { Suspense, createMemo, createEffect, createSignal, Show, For } from "solid-js";
-import { ErrorBoundary } from "solid-js";
+import { Loading, createMemo, createEffect, createSignal, Show, For } from "solid-js";
+import { Errored } from "solid-js";
 import Badge from "~/components/ui/Badge";
 import { toaster } from "~/components/ui/Toast";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
@@ -276,8 +276,8 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
   });
 
   return (
-    <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="inventory" />}>
-      <Suspense fallback={
+    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="inventory" />}>
+      <Loading fallback={
         <div class="flex items-center justify-center py-12">
           <SpinnerIcon class="h-8 w-8 text-gray-400 animate-spin" />
           <span class="ml-3 text-sm text-gray-500 dark:text-gray-400">{t("seller.products.inventoryDetail.loading")}</span>
@@ -317,7 +317,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                 </div>
               </div>
 
-              <ErrorBoundary fallback={() => null}>
+              <Errored fallback={() => null}>
                 <Show when={lowStockVariants().length > 0 || outOfStockVariants().length > 0}>
                   <div class={`rounded-xl border shadow-sm p-4 ${
                     outOfStockVariants().length > 0
@@ -360,11 +360,11 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                     </div>
                   </div>
                 </Show>
-              </ErrorBoundary>
+              </Errored>
 
               <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2">
-                  <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="variant stock" />}>
+                  <Errored fallback={(error) => <SectionErrorFallback error={error()} title="variant stock" />}>
                     <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
                       <div class="px-6 py-4 border-b border-cream-200 dark:border-forest-700 flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -392,10 +392,10 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                         onDamaged={handleOpenDamaged}
                       />
                     </div>
-                  </ErrorBoundary>
+                  </Errored>
                 </div>
                 <div>
-                  <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="stock movements" />}>
+                  <Errored fallback={(error) => <SectionErrorFallback error={error()} title="stock movements" />}>
                     <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
                       <div class="px-6 py-4 border-b border-cream-200 dark:border-forest-700 flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -417,13 +417,13 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                         />
                       </div>
                     </div>
-                  </ErrorBoundary>
+                  </Errored>
                 </div>
               </div>
             </div>
           )}
         </Show>
-      </Suspense>
+      </Loading>
 
       <RestockModal
         t={t as unknown as (key: string, ...args: unknown[]) => string}
@@ -449,6 +449,6 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         onSubmit={handleDamaged}
         isSubmitting={damagedSubmission.pending === true}
       />
-    </ErrorBoundary>
+    </Errored>
   );
 }

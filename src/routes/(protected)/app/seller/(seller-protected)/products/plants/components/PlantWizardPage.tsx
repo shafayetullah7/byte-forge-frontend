@@ -1,4 +1,5 @@
-import { createSignal, createMemo, Show, createEffect, ErrorBoundary, Suspense, For, onMount } from "solid-js";
+import { normalizeBoundaryError } from "~/components/errors";
+import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onMount } from "solid-js";
 import { createStore } from "solid-js/store";
 import { createAsync, action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
@@ -587,7 +588,7 @@ export function PlantWizardPage() {
   const canSubmitActive = createMemo(() => validationErrorKeys().length === 0);
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="mx-auto max-w-5xl">
           <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-8 max-w-md mx-auto">
@@ -600,7 +601,7 @@ export function PlantWizardPage() {
               </h2>
             </div>
             <p class="text-sm text-red-700 dark:text-red-300 mb-4">
-              {error.message || t("seller.products.newPlant.loadFailedDesc") || "Unable to load the plant creation form."}
+              {normalizeBoundaryError(error()).message || t("seller.products.newPlant.loadFailedDesc") || "Unable to load the plant creation form."}
             </p>
             <div class="flex gap-2">
               <button
@@ -621,7 +622,7 @@ export function PlantWizardPage() {
         </div>
       )}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="max-w-5xl mx-auto flex items-center justify-center py-24">
             <SpinnerIcon class="w-8 h-8 text-forest-600 dark:text-forest-400 animate-spin" />
@@ -993,7 +994,7 @@ export function PlantWizardPage() {
             </div>
           </form>
         </div>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }

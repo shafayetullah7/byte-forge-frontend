@@ -1,5 +1,5 @@
-import { createSignal, createMemo, For, Show, Suspense } from "solid-js";
-import { ErrorBoundary } from "solid-js";
+import { createSignal, createMemo, For, Show, Loading } from "solid-js";
+import { Errored } from "solid-js";
 import { useParams, createAsync } from "@solidjs/router";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { MagnifyingGlassIcon } from "~/components/icons";
@@ -40,7 +40,7 @@ export default function ProductOrdersRoute() {
   const orderRows = createMemo(() => flattenProductOrderRows(productOrders(), productId()));
 
   return (
-    <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="orders" />}>
+    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="orders" />}>
       <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
         <div class="px-6 py-4 border-b border-cream-200 dark:border-forest-700">
           <div class="flex flex-col sm:flex-row gap-3">
@@ -69,7 +69,7 @@ export default function ProductOrdersRoute() {
           </div>
         </div>
 
-        <Suspense fallback={<div class="p-8 text-center text-sm text-gray-500">{t("seller.orders.loading")}</div>}>
+        <Loading fallback={<div class="p-8 text-center text-sm text-gray-500">{t("seller.orders.loading")}</div>}>
           <div class="overflow-x-auto">
             <table class="w-full">
               <thead>
@@ -124,7 +124,7 @@ export default function ProductOrdersRoute() {
               </tbody>
             </table>
           </div>
-        </Suspense>
+        </Loading>
 
         <div class="px-6 py-4 border-t border-cream-200 dark:border-forest-700">
           <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -135,6 +135,6 @@ export default function ProductOrdersRoute() {
           </p>
         </div>
       </div>
-    </ErrorBoundary>
+    </Errored>
   );
 }

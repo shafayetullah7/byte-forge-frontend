@@ -1,4 +1,4 @@
-import { ErrorBoundary, Suspense, For, Show, createMemo } from "solid-js";
+import { Errored, Loading, For, Show, createMemo } from "solid-js";
 import { useParams, useLocation, createAsync, type RouteSectionProps } from "@solidjs/router";
 import Badge from "~/components/ui/Badge";
 import { PageErrorFallback } from "~/components/seller/PageErrorFallback";
@@ -42,17 +42,17 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
 
   return (
     <div class="mx-auto max-w-[1400px]">
-      <ErrorBoundary
+      <Errored
         fallback={(error) => (
           <PageErrorFallback
-            error={error}
+            error={error()}
             title={t("seller.products.productDetail.loadFailed")}
             backHref="/app/seller/products"
             backLabel={t("seller.products.productDetail.backToProducts")}
           />
         )}
       >
-        <Suspense fallback={<div class="p-6">{t("seller.products.productDetail.loading")}</div>}>
+        <Loading fallback={<div class="p-6">{t("seller.products.productDetail.loading")}</div>}>
           <Show when={product()}>
             {/* Breadcrumb & Header */}
               <div class="mb-6">
@@ -150,8 +150,8 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
               {/* Child Routes */}
               {props.children}
           </Show>
-        </Suspense>
-      </ErrorBoundary>
+        </Loading>
+      </Errored>
     </div>
   );
 }

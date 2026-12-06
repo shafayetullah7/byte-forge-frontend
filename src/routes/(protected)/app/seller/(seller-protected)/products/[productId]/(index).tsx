@@ -1,5 +1,5 @@
 import { For, createMemo } from "solid-js";
-import { ErrorBoundary } from "solid-js";
+import { Errored } from "solid-js";
 import { useParams, createAsync } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
 import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
@@ -73,7 +73,7 @@ export default function ProductOverviewRoute() {
   };
 
   return (
-    <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="product overview" />}>
+    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="product overview" />}>
     <>
       {/* Product Thumbnail + Quick Info Card */}
       <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm mb-6 overflow-hidden">
@@ -414,6 +414,6 @@ export default function ProductOverviewRoute() {
         </div>
       </div>
     </>
-    </ErrorBoundary>
+    </Errored>
   );
 }

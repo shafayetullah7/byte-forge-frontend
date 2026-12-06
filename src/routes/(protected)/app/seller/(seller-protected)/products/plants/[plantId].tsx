@@ -1,4 +1,5 @@
-import { ErrorBoundary, Suspense, Show, For, createMemo } from "solid-js";
+import { normalizeBoundaryError } from "~/components/errors";
+import { Errored, Loading, Show, For, createMemo } from "solid-js";
 import { useParams, useLocation, createAsync, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { ChevronLeftIcon, ChevronRightIcon, ExclamationCircleIcon, ArrowTopRightOnSquareIcon } from "~/components/icons";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
@@ -37,7 +38,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
 
   return (
     <div class="mx-auto max-w-[1400px]">
-      <ErrorBoundary
+      <Errored
         fallback={(error) => (
           <div class="min-h-screen flex items-center justify-center p-6">
             <div class="bg-red-50 border border-red-200 rounded-xl p-8 max-w-md w-full">
@@ -45,7 +46,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                 <ExclamationCircleIcon class="w-6 h-6 text-red-600" />
                 <h2 class="text-lg font-semibold text-red-900">{t("seller.products.plantDetail.loadFailed")}</h2>
               </div>
-              <p class="text-sm text-red-700 mb-4">{error.toString()}</p>
+              <p class="text-sm text-red-700 mb-4">{normalizeBoundaryError(error()).toString()}</p>
               <div class="flex gap-2">
                 <button
                   onClick={() => window.location.reload()}
@@ -64,7 +65,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
           </div>
         )}
       >
-        <Suspense fallback={<div class="p-6">{t("seller.products.plantDetail.loading")}</div>}>
+        <Loading fallback={<div class="p-6">{t("seller.products.plantDetail.loading")}</div>}>
           <Show when={plant()}>
             {(plantData) => (
               <>
@@ -149,8 +150,8 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
               </>
             )}
           </Show>
-        </Suspense>
-      </ErrorBoundary>
+        </Loading>
+      </Errored>
     </div>
   );
 }
