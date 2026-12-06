@@ -1,5 +1,5 @@
 import { Component, Show, For, createMemo, createSignal } from "solid-js";
-import { A, useMatch, useLocation } from "@solidjs/router";
+import { useMatch, useLocation } from "@solidjs/router";
 import { ChevronDownIcon } from "~/components/icons";
 
 export interface NavLink {
@@ -91,7 +91,7 @@ const PlainNavItem: Component<{
     });
 
     return (
-        <A
+        <a
             href={props.link.href}
             class={baseClasses()}
             onClick={props.onClick}
@@ -101,7 +101,7 @@ const PlainNavItem: Component<{
         >
             <props.link.icon class={iconClasses()} />
             <span class="whitespace-nowrap">{props.link.label}</span>
-        </A>
+        </a>
     );
 };
 
@@ -138,7 +138,7 @@ const ParentNavItem: Component<{
                     : "text-forest-700/80 dark:text-cream-100/80 hover:bg-forest-50 dark:hover:bg-forest-900/30 hover:text-forest-800 dark:hover:text-cream-100"
             }`}>
                 {/* Clickable link area: icon + label */}
-                <A
+                <a
                     href={props.link.href}
                     class="flex items-center min-w-0 flex-1 px-3 py-3 text-sm font-semibold cursor-pointer"
                     onClick={props.onClick}
@@ -152,7 +152,7 @@ const ParentNavItem: Component<{
                         }`}
                     />
                     <span class="whitespace-nowrap">{props.link.label}</span>
-                </A>
+                </a>
 
                 {/* Chevron toggle button: click only toggles, does not navigate */}
                 <button
@@ -168,7 +168,7 @@ const ParentNavItem: Component<{
                         }
                     }}
                     class="shrink-0 flex items-center justify-center w-8 h-8 mr-1 rounded-md transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                    aria-expanded={props.isExpanded}
+                    aria-expanded={props.isExpanded ? "true" : "false"}
                     aria-haspopup="true"
                     aria-label={`${props.isExpanded ? "Collapse" : "Expand"} ${props.link.label}`}
                 >

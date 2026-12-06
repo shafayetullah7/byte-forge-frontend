@@ -9,7 +9,7 @@ import {
 import { useI18n } from "~/i18n";
 import { UserMenu } from "../UserMenu";
 import { useSession } from "~/lib/auth";
-import { A, useLocation, useNavigate } from "@solidjs/router";
+import { useLocation, useNavigate } from "@solidjs/router";
 import Input from "~/components/ui/Input";
 import { ThemeToggle } from "../ThemeToggle";
 import SegmentedControl from "~/components/ui/SegmentedControl";
@@ -35,13 +35,13 @@ export const Topbar: Component<TopbarProps> = (props) => {
             {/* Left Side: Logo & Mobile Menu */}
             <div class="flex items-center gap-2">
                 {/* Site Logo */}
-                <A
+                <a
                     href="/"
                     class="text-xl font-bold text-forest-800 dark:text-sage-400 flex items-center gap-2 hover:text-forest-700 dark:hover:text-sage-300 transition-standard shrink-0"
                 >
                     GreenHaven
                     <span class="w-2 h-2 bg-forest-500 rounded-full"></span>
-                </A>
+                </a>
 
                 {/* Mobile Menu Button */}
                 <button

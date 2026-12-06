@@ -1,6 +1,6 @@
-import { Component, createSignal, Show, onMount, onCleanup } from "solid-js";
-import { isServer } from "solid-js/web";
-import { A } from "@solidjs/router";
+import { Component, createSignal, Show, onSettled, onCleanup } from "solid-js";
+import { isServer } from "@solidjs/web";
+import { useLocation } from "@solidjs/router";
 import { performFederatedLogout } from "~/lib/auth";
 import { useI18n } from "~/i18n";
 import { UserAvatarChip } from "./UserAvatarChip";
@@ -22,6 +22,8 @@ interface UserMenuProps {
 
 export const UserMenu: Component<UserMenuProps> = (props) => {
     const { t } = useI18n();
+    const location = useLocation();
+    const active = (href: string) => (location.pathname.replace(/\/+$/, "") || "/") === href;
     const [isOpen, setIsOpen] = createSignal(false);
 
     const handleClickOutside = (e: MouseEvent) => {
@@ -31,7 +33,7 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
         }
     };
 
-    onMount(() => {
+    onSettled(() => {
         if (!isServer) {
             document.addEventListener("click", handleClickOutside);
         }
@@ -60,7 +62,7 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
                 onClick={() => setIsOpen(!isOpen())}
                 class="flex items-center gap-2.5 px-2.5 py-1.5 pr-2 rounded-full bg-forest-50/80 dark:bg-forest-900/40 hover:bg-forest-100 dark:hover:bg-forest-800/60 border border-forest-200 dark:border-forest-700 transition-standard cursor-pointer focus:outline-none focus:ring-2 focus:ring-forest-500/30 focus:border-forest-400 group"
                 aria-label="User menu"
-                aria-expanded={isOpen()}
+                aria-expanded={isOpen() ? "true" : "false"}
                 type="button"
             >
                 <span class="body-small font-semibold text-forest-800 dark:text-cream-100 hidden sm:inline-block">
@@ -88,39 +90,36 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
                     {/* Menu Items */}
                     <div class="py-2 px-2">
                         <Show when={props.showDashboardLink}>
-                            <A
+                            <a
                                 href="/app"
-                                class="flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard"
-                                activeClass="bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold"
-                                end
+                                class={`flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard ${active("/app") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""}`}
+                                aria-current={active("/app") ? "page" : undefined}
                                 onClick={() => setIsOpen(false)}
                             >
                                 <Squares2x2Icon class="w-5 h-5 text-forest-600 dark:text-forest-400" />
                                 {t("common.dashboard")}
-                            </A>
+                            </a>
                         </Show>
 
-                        <A
+                        <a
                             href="/app/profile"
-                            class="flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard"
-                            activeClass="bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold"
-                            end
+                            class={`flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard ${active("/app/profile") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""}`}
+                            aria-current={active("/app/profile") ? "page" : undefined}
                             onClick={() => setIsOpen(false)}
                         >
                             <UserIcon class="w-5 h-5 text-forest-600 dark:text-forest-400" />
                             {t("common.profile")}
-                        </A>
+                        </a>
 
-                        <A
+                        <a
                             href="/app/settings"
-                            class="flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard"
-                            activeClass="bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold"
-                            end
+                            class={`flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard ${active("/app/settings") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""}`}
+                            aria-current={active("/app/settings") ? "page" : undefined}
                             onClick={() => setIsOpen(false)}
                         >
                             <Cog6ToothIcon class="w-5 h-5 text-forest-600 dark:text-forest-400" />
                             {t("common.settings")}
-                        </A>
+                        </a>
                     </div>
 
                     {/* Logout — this browser (Aponika SSO) vs all devices */}
