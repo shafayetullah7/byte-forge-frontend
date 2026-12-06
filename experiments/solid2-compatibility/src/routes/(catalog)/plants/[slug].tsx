@@ -1,10 +1,15 @@
 import { createMemo } from "solid-js";
 import { query, formAction, useParams } from "@solidjs/router";
+import { defineFileRoute } from "@solidjs/router/fs";
 import { Title, Meta } from "@solidjs/meta";
 import { readPlant, saveNote } from "../../../fixture.server";
 
 const plantQuery = query(readPlant, "fixture-plant");
 const saveAction = formAction(saveNote, "fixture-save-note");
+
+export const route = defineFileRoute("/plants/:slug", {
+  preload: ({ params }) => plantQuery(params.slug),
+});
 
 export default function Plant() {
   const params = useParams();

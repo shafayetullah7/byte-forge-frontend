@@ -12,7 +12,15 @@ async function probe(name, run) {
   page.setDefaultTimeout(15000);
   page.on("pageerror", error => { errors.push(error.message); console.error(name, "pageerror:", error.message); });
   page.on("requestfailed", request => console.error(name, "requestfailed:", request.method(), request.url(), request.failure()?.errorText));
-  page.on("response", response => { if (response.status() >= 400) console.error(name, "HTTP", response.status(), response.url()); });
+  page.on("response", response => {
+    const path = new URL(response.url()).pathname;
+    if (path.startsWith("/_server")) {
+      console.error(name, "RPC", response.request().method(), response.status(), path,
+        JSON.stringify({ location: response.headers()["location"], revalidate: response.headers()["x-revalidate"], flight: response.headers()["x-single-flight"] }));
+    } else if (response.status() >= 400) {
+      console.error(name, "HTTP", response.status(), path);
+    }
+  });
   try {
     console.error("stage:", name);
     await run(page, context);
@@ -20,6 +28,7 @@ async function probe(name, run) {
     results.push({ name, passed: true });
   } catch (error) {
     console.error(name, "failed at", page.url(), error);
+    console.error(name, "DOM:", (await page.locator("body").innerText().catch(() => "")).slice(0, 1000));
     results.push({ name, passed: false, message: error instanceof Error ? error.message : String(error) });
   } finally {
     await context.close();

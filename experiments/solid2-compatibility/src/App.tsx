@@ -1,9 +1,5 @@
 import { Loading } from "solid-js";
-import { createRouter } from "@solidjs/router";
-import { fileRoutes } from "@solidjs/router/fs";
-import { pageRoutes } from "virtual:file-routes";
-
-const Router = createRouter({ routes: fileRoutes(pageRoutes) });
+import { Router } from "./router";
 export default function App() {
   return (
     <Router>
