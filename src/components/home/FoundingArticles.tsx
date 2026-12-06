@@ -1,5 +1,4 @@
-import { For, Show } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { For, Show, createMemo } from "solid-js";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
 import { listHomeFoundingArticles } from "~/lib/public-shops/home-founding-articles";
@@ -11,7 +10,7 @@ import {
 
 export function FoundingArticles() {
   const { t } = useI18n();
-  const items = createAsync(() => listHomeFoundingArticles(), { deferStream: true });
+  const items = createMemo(() => listHomeFoundingArticles(), { deferStream: true });
   const headingId = "founding-articles-heading";
 
   return (

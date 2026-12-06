@@ -1,5 +1,4 @@
-import { For, Show } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { For, Show, createMemo } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getCategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { getCategoryIcon } from "~/lib/home/category-icon";
@@ -11,7 +10,7 @@ import { buildPlantsCategoryHref } from "~/lib/plants/plants-url";
 
 export function ShopByCategory() {
   const { t } = useI18n();
-  const categoryTree = createAsync(() => getCategoryTree(), { deferStream: true });
+  const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
   const headingId = "shop-by-category-heading";
 
   const roots = () => categoryTree() ?? [];

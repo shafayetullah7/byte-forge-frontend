@@ -1,5 +1,4 @@
 import { For, Show, createMemo } from "solid-js";
-import { createAsync } from "@solidjs/router";
 import { SparklesIcon } from "~/components/icons";
 import { CampaignOfferCard } from "~/components/offers/CampaignOfferCard";
 import { useI18n } from "~/i18n";
@@ -16,7 +15,7 @@ import {
 
 export function HomeOffers() {
   const { t } = useI18n();
-  const allItems = createAsync(() => listHomeCampaigns(), { deferStream: true });
+  const allItems = createMemo(() => listHomeCampaigns(), { deferStream: true });
   const items = createMemo(() => (allItems() ?? []).slice(0, HOME_CAMPAIGNS_DISPLAY_CAP));
   const loaded = () => allItems() !== undefined;
   const hasDeals = () => (items()?.length ?? 0) > 0;

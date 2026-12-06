@@ -1,4 +1,3 @@
-import { createAsync } from "@solidjs/router";
 import { For, Show, createMemo } from "solid-js";
 import { ShopIcon, HeartIcon } from "~/components/icons";
 import { LinkButton } from "~/components/ui";
@@ -17,8 +16,8 @@ const HERO_CATEGORY_CHIP_LIMIT = 8;
 
 export function Hero() {
   const { t } = useI18n();
-  const categoryTree = createAsync(() => getCategoryTree(), { deferStream: true });
-  const heroStats = createAsync(() => listHomeHeroStats(), { deferStream: true });
+  const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
+  const heroStats = createMemo(() => listHomeHeroStats(), { deferStream: true });
 
   const liveBadgeText = createMemo(() => {
     const stats = heroStats();

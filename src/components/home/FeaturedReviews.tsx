@@ -1,5 +1,4 @@
-import { For, Show } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { For, Show, createMemo } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getFeaturedPublicReviews } from "~/lib/api/endpoints/public/reviews.api";
 import type { FeaturedPublicReview } from "~/lib/api/types/review.types";
@@ -60,7 +59,7 @@ function ReviewCard(props: { review: FeaturedPublicReview }) {
 
 export function FeaturedReviews() {
   const { t } = useI18n();
-  const reviews = createAsync(() => getFeaturedPublicReviews(6), { deferStream: true });
+  const reviews = createMemo(() => getFeaturedPublicReviews(6), { deferStream: true });
   const headingId = "featured-reviews-heading";
 
   return (
