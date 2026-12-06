@@ -241,8 +241,7 @@ export function VariantCatalogFields(props: {
   });
 
   let prevWarnings: string[] = [];
-  createEffect(() => {
-    const missing = missingFields();
+  createEffect(missingFields, (missing) => {
     const hasChanged = missing.length !== prevWarnings.length ||
       missing.some((m, i) => m !== prevWarnings[i]);
     if (hasChanged) {

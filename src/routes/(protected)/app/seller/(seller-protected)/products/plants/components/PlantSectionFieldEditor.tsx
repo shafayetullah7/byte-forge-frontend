@@ -1,5 +1,5 @@
 import type { Accessor } from "solid-js";
-import { Show, createMemo, onMount } from "solid-js";
+import { Show, createMemo, onSettled } from "solid-js";
 import type { SetStoreFunction } from "solid-js/store";
 
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
@@ -43,7 +43,7 @@ export function PlantSectionFieldEditor(props: {
     onClear: () => props.setForm("thumbnail", { id: null, url: null }),
   });
 
-  onMount(() => {
+  onSettled(() => {
     if (props.sectionId === "identity") {
       const thumb = props.form.thumbnail;
       if (thumb.id && thumb.url) {

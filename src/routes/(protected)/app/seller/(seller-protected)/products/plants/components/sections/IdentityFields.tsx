@@ -68,6 +68,8 @@ export function IdentityFields(props: {
       if (slug.length < 3) missing.push(props.t("seller.products.newPlant.slugTooShort"));
       else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) missing.push(props.t("seller.products.newPlant.slugInvalid"));
     }
+    return missing;
+  }, (missing) => {
     props.onWarningChange(missing.length > 0, missing);
   });
 

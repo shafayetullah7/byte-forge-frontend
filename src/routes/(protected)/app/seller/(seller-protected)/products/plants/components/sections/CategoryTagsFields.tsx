@@ -35,6 +35,8 @@ export function CategoryTagsFields(props: {
   createEffect(() => {
     const missing: string[] = [];
     if (!props.categoryId.trim()) missing.push(props.t("seller.products.newPlant.categoryRequired"));
+    return missing;
+  }, (missing) => {
     props.onWarningChange(missing.length > 0, missing);
   });
 

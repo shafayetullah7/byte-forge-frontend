@@ -1,5 +1,5 @@
 import { normalizeBoundaryError } from "~/components/errors";
-import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onMount } from "solid-js";
+import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
 import { createStore } from "solid-js/store";
 import { action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
@@ -299,7 +299,7 @@ export function PlantWizardPage() {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     const stepParam = searchParams.step;
     const stepStr = Array.isArray(stepParam) ? stepParam[0] : stepParam;
     if (stepStr) {
@@ -311,8 +311,7 @@ export function PlantWizardPage() {
   });
 
   // ---- Handle submission result ----
-  createEffect(() => {
-    const result = plantSubmission.result;
+  createEffect(() => plantSubmission.result, (result) => {
     if (!result) return;
 
     if (result.success === true) {
@@ -531,8 +530,7 @@ export function PlantWizardPage() {
     }
   };
 
-  createEffect(() => {
-    const keys = validationErrorKeys();
+  createEffect(validationErrorKeys, (keys) => {
     for (let i = 1; i <= 6; i++) {
       setStepWarnings(i, { hasWarning: stepHasValidationErrors(i, keys), missing: [] });
     }
