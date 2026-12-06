@@ -22,7 +22,10 @@ jobs:
       - uses: ./.github/actions/setup-frontend
 
       - name: Typecheck
-        run: pnpm exec tsc --noEmit
+        run: |
+          pnpm exec tsc --version | grep -Fx 'Version 7.0.2'
+          pnpm typecheck
+          pnpm typecheck:compat
 
       - name: Lint
         run: pnpm lint

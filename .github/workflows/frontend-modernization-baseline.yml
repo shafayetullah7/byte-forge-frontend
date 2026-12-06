@@ -44,7 +44,12 @@ jobs:
           node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/inventory.json"); console.log(JSON.stringify({runtime:r.runtime,trackedFiles:r.trackedFiles,sourceFiles:r.sourceFiles,sourceByArea:r.sourceByArea,tests:r.testFiles.length,routeCandidates:r.routeCandidates.length,indicators:r.indicators,callCounts:r.callCounts,unresolvedLocalImports:r.unresolvedLocalImports.length,largestSourceFiles:r.largestSourceFiles.slice(0,10)},null,2))'
       - name: Existing TypeScript check
         if: matrix.check == 'typecheck'
-        run: pnpm exec tsc --noEmit
+        run: |
+          pnpm exec tsc --version | grep -Fx 'Version 7.0.2'
+          pnpm exec tsc6 --version | grep -E '^Version 6\.'
+          node -e 'const ts=require("typescript"); if(!ts.version.startsWith("6.") || typeof ts.createSourceFile!=="function") throw Error("Expected compatibility compiler API")'
+          pnpm typecheck
+          pnpm typecheck:compat
       - name: Unit tests (fail on zero tests)
         if: matrix.check == 'unit-tests'
         run: pnpm exec vitest run --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/frontend-baseline/vitest.json"
