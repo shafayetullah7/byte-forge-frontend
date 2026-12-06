@@ -1,4 +1,4 @@
-import { For, Show, onMount } from "solid-js";
+import { For, onMount } from "solid-js";
 import { Textarea } from "~/components/ui";
 
 const CARE_FIELDS = [

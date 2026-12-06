@@ -18,14 +18,14 @@ export function SellerOrderHeader(props: {
   returnTo?: string | null;
 }) {
   const { t } = useI18n();
-  const backHref = buildSellerOrdersListHref(props.returnTo);
+  const backHref = () => buildSellerOrdersListHref(props.returnTo);
   const stage = () => getOrderStage(props.order.status);
 
   return (
     <div class="mb-8">
       <div class="flex items-center gap-3 mb-4">
         <A
-          href={backHref}
+          href={backHref()}
           class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-forest-700 transition-colors"
           aria-label={t("common.back")}
         >

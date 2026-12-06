@@ -16,31 +16,28 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: 10.24.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          persist-credentials: false
+      - uses: ./.github/actions/setup-frontend
 
       - name: Typecheck
-        run: pnpm exec tsc --noEmit
+        run: |
+          pnpm exec tsc --version | grep -Fx 'Version 7.0.2'
+          pnpm typecheck
+          pnpm typecheck:compat
+
+      - name: Lint
+        run: pnpm lint
 
       - name: Test
         run: pnpm run test:run
 
       - name: Build
         env:
-          VITE_API_BASE_URL: https://api-agro.aponika.com/api
+          VITE_API_BASE_URL: http://127.0.0.1:3005
+          VITE_SITE_URL: http://127.0.0.1:3000
+          VITE_APONIKA_REGISTER_URL: http://127.0.0.1:3011/register
           VITE_CLIENT_TIMEOUT: 30000
           VITE_SERVER_TIMEOUT: 10000
         run: pnpm build

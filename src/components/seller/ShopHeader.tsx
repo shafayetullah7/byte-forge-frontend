@@ -1,5 +1,6 @@
-import { A } from "@solidjs/router";
 import type { ShopMedia } from "~/lib/api/endpoints/seller/shop-detail.api";
+import { getShopSlugPrefix } from "~/lib/seo/meta";
+import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 interface ShopHeaderProps {
   logo: ShopMedia | null;
@@ -21,9 +22,11 @@ export default function ShopHeader(props: ShopHeaderProps) {
         {props.banner ? (
           <>
             <img
-              src={props.banner.url}
+              src={cloudinaryUrl(props.banner.url, "hero")}
               alt="Shop Banner"
               class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              fetchpriority="high"
+              decoding="async"
             />
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
           </>
@@ -55,7 +58,7 @@ export default function ShopHeader(props: ShopHeaderProps) {
 
         {/* Floating Edit Button */}
         <button 
-          onClick={props.onEdit}
+          onClick={() => props.onEdit?.()}
           class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm text-gray-700 dark:text-gray-200 hover:bg-terracotta-500 hover:text-white dark:hover:bg-terracotta-500 transition-all shadow-lg hover:shadow-xl flex items-center justify-center"
           title="Edit Banner"
         >
@@ -73,9 +76,10 @@ export default function ShopHeader(props: ShopHeaderProps) {
             <div class="w-28 h-28 rounded-2xl overflow-hidden bg-white dark:bg-forest-800 shadow-xl border-4 border-white dark:border-forest-700">
               {props.logo ? (
                 <img
-                  src={props.logo.url}
+                  src={cloudinaryUrl(props.logo.url, "logo-md")}
                   alt="Shop Logo"
                   class="w-full h-full object-cover"
+                  decoding="async"
                 />
               ) : (
                 <div class="flex items-center justify-center h-full bg-gradient-to-br from-terracotta-100 to-forest-100 dark:from-terracotta-900/30 dark:to-forest-900/30">
@@ -86,7 +90,7 @@ export default function ShopHeader(props: ShopHeaderProps) {
               )}
             </div>
             <button 
-              onClick={props.onEdit}
+              onClick={() => props.onEdit?.()}
               class="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-terracotta-500 hover:bg-terracotta-600 text-white shadow-lg flex items-center justify-center transition-colors"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,7 +104,7 @@ export default function ShopHeader(props: ShopHeaderProps) {
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
               </svg>
-              <span class="font-mono truncate max-w-[200px] sm:max-w-md">byteforge.com/shop/{props.slug}</span>
+              <span class="font-mono truncate max-w-[200px] sm:max-w-md">{getShopSlugPrefix()}{props.slug}</span>
               <button 
                 onClick={copyUrl} 
                 class="p-1.5 hover:text-terracotta-500 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 rounded-lg transition-all" 

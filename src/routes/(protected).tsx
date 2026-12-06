@@ -1,20 +1,20 @@
-import { useNavigate } from "@solidjs/router";
-import { Show, createEffect, ParentComponent, ErrorBoundary } from "solid-js";
+import { useLocation } from "@solidjs/router";
+import { createEffect, ParentComponent, ErrorBoundary } from "solid-js";
 import { Meta } from "@solidjs/meta";
-import { useSession } from "~/lib/auth";
-import { requireVerifiedEmail } from "~/lib/auth/guards";
+import { useSession, goToLoginFromLocation } from "~/lib/auth";
+import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
 
 /**
  * Server-side route guard
  */
 export const route = {
-    load: () => requireVerifiedEmail(),
+    load: () => requireAuth(),
 };
 
 const ProtectedLayout: ParentComponent = (props) => {
     const user = useSession();
-    const navigate = useNavigate();
+    const location = useLocation();
 
     // Client-side backup guard (for client-side navigation)
     createEffect(() => {
@@ -23,21 +23,11 @@ const ProtectedLayout: ParentComponent = (props) => {
         // Don't do anything while loading (undefined state)
         if (userData === undefined) return;
 
-        // If userData is explicitly null, user is not logged in → Redirect to login
+        // If userData is explicitly null, user is not logged in → OIDC login
         if (userData === null) {
-            navigate("/login", { replace: true });
-            return;
-        }
-
-        // If userData exists but email is not verified → Redirect to verify-account
-        if (userData && !userData.emailVerified) {
-            navigate("/verify-account", { replace: true });
-            return;
+            goToLoginFromLocation(location.pathname, location.search);
         }
     });
-
-    // Only render content if user is verified
-    // We use user()?.emailVerified to safely handle the loading state (undefined) or null
     return (
         <ErrorBoundary
             fallback={(error, reset) => {
@@ -53,7 +43,7 @@ const ProtectedLayout: ParentComponent = (props) => {
 
                 // Handle auth errors that somehow got through
                 if (error instanceof ApiError && error.statusCode === 401) {
-                    navigate("/login", { replace: true });
+                    goToLoginFromLocation(location.pathname, location.search);
                     return null;
                 }
 

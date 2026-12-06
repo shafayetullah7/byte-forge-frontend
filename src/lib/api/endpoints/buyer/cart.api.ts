@@ -17,6 +17,7 @@ import type {
  */
 export const getCart = query(
   async (): Promise<Cart | null> => {
+    "use server";
     return fetcher<Cart | null>("/api/v1/user/buyer/cart");
   },
   "buyer-cart"
@@ -27,7 +28,15 @@ export const getCart = query(
  */
 export const getCartCount = query(
   async (): Promise<{ itemsCount: number; totalQuantity: number }> => {
-    return fetcher<{ itemsCount: number; totalQuantity: number }>("/api/v1/user/buyer/cart/count");
+    "use server";
+    try {
+      return await fetcher<{ itemsCount: number; totalQuantity: number }>(
+        "/api/v1/user/buyer/cart/count",
+        { strict: false },
+      );
+    } catch {
+      return { itemsCount: 0, totalQuantity: 0 };
+    }
   },
   "buyer-cart-count"
 );
@@ -98,6 +107,7 @@ export const clearCart = async (): Promise<void> => {
  */
 export const validateCart = query(
   async (): Promise<CartValidationResult> => {
+    "use server";
     return fetcher<CartValidationResult>("/api/v1/user/buyer/cart/validate", {
       method: "POST",
     });

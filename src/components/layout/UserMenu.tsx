@@ -1,9 +1,9 @@
 import { Component, createSignal, Show, onMount, onCleanup } from "solid-js";
 import { isServer } from "solid-js/web";
-import { A, useNavigate, useAction, useSubmission } from "@solidjs/router";
-import { logoutAction } from "~/lib/auth";
+import { A } from "@solidjs/router";
+import { performFederatedLogout } from "~/lib/auth";
 import { useI18n } from "~/i18n";
-import { getInitials } from "~/lib/utils/string.utils";
+import { UserAvatarChip } from "./UserAvatarChip";
 import {
     UserIcon,
     Cog6ToothIcon,
@@ -22,10 +22,7 @@ interface UserMenuProps {
 
 export const UserMenu: Component<UserMenuProps> = (props) => {
     const { t } = useI18n();
-    const navigate = useNavigate();
     const [isOpen, setIsOpen] = createSignal(false);
-    const logout = useAction(logoutAction);
-    const submission = useSubmission(logoutAction);
 
     const handleClickOutside = (e: MouseEvent) => {
         const target = e.target as HTMLElement;
@@ -47,10 +44,13 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
     });
 
     const handleLogout = () => {
-        logout().then(() => {
-            navigate("/", { replace: true });
-        });
         setIsOpen(false);
+        performFederatedLogout();
+    };
+
+    const handleFederatedLogout = () => {
+        setIsOpen(false);
+        performFederatedLogout({ allDevices: true });
     };
 
     return (
@@ -66,9 +66,10 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
                 <span class="body-small font-semibold text-forest-800 dark:text-cream-100 hidden sm:inline-block">
                     {props.user.userName || props.user.email?.split('@')[0] || "User"}
                 </span>
-                <div class="w-8 h-8 rounded-full bg-linear-to-br from-forest-500 to-forest-600 dark:from-forest-400 dark:to-forest-500 text-white dark:text-cream-50 flex items-center justify-center font-bold text-xs ring-2 ring-white dark:ring-forest-800 shadow-sm transition-transform group-hover:scale-105 group-focus:scale-105">
-                    {getInitials(props.user.userName || props.user.email || "U")}
-                </div>
+                <UserAvatarChip
+                    user={props.user}
+                    class="transition-transform group-hover:scale-105 group-focus:scale-105"
+                />
             </button>
 
             <Show when={isOpen()}>
@@ -122,16 +123,25 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
                         </A>
                     </div>
 
-                    {/* Logout Button - Separated with Border */}
-                    <div class="border-t border-cream-200 dark:border-forest-700 py-2 px-2">
+                    {/* Logout — this browser (Aponika SSO) vs all devices */}
+                    <div class="border-t border-cream-200 dark:border-forest-700 py-2 px-2 space-y-1">
                         <button
                             onClick={handleLogout}
-                            disabled={submission.pending}
-                            class="flex items-center gap-3 w-full px-3 py-2.5 body-small font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-standard disabled:opacity-50 disabled:cursor-not-allowed"
+                            class="flex items-center gap-3 w-full px-3 py-2.5 body-small font-semibold text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 rounded-lg transition-standard"
                             type="button"
+                            title={t("common.signOutHint")}
                         >
                             <ArrowRightOnRectangleIcon class="w-5 h-5" />
-                            {submission.pending ? t("common.loading") : t("common.signOut")}
+                            {t("common.signOut")}
+                        </button>
+                        <button
+                            onClick={handleFederatedLogout}
+                            class="flex items-center gap-3 w-full px-3 py-2.5 body-small font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-standard"
+                            type="button"
+                            title={t("common.signOutEverywhereHint")}
+                        >
+                            <ArrowRightOnRectangleIcon class="w-5 h-5" />
+                            {t("common.signOutEverywhere")}
                         </button>
                     </div>
                 </div>

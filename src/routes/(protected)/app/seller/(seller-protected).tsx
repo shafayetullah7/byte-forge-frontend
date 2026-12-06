@@ -1,11 +1,20 @@
-import { useNavigate, createAsync, Navigate } from "@solidjs/router";
+import { createAsync, Navigate } from "@solidjs/router";
 import { Suspense, Show, ErrorBoundary, ParentComponent } from "solid-js";
-import { getShopStatus } from "~/lib/context/shop-context";
-import { SellerLayout } from "~/components/layout/dashboard/SellerLayout";
 import { InlineErrorFallback } from "~/components/errors";
+import { SubscribeNagModal } from "~/components/seller/SubscribeNagModal";
+import { SellerLayout } from "~/components/layout/dashboard/SellerLayout";
+import { useI18n } from "~/i18n";
+import { getSellerSubscription } from "~/lib/api/endpoints/seller/subscription.api";
+import { getShopStatus } from "~/lib/context/shop-context";
 
 const SellerProtectedLayout: ParentComponent = (props) => {
-    const shopStatus = createAsync(() => getShopStatus());
+    const { t } = useI18n();
+    const shopStatus = createAsync(() => getShopStatus(), { deferStream: true });
+    const subscription = createAsync(async () => {
+        const shop = shopStatus();
+        if (!shop) return undefined;
+        return getSellerSubscription();
+    }, { deferStream: true });
 
     return (
         <SellerLayout>
@@ -14,11 +23,25 @@ const SellerProtectedLayout: ParentComponent = (props) => {
                     <InlineErrorFallback error={error} reset={reset} label="seller page" />
                 )}
             >
-                <Suspense fallback={<div class="flex justify-center py-20">Loading...</div>}>
+                <Suspense
+                    fallback={
+                        <div class="flex justify-center py-20">
+                            <div
+                                class="w-8 h-8 border-2 border-forest-600 border-t-transparent rounded-full animate-spin"
+                                role="status"
+                                aria-label={t("common.loading")}
+                            />
+                        </div>
+                    }
+                >
                     <Show
                         when={shopStatus() !== null}
                         fallback={<Navigate href="/app/seller/setup-shop" />}
                     >
+                        <SubscribeNagModal
+                            shopStatus={shopStatus()}
+                            subscription={subscription()}
+                        />
                         {props.children}
                     </Show>
                 </Suspense>

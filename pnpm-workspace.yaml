@@ -1,0 +1,5 @@
+# Explicitly review native build tools; do not approve unreviewed scripts.
+allowBuilds:
+  '@parcel/watcher@2.5.1': true
+  'esbuild@0.25.12': true
+  'esbuild@0.27.2': true

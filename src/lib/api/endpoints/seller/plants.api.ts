@@ -8,6 +8,11 @@ import type {
   PlantDetail,
   PlantStatus,
 } from "../../types/seller.types";
+import type {
+  PlantAiDraftRequest,
+  PlantAiDraftResponse,
+  PlantAiDraftStatus,
+} from "../../types/plant-ai.types";
 
 /**
  * Get all plants (paginated, with filtering)
@@ -15,6 +20,7 @@ import type {
  */
 export const getPlants = query(
   async (filter?: PlantFilter) => {
+    "use server";
     const params: Record<string, string | number | boolean | undefined> = {};
 
     if (filter) {
@@ -43,10 +49,39 @@ export const getPlants = query(
  */
 export const getPlantById = query(
   async (id: string) => {
+    "use server";
     return fetcher<PlantDetail>(`/api/v1/user/seller/plants/${id}`);
   },
   "seller-plant-detail"
 );
+
+/**
+ * Whether plant AI draft generation is enabled (for wizard UI gating).
+ */
+export const getPlantAiDraftStatus = query(
+  async () => {
+    "use server";
+    return fetcher<PlantAiDraftStatus>(
+      "/api/v1/user/seller/plants/ai-draft/status",
+    );
+  },
+  "plant-ai-draft-status",
+);
+
+/**
+ * Generate a bilingual plant listing draft (does not persist).
+ */
+export const generatePlantDraft = async (
+  data: PlantAiDraftRequest,
+): Promise<PlantAiDraftResponse> => {
+  return fetcher<PlantAiDraftResponse>(
+    "/api/v1/user/seller/plants/ai-draft",
+    {
+      method: "POST",
+      body: JSON.stringify(data),
+    },
+  );
+};
 
 /**
  * Invalidate/revalidate a specific plant's cached data
@@ -104,6 +139,8 @@ export const deletePlant = async (id: string): Promise<void> => {
 export const plantsApi = {
   getAll: getPlants,
   getById: getPlantById,
+  getAiDraftStatus: getPlantAiDraftStatus,
+  generateDraft: generatePlantDraft,
   create: createPlant,
   update: updatePlant,
   updateStatus: updatePlantStatus,

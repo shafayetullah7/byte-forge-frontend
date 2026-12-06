@@ -7,7 +7,7 @@ import {
   StarIcon,
   UserIcon,
 } from "~/components/icons";
-import { SectionCard } from "../components/SectionCard";
+import { SectionCard } from "~/routes/(protected)/app/seller/(seller-protected)/products/components/shared/SectionCard";
 import { StarRatingDisplay } from "../components/StarRatingDisplay";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { formatDate } from "../helpers";
@@ -37,10 +37,12 @@ const reportReviewAction = action(
 export default function ProductReviewsRoute() {
   const params = useParams<{ productId: string }>();
   const [reviewFilter, setReviewFilter] = createSignal<number | null>(null);
-  const reviewsData = createAsync(() =>
-    getSellerProductReviews(params.productId, {
-      rating: reviewFilter() ?? undefined,
-    }),
+  const reviewsData = createAsync(
+    () =>
+      getSellerProductReviews(params.productId, {
+        rating: reviewFilter() ?? undefined,
+      }),
+    { deferStream: true },
   );
 
   const summary = () => reviewsData()?.summary;

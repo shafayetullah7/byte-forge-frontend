@@ -1,7 +1,8 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
-import { useSession } from "~/lib/auth/session";
-import { performLogout } from "~/lib/auth/session";
+import { useSession, performLogout } from "~/lib/auth/session";
+import { resolveClientAuthMessage } from "~/lib/auth/client-auth-message";
+import { toaster } from "~/components/ui/Toast";
 
 /**
  * Automatic token refresh hook for ByteForge JWT authentication.
@@ -58,7 +59,7 @@ export function useTokenRefresh() {
 
   // Configuration
   const REFRESH_LEEWAY = 5 * 60 * 1000; // 5 minutes before expiry
-  const TOKEN_LIFETIME = 7 * 24 * 60 * 60 * 1000; // 7 days (matches backend)
+  const TOKEN_LIFETIME = 15 * 60 * 1000; // 15 minutes (OIDC access token default)
 
   /**
    * Perform token refresh
@@ -68,9 +69,13 @@ export function useTokenRefresh() {
       return;
     }
 
+    if (!session()) {
+      return;
+    }
+
     try {
       setIsRefreshing(true);
-      await authApi.refreshTokens();
+      await authApi.refreshOidcTokens();
       setLastRefreshTime(Date.now());
       console.log("[TokenRefresh] Tokens refreshed successfully");
     } catch (error: unknown) {
@@ -88,8 +93,11 @@ export function useTokenRefresh() {
         if (!import.meta.env.SSR) {
           window.dispatchEvent(new CustomEvent("session-expired"));
         }
-        // Perform logout to clear session state
+        // Soft logout only — Aponika SSO may still be warm
         await performLogout();
+        if (!import.meta.env.SSR) {
+          toaster.add(resolveClientAuthMessage("sessionExpiredSoft"), "info");
+        }
       }
       // For other errors (network issues, etc.), don't logout
       // Let the next API call handle 401 if needed
@@ -166,9 +174,9 @@ export function useTokenRefresh() {
 
   return {
     /** Whether a refresh is currently in progress */
-    isRefreshing: isRefreshing(),
+    get isRefreshing() { return isRefreshing(); },
     /** The timestamp of the last successful refresh */
-    lastRefreshTime: lastRefreshTime(),
+    get lastRefreshTime() { return lastRefreshTime(); },
     /** Start the automatic refresh cycle */
     startRefreshCycle,
     /** Stop the automatic refresh cycle */

@@ -13,6 +13,11 @@ export const dict = {
     signIn: "Sign In",
     signUp: "Sign Up",
     signOut: "Sign Out",
+    signOutEverywhere: "Sign out everywhere",
+    signOutHint:
+      "Sign out of Byte Forge and end Aponika SSO in this browser only",
+    signOutEverywhereHint:
+      "Sign out on every device (revokes all Aponika hosted sessions)",
     dashboard: "Dashboard",
     settings: "Settings",
     sellerWorkspace: "Seller Workspace",
@@ -24,6 +29,7 @@ export const dict = {
     saving: "Saving...",
     cancel: "Cancel",
     close: "Close",
+    notAvailable: "—",
     confirm: "Confirm",
     delete: "Delete",
     edit: "Edit",
@@ -43,6 +49,7 @@ export const dict = {
     plants: "Plants",
     cart: "Cart",
     optional: "Optional",
+    requiredForReview: "Required for review",
     note: "Note",
     viewDocument: "View document",
     total: "Total",
@@ -76,6 +83,30 @@ export const dict = {
       createAccount: "Create one now",
       success: "Logged in successfully! Redirecting...",
     },
+    oidcError: {
+      title: "Could not sign you in",
+      redirecting: "Redirecting to sign in…",
+      tryAgain: "Try again",
+      access_denied: "You cancelled sign in. You can try again when you are ready.",
+      login_required: "Please sign in again to continue.",
+      temporarily_unavailable:
+        "Sign in is temporarily unavailable. Please try again in a moment.",
+      email_unverified:
+        "Verify your email with Aponika Auth, then try signing in again.",
+      account_inactive:
+        "This account is disabled. Contact support if you need help.",
+      identity_conflict:
+        "This email or account is already linked another way. Sign in with the other account or contact support.",
+      provision_failed:
+        "Your account could not be set up on Byte Forge. Contact support if this continues.",
+      token_exchange_failed:
+        "Sign in could not be completed. Please try again.",
+      failed: "Sign in failed. Please try again.",
+    },
+    logoutFailed: "Could not sign out. Please try again.",
+    logoutMissingXsrf:
+      "Could not complete full sign-out. You have been signed out of Byte Forge.",
+    sessionExpiredSoft: "Session expired — sign in again.",
     register: {
       title: "Create an account",
       subtitle: "Join us today! Please enter your details.",
@@ -388,9 +419,17 @@ export const dict = {
     },
     favorites: {
       title: "Favorites",
-      comingSoonTitle: "Wishlist coming soon",
-      comingSoonDescription:
-        "Save plants you love and come back to them later. This feature is planned for a future release.",
+      subtitle: "Plants you've saved for later",
+      itemCount: (count: number) =>
+        count === 1 ? "1 plant saved" : `${count} plants saved`,
+      empty: "Your wishlist is empty. Browse plants and tap the heart to save them here.",
+      emptyTitle: "No saved plants yet",
+      emptyDescription:
+        "When you find a plant you love, tap the heart on its page. Your saved plants will appear here for easy COD checkout later.",
+      added: "Added to wishlist",
+      removed: "Removed from wishlist",
+      remove: "Remove from wishlist",
+      addToWishlist: "Add to wishlist",
       browsePlants: "Browse plants",
     },
     settings: {
@@ -725,6 +764,69 @@ export const dict = {
           },
         },
       },
+      editPage: {
+        pageTitle: "Edit Shop",
+        pageSubtitle: "Update your shop information",
+        nameCardTitle: "Shop Name (requires re-verification)",
+        descriptionCardTitle: "Description (immediate update)",
+        businessHoursCardTitle: "Business Hours (immediate update)",
+        contactCardTitle: "Contact Information (immediate update)",
+        nameEnLabel: "Shop Name (English)",
+        nameBnLabel: "Shop Name (Bengali)",
+        nameChangeWarning: "Changing the name requires admin re-verification.",
+        descriptionEnLabel: "Description (English)",
+        descriptionBnLabel: "Description (Bengali)",
+        businessHoursLabel: "Business Hours",
+        businessHoursPlaceholder: "e.g., Mon–Sat 9AM–6PM",
+        contactEmailLabel: "Contact Email",
+        contactPhoneLabel: "Contact Phone",
+        saveMinorChanges: "Save Minor Changes",
+        submitMajorChanges: "Submit Major Changes",
+        modalSaveTitle: "Save Changes",
+        modalSubmitTitle: "Submit for Review",
+        modalMajorBody: "You are submitting major changes (shop name) for admin review.",
+        modalMajorWarning: "Your shop will be set to pending verification until an admin approves the changes.",
+        modalMinorBody: "Your changes will be applied immediately.",
+        updateFailed: "Failed to update shop",
+      },
+      deletePage: {
+        pageTitle: "Delete Shop",
+        warningTitle: "Warning: This action cannot be undone",
+        warningItem1: "Your shop will be permanently deleted",
+        warningItem2: "All products will be deactivated",
+        warningItem3: "You cannot create a new shop for 30 days",
+        warningItem4: "Pending orders must be completed first",
+        cannotDeleteTitle: "Cannot Delete Shop",
+        cannotDeleteBody:
+          "You have pending orders that must be completed before deleting your shop. Please complete or cancel all pending orders, or contact admin for assistance.",
+        shopLabel: "Shop",
+        slugLabel: "Slug",
+        statusLabel: "Status",
+        confirmPrompt: 'Type "DELETE" to confirm:',
+        confirmPlaceholder: "DELETE",
+        confirmTypeMismatch: "Please type DELETE to confirm",
+        cancel: "Cancel",
+        deleteButton: "Delete Shop",
+        deleteFailed: "Failed to delete shop. Please try again.",
+      },
+      historyPage: {
+        pageTitle: "Verification History",
+        pageSubtitle: "Track verification actions and status changes for your shop",
+        currentStatusTitle: "Current Status",
+        timelineTitle: "Verification Timeline",
+        empty: "No verification history available",
+        yourShop: "Your Shop",
+        actions: {
+          submitted: "Submitted for Verification",
+          approved: "Approved",
+          rejected: "Rejected",
+          activated: "Activated",
+          deactivated: "Deactivated",
+          suspended: "Suspended",
+          deleted: "Deleted",
+          submitted_for_review: "Submitted for Review",
+        },
+      },
       errors: {
         alreadyExists: "You already own a shop. Please manage your existing shop instead.",
         nameTaken: "This shop name is already taken. Please choose another name.",
@@ -777,11 +879,11 @@ export const dict = {
       verificationTitle: "Verification",
       verificationSubtitle: "Upload verification documents",
       tradeLicenseDocumentLabel: "Trade License Document",
-      tradeLicenseDocumentDesc: "PDF or Image (max 5MB) - Required",
+      tradeLicenseDocumentDesc: "PDF or Image (max 3MB) - Required",
       tinDocumentLabel: "TIN Document",
-      tinDocumentDesc: "PDF or Image (max 5MB) - Optional",
+      tinDocumentDesc: "PDF or Image (max 3MB) - Optional",
       utilityBillDocumentLabel: "Utility Bill Document",
-      utilityBillDocumentDesc: "PDF or Image (max 5MB) - Optional",
+      utilityBillDocumentDesc: "PDF or Image (max 3MB) - Optional",
       // Navigation
       previousButton: "Previous",
       nextButton: "Next",
@@ -915,7 +1017,216 @@ export const dict = {
     history: "History",
     sidebar: {
       shopOverview: "Shop overview",
+      storefront: "Storefront",
       allProducts: "All products",
+      campaigns: "Campaigns",
+      articles: "Articles",
+      subscription: "Subscription",
+    },
+    dashboard: {
+      orders30d: "Orders (30 days)",
+      followers: "Followers",
+      campaigns: "Published campaigns",
+      articles: "Published articles",
+    },
+    campaigns: {
+      title: "Campaigns",
+      subtitle: "Create and manage shop promotions",
+      create: "New campaign",
+      edit: "Edit",
+      editTitle: "Edit campaign",
+      save: "Save draft",
+      saved: "Campaign saved",
+      submit: "Submit for review",
+      submitted: "Campaign submitted",
+      archive: "Archive",
+      delete: "Delete",
+      archived: "Campaign archived",
+      deleted: "Campaign deleted",
+      viewOnStorefront: "View on storefront",
+      confirmArchiveTitle: "Archive this campaign?",
+      confirmArchiveDescription:
+        "Archived campaigns are hidden from your storefront. You can create a new campaign later if needed.",
+      confirmDeleteTitle: "Delete this campaign?",
+      confirmDeleteDescription:
+        "This permanently removes the campaign. This cannot be undone.",
+      filterAll: "All statuses",
+      filterStatus: "Status",
+      submitRequirements: "Both English and Bengali titles are required to submit for review.",
+      pageDescription:
+        "Shop campaigns are promotions shown on your public storefront. Customers browsing in English or Bengali will see the matching version.",
+      emptyList: "No campaigns yet. Create your first promotion to attract more buyers.",
+      table: {
+        title: "Title",
+        status: "Status",
+        dates: "Schedule",
+      },
+      sections: {
+        customerContent: {
+          title: "What customers will see",
+          description:
+            "Write how this campaign appears to shoppers. Fill out both languages so buyers can read it in their preferred language.",
+        },
+        settings: {
+          title: "Campaign settings",
+          description:
+            "Schedule, offer type, and linked products apply to the whole campaign — they are not translated per language.",
+        },
+      },
+      bilingual: {
+        introTitle: "Reach customers in both languages",
+        introDescription:
+          "Byte Forge shows your shop in English and Bengali. Complete both columns before submitting for review.",
+      },
+      moderation: {
+        draft: "Draft",
+        pending: "Pending review",
+        approved: "Approved",
+        rejected: "Rejected",
+        archived: "Archived",
+        draftHint: "Only you can see drafts until an admin approves them.",
+        pendingHint: "This campaign is under review. You cannot edit it until an admin approves or rejects it.",
+        approvedHint: "This campaign is live on your storefront. Contact support if you need changes.",
+        archivedHint: "This campaign is archived and no longer visible to buyers.",
+        rejectedHint: "This campaign was rejected. Update the content below and submit again.",
+      },
+      validation: {
+        enTitleRequired: "English title is required",
+        bnTitleRequired: "Bengali title is required for submission",
+        startDateRequired: "Start date is required",
+        endDateRequired: "End date is required",
+        endAfterStart: "End date must be after start date",
+      },
+      fields: {
+        title: "Title",
+        description: "Description",
+        type: "Campaign type",
+        discount: "Discount %",
+        startDate: "Start date",
+        endDate: "End date",
+        banner: "Banner image",
+        productsLabel: "Linked products",
+        titleHint: "Headline shown on campaign cards and the campaign detail page.",
+        descriptionHint: "Longer pitch — explain the offer and who it is for.",
+        typeHint: "Choose how this promotion is categorized on your shop.",
+        discountHint: "Percentage off for discount campaigns (0–100).",
+        startDateHint: "When this campaign becomes visible on your storefront.",
+        endDateHint: "When this campaign stops showing to customers.",
+        bannerHint: "Hero image on the campaign detail page.",
+        productsHint: "Link up to 50 active products featured in this campaign.",
+        titlePlaceholder: "e.g. Monsoon Plant Sale",
+        titlePlaceholderBn: "যেমন: বর্ষা গাছ বিক্রয়",
+        descriptionPlaceholder: "Describe the offer, eligibility, and timing.",
+        descriptionPlaceholderBn: "অফার, যোগ্যতা ও সময়সূচি বর্ণনা করুন।",
+        products: {
+          label: "Linked products",
+          searchPlaceholder: "Search products…",
+          selectedCount: (n: number) => `${n} product${n !== 1 ? "s" : ""} selected`,
+          empty: "No active products found.",
+        },
+      },
+      types: {
+        DISCOUNT: "Discount",
+        BUNDLE: "Bundle",
+        FLASH_SALE: "Flash sale",
+        SEASONAL: "Seasonal",
+        FREE_SHIPPING: "Free shipping",
+        DISCOUNT_DESC: "Percentage or fixed discount on selected products.",
+        BUNDLE_DESC: "Buy multiple items together at a special price.",
+        FLASH_SALE_DESC: "Short, urgent promotion with a tight deadline.",
+        SEASONAL_DESC: "Tied to a season or holiday (e.g. monsoon, Eid).",
+        FREE_SHIPPING_DESC: "Free delivery offer for qualifying orders.",
+      },
+    },
+    articles: {
+      title: "Articles",
+      subtitle: "Publish care tips and shop stories",
+      create: "New article",
+      edit: "Edit",
+      editTitle: "Edit article",
+      save: "Save draft",
+      saved: "Article saved",
+      submit: "Submit for review",
+      submitted: "Article submitted",
+      archive: "Archive",
+      delete: "Delete",
+      archived: "Article archived",
+      deleted: "Article deleted",
+      viewOnStorefront: "View on storefront",
+      confirmArchiveTitle: "Archive this article?",
+      confirmArchiveDescription:
+        "Archived articles are hidden from your storefront. You can create a new article later if needed.",
+      confirmDeleteTitle: "Delete this article?",
+      confirmDeleteDescription:
+        "This permanently removes the article. This cannot be undone.",
+      filterAll: "All statuses",
+      filterStatus: "Status",
+      submitRequirements:
+          "Title, excerpt, and body are required in both English and Bengali to submit for review.",
+      pageDescription:
+        "Shop articles are educational posts on your storefront — care tips, seasonal advice, and stories that build trust with buyers.",
+      emptyList: "No articles yet. Share your first care tip or shop story with customers.",
+      table: {
+        title: "Title",
+        category: "Category",
+        status: "Status",
+      },
+      sections: {
+        customerContent: {
+          title: "Article content",
+          description:
+            "Write the full article in both languages. Buyers see the version that matches their language preference.",
+        },
+        settings: {
+          title: "Article settings",
+          description: "Category, read time, and cover image are shared across both language versions.",
+        },
+      },
+      bilingual: {
+        introTitle: "Reach customers in both languages",
+        introDescription:
+          "Complete English and Bengali columns before submitting. All three fields (title, excerpt, body) are required in both languages for review.",
+      },
+      moderation: {
+        draft: "Draft",
+        pending: "Pending review",
+        approved: "Approved",
+        rejected: "Rejected",
+        archived: "Archived",
+        draftHint: "Only you can see drafts until an admin approves them.",
+        pendingHint: "This article is under review. You cannot edit it until an admin approves or rejects it.",
+        approvedHint: "This article is live on your storefront. Contact support if you need changes.",
+        archivedHint: "This article is archived and no longer visible to buyers.",
+        rejectedHint: "This article was rejected. Update the content below and submit again.",
+      },
+      validation: {
+        enTitleRequired: "English title is required",
+        bnTitleRequired: "Bengali title is required for submission",
+        enExcerptRequired: "English excerpt is required for submission",
+        bnExcerptRequired: "Bengali excerpt is required for submission",
+        enBodyRequired: "English body is required for submission",
+        bnBodyRequired: "Bengali body is required for submission",
+      },
+      fields: {
+        title: "Title",
+        excerpt: "Excerpt",
+        body: "Body",
+        category: "Category",
+        readMinutes: "Read time (minutes)",
+        cover: "Cover image",
+        titleHint: "Article headline shown on list cards and the detail page.",
+        excerptHint: "Short preview text shown in the articles list.",
+        bodyHint: "Main article content — use plain text paragraphs.",
+        categoryHint: 'Grouping label on your shop articles tab (e.g. "Care tips", "Seasonal").',
+        readMinutesHint: "Estimated minutes to read — shown to buyers on the article page.",
+        coverHint: "Image shown on article list and detail pages.",
+        titlePlaceholder: "e.g. How to care for indoor plants in monsoon",
+        titlePlaceholderBn: "যেমন: বর্ষায় ইনডোর গাছের যত্ন",
+        excerptPlaceholder: "One or two sentences summarizing the article.",
+        excerptPlaceholderBn: "নিবন্ধের এক-দুই বাক্যে সংক্ষিপ্ত সারাংশ।",
+        bodyPlaceholder: "Write the full article here…",
+        bodyPlaceholderBn: "সম্পূর্ণ নিবন্ধ এখানে লিখুন…",
+      },
     },
     products: {
       title: "Products",
@@ -957,6 +1268,10 @@ export const dict = {
         typePots: "Pots",
         typeSeeds: "Seeds",
         typeFertilizers: "Fertilizers",
+        category: "Category",
+        tags: "Tags",
+        button: "Filters",
+        removeFilter: (label: string) => `Remove filter: ${label}`,
       },
       // Products page - Sort
       sort: {
@@ -968,6 +1283,9 @@ export const dict = {
         inventory: "Inventory",
         asc: "Asc",
         desc: "Desc",
+        orderAscending: "↑ Ascending",
+        orderDescending: "↓ Descending",
+        orderLabel: (asc: boolean) => (asc ? "Order: ↑ Ascending" : "Order: ↓ Descending"),
         resetToDefault: "Reset to default",
       },
       // Products page - Active Filters
@@ -978,13 +1296,18 @@ export const dict = {
         search: (query: string) => `Search: "${query}"`,
         status: (status: string) => `Status: ${status}`,
         type: (type: string) => `Type: ${type}`,
+        category: (name: string) => `Category: ${name}`,
       },
       // Products page - Results
       resultsCount: (showing: number, total: number) => `Showing ${showing} of ${total} products`,
+      plantsResultsCount: (showing: number, total: number) => `Showing ${showing} of ${total} plants`,
       // Products page - Empty/Loading states
       loading: "Loading products...",
       loadingDescription: "Please wait while we fetch your products.",
+      loadingPlants: "Loading plants...",
+      loadingPlantsDescription: "Please wait while we fetch your plants.",
       noProductsFound: "No products found",
+      noPlantsFound: "No plants found",
       noProductsAdjustFilters: "Try adjusting your filters or search query",
       noProductsStart: "Start by adding your first product",
       clearFilters: "Clear Filters",
@@ -992,6 +1315,8 @@ export const dict = {
       tableHeaders: {
         product: "Product",
         type: "Type",
+        category: "Category",
+        tags: "Tags",
         price: "Price",
         inventory: "Inventory",
         status: "Status",
@@ -1006,6 +1331,7 @@ export const dict = {
       // Products page - Mobile card labels
       mobileLabels: {
         type: "Type",
+        category: "Category",
         price: "Price",
         inventory: "Inventory",
       },
@@ -1075,7 +1401,7 @@ export const dict = {
         noMovementsFound: "No stock movements found",
         tryAdjustingFilters: "Try adjusting your filters",
         movementsWillAppear: "Stock movements will appear here when inventory changes",
-        pageOf: "Page {page} of {total}",
+        pageOf: (page: number, total: number) => `Page ${page} of ${total}`,
         previous: "Previous",
         next: "Next",
         // Time ago
@@ -1251,6 +1577,7 @@ export const dict = {
       },
       plantSection: {
         edit: "Edit",
+        editSection: (title: string) => `Edit ${title}`,
         cancel: "Cancel",
         save: "Save",
         saving: "Saving...",
@@ -1269,7 +1596,7 @@ export const dict = {
         // Classification
         classificationDetails: "Classification & Details",
         categoryEn: "Category (EN)",
-        categoryBn: "শ্রেণী (BN)",
+        categoryBn: "ক্যাটাগরি (BN)",
         commonNamesEn: "Common Names (EN)",
         commonNamesBn: "সাধারণ নাম (BN)",
         originEn: "Origin (EN)",
@@ -1284,27 +1611,36 @@ export const dict = {
         // Care Requirements
         careRequirements: "Care Requirements",
         light: "Light",
+        lightBn: "আলো",
         watering: "Watering",
+        wateringBn: "পানি",
         humidity: "Humidity",
+        humidityBn: "আর্দ্রতা",
         temperature: "Temperature",
+        temperatureBn: "তাপমাত্রা",
         careDifficulty: "Care Difficulty",
+        careDifficultyBn: "যত্নের জটিলতা",
         growthRate: "Growth Rate",
-        lightDescription: "Bright, indirect light. Avoid direct sunlight which can scorch variegated leaves.",
-        wateringDescription: "Water when top 2-3 inches of soil are dry. Ensure thorough drainage.",
-        humidityDescription: "Maintain optimal humidity for growth.",
-        temperatureDescription: "Maintain temperature within range. Protect from cold drafts.",
-        careDifficultyDescription: "Care level required for this plant.",
-        growthRateDescription: "Expected growth rate under optimal conditions.",
+        growthRateBn: "বৃদ্ধির হার",
         // Care Instructions
         careInstructions: "Care Instructions",
         lightCare: "Light Care",
+        lightCareBn: "আলোর যত্ন",
         wateringGuide: "Watering Guide",
+        wateringGuideBn: "পানির নির্দেশিকা",
         humidityCare: "Humidity Care",
+        humidityCareBn: "আর্দ্রতার যত্ন",
         fertilizerSchedule: "Fertilizer Schedule",
+        fertilizerScheduleBn: "সারের সময়সূচী",
         repotting: "Repotting",
+        repottingBn: "পুনরায় পট",
         pruning: "Pruning",
+        pruningBn: "ছাঁটাই",
         commonProblems: "Common Problems",
+        commonProblemsBn: "সাধারণ সমস্যা",
         seasonalCare: "Seasonal Care",
+        seasonalCareBn: "মৌসুমি যত্ন",
+        noCareInstructions: "No care instructions available for this plant.",
         // Pricing & Inventory
         pricingInventory: "Pricing & Inventory",
         priceRange: "Price Range",
@@ -1313,6 +1649,7 @@ export const dict = {
         careProfile: "Care Profile",
         difficulty: "Difficulty",
         // Variant preview
+        variants: "Variants",
         viewAll: "View All",
         price: "Price",
         stock: "Stock",
@@ -1330,6 +1667,21 @@ export const dict = {
         plantId: "Plant ID",
         // Quick actions
         quickActions: "Quick Actions",
+        publishPlant: "Publish Plant",
+        confirmPublishTitle: "Publish plant?",
+        confirmPublishDescription: "This plant will become visible to buyers once published.",
+        publishSuccess: "Plant published successfully",
+        publishFailed: "Failed to publish plant",
+        confirmArchiveTitle: "Archive plant?",
+        confirmArchiveDescription: "Archived plants are hidden from buyers. You can publish again later.",
+        archiveSuccess: "Plant archived successfully",
+        archiveFailed: "Failed to archive plant",
+        confirmDeleteTitle: "Delete plant?",
+        confirmDeleteDescription: (p: { name: string }) =>
+          `This permanently deletes "${p.name}" and cannot be undone. Type the plant name below to confirm.`,
+        deleteConfirmLabel: "Type plant name to confirm",
+        deleteSuccess: "Plant deleted successfully",
+        deleteFailed: "Failed to delete plant",
         archivePlant: "Archive Plant",
         deletePlant: "Delete Plant",
       },
@@ -1337,7 +1689,12 @@ export const dict = {
         addVariant: "Add variant",
         removeVariant: "Remove variant",
         confirmRemove: "Remove this variant? This cannot be undone if the variant has order history.",
+        confirmRemoveTitle: "Remove variant?",
         noVariants: "No variants found for this plant.",
+        inactive: "Inactive",
+        inStockShort: "In Stock",
+        lowStockShort: "Low",
+        images: (count: number) => `Images (${count})`,
       },
       managePotProducts: "Manage your pot products",
       manageSeedProducts: "Manage your seed products",
@@ -1384,13 +1741,35 @@ export const dict = {
         step6Title: "Care Guide",
         step7Title: "Preview & Submit",
         fieldsNeedAttention: "fields need attention",
+        previewWarning: "Review before publishing",
+        previewWarningDesc: "Check names, care details, pricing, and toxicity in both languages. Use the step links above to edit anything.",
+        aiBadge: "AI",
+        aiDraft: {
+          cardTitle: "Generate listing content with AI",
+          cardSubtitle: "English + Bengali — from a photo, name, or scientific name",
+          generateButton: "Generate listing draft",
+          generating: "Generating draft…",
+          disclaimer:
+            "AI-generated content — verify care and toxicity before publishing",
+          success: "Draft applied — review each step before publishing",
+          hint: "Add a photo, plant name, or scientific name to enable",
+          disabled: "AI draft is not available right now",
+          rateLimited: "Daily AI limit reached — try again tomorrow",
+          rejected:
+            "Could not validate AI output — try again or fill the form manually",
+          failed: "Generation failed — please try again",
+          photoIdentifyDisclaimer:
+            "Photo-only: AI will try to identify the plant. Double-check the name, care, and toxicity before publishing.",
+          imageError: "Could not use this image for AI — try another photo",
+        },
         // Thumbnail
         thumbnailLabel: "Plant Thumbnail",
-        thumbnailDesc: "Main image shown in listings (JPEG, PNG, WEBP, or GIF — max 5MB)",
+        thumbnailDesc: "Main image shown in listings (JPEG, PNG, WEBP, or GIF — max 3MB)",
         thumbnailRequired: "Thumbnail image is required",
         // Status
         statusLabel: "Status",
         statusHint: "Draft saves without publishing. Active makes it visible to customers.",
+        statusCreateHint: "Choose Save as Draft or Create & Activate on the final step.",
         // Names & Descriptions
         plantNameLabel: "Plant Name",
         plantNameHint: "How this plant appears in listings and search results",
@@ -1401,13 +1780,14 @@ export const dict = {
         shortSummaryPlaceholder: "e.g., A stunning tropical plant with split leaves",
         shortSummaryBnPlaceholder: "যেমন, ফাটা পাতার একটি অসাধারণ ট্রপিক্যাল গাছ",
         detailedDescriptionLabel: "Detailed Description",
-        descriptionHint: "Minimum 50 characters — describe features, growing conditions, and what makes it special",
+        descriptionHint: "Optional — describe features, growing conditions, and what makes it special",
         descriptionPlaceholder: "Describe the plant's appearance, care needs, ideal environment, and any special features...",
         descriptionBnPlaceholder: "গাছের চেহারা, যত্নের প্রয়োজনীয়তা, আদর্শ পরিবেশ, এবং বিশেষ বৈশিষ্ট্য বর্ণনা করুন...",
         // Category & Tags
         categoryLabel: "Category",
         categoryPlaceholder: "Select a category",
         categoryRequired: "Category is required",
+        categoryHint: "Choose the best-matching category so buyers can browse and filter your plant.",
         tagsLabel: "Tags",
         tagsPlaceholder: "Search and select tags",
         tagsHint: "Up to 20 tags to help customers find your plant",
@@ -1457,13 +1837,15 @@ export const dict = {
         soilTypeBnPlaceholder: "যেমন, পারলাইট সহ ভালোভাবে নিষ্কাশিত পটিং মিক্স",
         toxicityInfoLabel: "Pet & Child Safety (Toxicity)",
         toxicityInfoPlaceholder: "e.g., Toxic to cats and dogs if ingested",
-        toxicityInfoBnPlaceholder: "যেমন, খেলে বিড়াল ও কুকুরের জন্য বিষাক্ত",
+        toxicityInfoBnPlaceholder: "যেমন, খেয়ে ফেললে বিড়াল ও কুকুরের জন্য বিষাক্ত",
         toxicityInfoHint: "Important safety information for customers with pets or children",
         // Variants
         variants: "Variants & Pricing",
         variantsDesc: "Different sizes, pots, and pricing options",
         variantTitle: "Plant Variant",
         variantTitleLabel: "Title",
+        variantTitleEnLabel: "Title (English)",
+        variantTitleBnLabel: "Title (Bengali)",
         variantTitlePlaceholder: "e.g., Small (15cm)",
         variantTitlePlaceholderBn: "e.g., Medium (30cm)",
         addVariant: "Add Another Variant",
@@ -1473,12 +1855,12 @@ export const dict = {
         priceLabel: "Price",
         pricePlaceholder: "0.00",
         priceRequired: "Price is required",
-        salePriceLabel: "Sale Price",
-        salePricePlaceholder: "0.00 (leave empty if no sale)",
-        costPriceLabel: "Cost Price",
-        costPricePlaceholder: "0.00",
-        inventoryCountLabel: "Inventory Count",
+        inventoryCountLabel: "Available stock",
         inventoryCountPlaceholder: "0",
+        initialStockLabel: "Initial stock",
+        initialStockPlaceholder: "0",
+        initialStockHint: "Set once at creation. Use the Inventory tab to restock later.",
+        stockUntrackedSummary: "Untracked",
         trackInventoryLabel: "Track Inventory",
         lowStockThresholdLabel: "Low Stock Threshold",
         lowStockThresholdPlaceholder: "5",
@@ -1575,14 +1957,13 @@ export const dict = {
         urlSlugLabel: "URL Slug",
         urlSlugPlaceholder: "monstera-deliciosa",
         englishLabel: "English",
-        variantImagesLabel: "Variant Images ({count}/10)",
-        variantImageAlt: "Variant {n}",
+        variantImagesLabel: (count: number) => `Variant Images (${count}/10)`,
+        variantImageAlt: (n: number) => `Variant ${n}`,
         variantImagePlaceholder: "IMG {n}",
-        variantImageComingSoon: "Variant image upload — coming soon",
-        imageUploadPrompt: "Click to add image (max 5MB)",
+        imageUploadPrompt: "Click to add image (max 3MB)",
         imageUploading: "Uploading...",
         imageUploaded: "Image uploaded",
-        imageSizeError: "Image must be less than 5MB",
+        imageSizeError: "Image must be less than 3MB",
         imageUploadFailed: "Failed to upload image",
         imageDeleteFailed: "Failed to delete image",
         baseBadge: "Base",
@@ -1616,6 +1997,7 @@ export const dict = {
         statusArchived: "Archived",
         // Slug
         slugHint: "Auto-generated from plant name. Must be 3+ characters, lowercase letters, numbers, and hyphens only.",
+        thumbnailAltPreview: "Plant thumbnail preview",
         // Validation
         nameRequired: "Plant name is required",
         nameTooShort: "Plant name must be at least 3 characters",
@@ -1629,6 +2011,8 @@ export const dict = {
         // Success/Error
         plantCreated: "Plant created successfully!",
         createFailed: "Failed to create plant",
+        preVerificationDraftCapReached:
+          "Unverified shops can save up to 10 draft plants. Complete shop verification or publish existing drafts before adding more.",
         submitDraft: "Save as Draft",
         submitActive: "Create & Activate",
         saving: "Saving...",
@@ -1636,6 +2020,8 @@ export const dict = {
         // New UX improvements
         addFirstVariant: "Add Your First Variant",
         variantHelpText: "Variants are different versions of your plant (e.g., juvenile, mature, cutting). Each can have its own price, inventory, and images.",
+        variantEmptyWarning: "At least one variant is required — you can't set a price or create your plant without it.",
+        lowStockBadge: "Low stock",
         imageLimitReached: "Maximum 10 images reached",
         duplicateVariant: "Duplicate variant",
         atLeastOneBase: "At least one base required",
@@ -1840,6 +2226,136 @@ export const dict = {
       columnBaseCost: "Base Cost",
       columnCostPerKg: "Cost/kg",
     },
+    subscription: {
+      title: "Subscription",
+      subtitle: "Manage your shop platform subscription and redeem coupon codes.",
+      status: {
+        title: "Current plan",
+        activeUntil: "Active until",
+        billingProvider: "Billing source",
+        none: "No subscription",
+        active: "Active",
+        expired: "Expired",
+        noneDescription:
+          "You do not have an active subscription yet. Redeem a coupon or choose a plan to publish and take orders.",
+        activeDescription: "Your shop subscription is active. You can list products and receive orders.",
+        expiredDescription:
+          "Your subscription period has ended. Renew or redeem a coupon to restore full shop access.",
+        cancelAtPeriodEnd:
+          "Your Stripe subscription is set to cancel at the end of the current billing period.",
+      },
+      provider: {
+        none: "None",
+        coupon: "Coupon",
+        stripe: "Stripe",
+        admin: "Admin extension",
+        wallet: "Wallet",
+      },
+      coupon: {
+        title: "Redeem coupon",
+        subtitle: "Enter a coupon code from Byte Forge or a founding partner nursery.",
+        codeLabel: "Coupon code",
+        codePlaceholder: "e.g. FOUNDING2026",
+        codeRequired: "Enter a coupon code",
+        redeem: "Redeem coupon",
+        redeemed: "Coupon applied — your shop subscription is now active.",
+        alreadyActive:
+          "Your subscription is already active. Coupons cannot be stacked while your current period is still running.",
+      },
+      plans: {
+        title: "Choose a plan",
+        subtitle: "Recurring Stripe billing in BDT. Only plans ready for checkout are shown.",
+        empty: "No subscription plans are available for checkout right now. Try a coupon or contact support.",
+        expiredHint:
+          "Your previous subscription has expired. Choose a plan below or redeem a coupon to restore full shop access.",
+        interval: {
+          monthly: "per month",
+          yearly: "per year",
+        },
+      },
+      checkout: {
+        title: "Pay with Stripe",
+        description: "You will be redirected to Stripe to complete subscription checkout securely.",
+        cta: "Subscribe with Stripe",
+        selectPlan: "Select a plan to continue",
+        selectedPlan: (name: string) => `Selected: ${name}`,
+        ctaWithPlan: (price: string) => `Subscribe for ${price}`,
+        pending: "Confirming your Stripe payment — this usually takes a few seconds.",
+        pendingTimeout:
+          "Payment is taking longer than expected. Refresh the page in a moment or contact support if your subscription does not activate.",
+        success: "Payment received. Your subscription will update shortly after Stripe confirms.",
+        cancel: "Checkout was cancelled. You can try again when ready.",
+      },
+      portal: {
+        title: "Stripe billing",
+        description:
+          "Update your payment method, view invoices, or cancel your subscription in Stripe's customer portal.",
+        cta: "Manage Stripe billing",
+      },
+      invoices: {
+        title: "Billing history",
+        subtitle: "Coupon redemptions, Stripe payments, and admin extensions appear here.",
+        empty: "No subscription invoices yet. Redeem a coupon or subscribe to see records here.",
+        date: "Date",
+        amount: "Amount",
+        source: "Source",
+        status: "Status",
+        periodEnd: "Period end",
+        receipt: "Receipt",
+        viewReceipt: "View PDF",
+        included: "Included",
+        page: (current: number, total: number) => `Page ${current} of ${total}`,
+        statusValues: {
+          paid: "Paid",
+          pending: "Pending",
+          failed: "Failed",
+          void: "Void",
+        },
+      },
+      nag: {
+        title: "Subscribe to unlock your shop",
+        body: "Your shop is verified, but you do not have an active platform subscription yet. Subscribe or redeem a coupon to list products and receive orders.",
+        cta: "View subscription plans",
+        dismiss: "Not now",
+      },
+      gate: {
+        viewSubscription: "View subscription",
+      },
+      dashboardBanner: {
+        title: "Activate your shop subscription",
+        body: "Your shop is verified but not fully active. Subscribe or redeem a coupon to publish products and fulfill orders.",
+        cta: "Go to subscription",
+      },
+      errors: {
+        couponNotFound: "Coupon code not found. Check the code and try again.",
+        couponAlreadyRedeemed: "This coupon has already been used for your shop.",
+        couponLimitReached: "This coupon has reached its redemption limit.",
+        couponInactive: "This coupon is no longer active.",
+        couponNotYetValid: "This coupon is not valid yet.",
+        couponExpired: "This coupon has expired.",
+        couponInvalid: "This coupon could not be applied. Check the code and try again.",
+        checkoutConflict:
+          "Checkout could not be started. Complete any pending checkout or resolve your subscription status first.",
+        portalUnavailable: "Billing portal is not available for your current subscription.",
+        planNotFound: "Subscription plan not found.",
+        planUnavailable: "This plan is not available for new purchases.",
+        planNotSynced: "This plan is not ready for checkout yet. Try another plan or contact support.",
+        incompleteStripeSubscription:
+          "You have an incomplete Stripe subscription. Complete or cancel it before starting a new checkout.",
+        checkoutInProgressOtherPlan:
+          "A Stripe checkout is already in progress for another plan. Complete or cancel it first.",
+        portalCouponOnly:
+          "Billing portal is only available for Stripe subscriptions. Your shop is on a coupon plan.",
+        portalAdminOnly:
+          "Billing portal is only available for Stripe subscriptions. Contact support for admin-managed plans.",
+        portalStripeRequired:
+          "Billing portal requires an active Stripe subscription. Subscribe via Stripe checkout first.",
+        publishRequiresSubscription:
+          "An active platform subscription is required to publish plants. Visit Subscription to renew or redeem a coupon.",
+        fulfillmentRequired:
+          "Renew your platform subscription to ship, deliver, or confirm payment on orders. You can still cancel orders.",
+      },
+    },
     setupShop: {
       title: "Create Your Shop",
       subtitle: "Set up your shop in 5 easy steps. All fields marked with * are required.",
@@ -1933,13 +2449,56 @@ export const dict = {
     },
   },
   landing: {
+    nav: {
+      mainAriaLabel: "Main navigation",
+      searchPlaceholder: "Search plants…",
+      searchAriaLabel: "Search plants",
+      searchLoading: "Searching…",
+      searchNoResults: "No plants or nurseries found. Press Enter to browse the catalog.",
+      searchSuggestError: "Suggestions unavailable. Press Enter to search the catalog.",
+      searchSuggestListboxLabel: "Search suggestions",
+      searchTypePlant: "Plant",
+      searchTypeNursery: "Nursery",
+      categories: "Categories",
+      nurseries: "Nurseries",
+      offers: "Offers",
+      sellOnByteForge: "Sell on Byte Forge",
+      begin: "Let's begin",
+      beginAriaLabel: "Sign in or create an account",
+      accountAriaLabel: "Go to your account",
+      toggleMenu: "Toggle menu",
+    },
+    trust: {
+      items: {
+        verified: {
+          label: "Verified nurseries",
+          sublabel: "Trade-license checked sellers",
+        },
+        cod: {
+          label: "Cash on delivery",
+          sublabel: "Pay the seller when your order arrives",
+        },
+        orders: {
+          label: "Order updates",
+          sublabel: "Track status from placement to delivery",
+        },
+        reviews: {
+          label: "Real buyer reviews",
+          sublabel: "From verified purchases when available",
+        },
+      },
+    },
     hero: {
-      liveBadge: "50+ shops running active campaigns",
+      liveBadge: "Verified nurseries · Cash on delivery",
+      liveBadgeWithStats: (p: { shopCount: number; plantCount: number }) =>
+        `${p.shopCount} nurseries · ${p.plantCount} plants in stock · Cash on delivery`,
       title: "Bangladesh's Premier Plant Marketplace",
       subtitle:
         "Discover rare plants from verified nurseries or grow your own plant business online.",
       searchPlaceholder: "Search plants, shops, categories...",
       shopNow: "Shop Plants",
+      explorePlants: "Explore plants",
+      exploreNurseries: "Explore nurseries",
       startSelling: "Start Selling",
       stats: {
         verifiedShops: "Verified Shops",
@@ -1948,17 +2507,21 @@ export const dict = {
         districts: "Districts",
       },
     },
-    categories: {
-      label: "Browse Collection",
-      title: "Find Your Perfect Plant",
-      description: "From rare tropical specimens to hardy succulents, discover plants that match your space and style.",
-      items: "items",
-      browse: "Browse",
-    },
     campaigns: {
       label: "Live Campaigns",
       title: "Active Deals from Top Shops",
       viewAll: "See All Deals",
+      endsOn: (p: { date: string }) => `Ends ${p.date}`,
+      homeEmptyHint:
+        "No live deals at the moment. Browse the offers page or check nurseries for new promotions.",
+    },
+    offers: {
+      pageDescription:
+        "Browse time-limited promotions from verified nurseries. Pay cash on delivery when you order from the shop.",
+      emptyTitle: "No active deals right now",
+      emptyDescription:
+        "Check back soon—or explore nurseries and plants while sellers prepare their next campaign.",
+      browseShops: "Browse nurseries",
     },
     trending: {
       label: "What's Hot",
@@ -1972,12 +2535,148 @@ export const dict = {
       description: "Whether you're buying your first plant or opening a nursery, we've made it easy.",
       buyer: "For Buyers",
       seller: "For Sellers",
+      buyerSteps: {
+        step01: {
+          title: "Browse & discover",
+          description:
+            "Explore plants from verified nurseries across Bangladesh — filter by care, light, and price.",
+        },
+        step02: {
+          title: "Order with COD",
+          description:
+            "Place your order on Byte Forge and pay cash on delivery when the seller delivers.",
+        },
+        step03: {
+          title: "Grow & review",
+          description:
+            "Get care context on listings and leave reviews after verified purchases.",
+        },
+      },
+      sellerSteps: {
+        step01: {
+          title: "Create your shop",
+          description: "Register and set up your digital nursery with our seller onboarding.",
+        },
+        step02: {
+          title: "List your plants",
+          description: "Add in-stock plants with photos, variants, and care details buyers can trust.",
+        },
+        step03: {
+          title: "Get verified & sell",
+          description: "Complete verification and reach plant lovers ordering with cash on delivery.",
+        },
+      },
     },
     seasonal: {
       label: "Seasonal Picks",
       title: "What to Grow This Season",
       description: "Plants that thrive in Bangladesh's current weather conditions, chosen by expert nurseries.",
       shop: "Shop Now",
+    },
+    quickDiscovery: {
+      title: "Find plants by need",
+      subtitle: "Jump straight to listings that match how you grow — no search needed.",
+      presets: {
+        easyCare: "Easy care",
+        lowLight: "Low light",
+        inStock: "Ready to ship",
+        budget: "Under ৳500",
+      },
+    },
+    plantFinder: {
+      cta: "Help me choose",
+      pageTitle: "Find your plant",
+      stepLabel: (p: { current: number; total: number }) =>
+        `Step ${p.current} of ${p.total}`,
+      disclaimer:
+        "These filters are guidance based on typical care — check each listing for details.",
+      steps: {
+        placement: {
+          title: "Where will it live?",
+          options: {
+            indoor: "Indoors (room or office)",
+            balcony: "Balcony or veranda",
+            rooftop: "Rooftop terrace",
+            outdoor: "Outdoor garden or yard",
+          },
+        },
+        light: {
+          title: "How much light is there?",
+          options: {
+            low: "Low — away from windows",
+            indirect: "Indirect — bright room, no direct sun",
+            bright: "Bright — near a sunny window",
+            direct: "Direct sun — outdoors or full sun spot",
+          },
+        },
+        care: {
+          title: "How much care are you comfortable with?",
+          options: {
+            easy: "Easy — forgiving, low maintenance",
+            moderate: "Moderate — regular watering and attention",
+            demanding: "Demanding — I enjoy detailed plant care",
+          },
+        },
+      },
+      actions: {
+        cancel: "Cancel",
+        back: "Back",
+        next: "Next",
+        submit: "See matching plants",
+      },
+    },
+    shopByNeed: {
+      title: "Shop by need",
+      subtitle: "Start from how you will use the plant — each card opens filtered listings.",
+      guidance: "Filters are guidance based on typical care — check each listing for details.",
+      presets: {
+        gifting: {
+          title: "Gifts",
+          description: "Easy-care plants in stock — ready for cash on delivery.",
+        },
+        lowMaintenance: {
+          title: "Low maintenance",
+          description: "Forgiving beginners that tolerate lower light.",
+        },
+        brightLight: {
+          title: "Bright & sunny",
+          description: "Plants for direct sun — balconies, rooftops, and sunny spots.",
+        },
+        indoorCorners: {
+          title: "Indoor rooms",
+          description: "Bright indirect light — typical living rooms and offices.",
+        },
+        budgetStarter: {
+          title: "Starter budget",
+          description: "In-stock listings at entry-level prices from verified nurseries.",
+        },
+      },
+    },
+    shopByCategory: {
+      title: "Browse by category",
+      subtitle: "Explore the plant catalog by type — each category opens filtered listings.",
+      subcategories: (p: { count: number }) =>
+        p.count === 1 ? "1 subcategory" : `${p.count} subcategories`,
+    },
+    featuredListings: {
+      label: "Available now",
+      title: "Plants you can order today",
+      description:
+        "Real listings from verified nurseries — order with cash on delivery.",
+      browseAll: "Browse all plants",
+    },
+    budgetFinds: {
+      label: "Starter picks",
+      title: (p: { maxPrice: number }) => `Plants under ৳${p.maxPrice}`,
+      description:
+        "In-stock listings at entry-level prices from verified nurseries — pay cash on delivery.",
+      browseAll: (p: { maxPrice: number }) => `See all under ৳${p.maxPrice}`,
+    },
+    foundingArticles: {
+      label: "From our nurseries",
+      title: "Growing advice from verified sellers",
+      description:
+        "Short reads written by nursery owners — learn their approach, then visit their shop when you are ready to order.",
     },
     featuredShops: {
       label: "Top Rated Nurseries",
@@ -1986,10 +2685,45 @@ export const dict = {
       products: "products",
       viewAll: "View All Shops",
     },
+    featuredReviews: {
+      title: "Featured buyer reviews",
+      explorePlants: "Explore plants",
+      fallbackTitle: "Verified purchase review",
+      fallbackComment: "No written comment provided.",
+      verifiedPurchase: "Verified purchase",
+      ratingMeta: (p: { rating: number; name: string }) => `${p.rating}/5 · ${p.name}`,
+    },
     whyChoose: {
       label: "Why ByteForge",
       title: "Built for Plant People",
       description: "Every feature is designed with plant lovers and sellers in mind.",
+      features: {
+        verified: {
+          title: "Verified sellers",
+          description:
+            "Shops are verified so buyers know who they are ordering from.",
+        },
+        bilingual: {
+          title: "Bilingual experience",
+          description: "Browse and sell in English or Bengali across the marketplace.",
+        },
+        profiles: {
+          title: "Rich plant profiles",
+          description: "Care traits and listing detail help buyers choose with confidence.",
+        },
+        sellerTools: {
+          title: "Seller tools",
+          description: "Inventory, variants, and shop content to run a serious nursery online.",
+        },
+        categories: {
+          title: "Clear categories",
+          description: "Taxonomy and filters make discovery easier for new plant parents.",
+        },
+        community: {
+          title: "Trust from reviews",
+          description: "Ratings and verified purchase reviews strengthen seller reputation.",
+        },
+      },
     },
     sellerCTA: {
       label: "For Sellers",
@@ -2002,6 +2736,14 @@ export const dict = {
       activeBuyers: "Active Buyers",
       plantsSold: "Plants Sold",
       districts: "Districts Reached",
+      benefits: {
+        benefit1: "Free shop setup while we onboard founding nurseries",
+        benefit2: "Inventory and stock tracking for your listings",
+        benefit3: "Bilingual product content (English + Bengali)",
+        benefit4: "Shop articles and campaigns to show your expertise",
+        benefit5: "Multi-variant listings for sizes and forms",
+        benefit6: "Verification badge when your shop is approved",
+      },
     },
     testimonials: {
       label: "Testimonials",
@@ -2026,6 +2768,25 @@ export const dict = {
       support: "Support",
       rights: "All rights reserved.",
       madeWith: "Made with 🌿 in Bangladesh",
+      brandBlurb:
+        "A plant marketplace built for Bangladesh — discover verified nurseries and order with cash on delivery.",
+      contactHelp: "Questions? Visit our Help Center",
+      contactLocation: "Dhaka, Bangladesh",
+      links: {
+        browsePlants: "Browse plants",
+        allShops: "All shops",
+        inStockPlants: "In-stock plants",
+        startSelling: "Start selling",
+        sellerGuide: "Seller guide",
+        sellerHelp: "Seller help",
+        about: "About Byte Forge",
+        privacy: "Privacy policy",
+        terms: "Terms of service",
+        helpCenter: "Help center",
+        contact: "Contact & support",
+        shipping: "Shipping & returns",
+        cod: "Cash on delivery (COD)",
+      },
     },
   },
   public: {
@@ -2112,8 +2873,8 @@ export const dict = {
       },
       inventory: {
         outOfStock: "Out of Stock",
-        onlyLeft: "Only {{ count }} left",
-        inStock: "{{ count }} in stock",
+        onlyLeft: (count: number) => `Only ${count} left`,
+        inStock: (count: number) => `${count} in stock`,
         inStockShort: "In Stock",
       },
       sortOptions: {
@@ -2140,7 +2901,7 @@ export const dict = {
       },
       plantCard: {
         outOfStock: "Out of Stock",
-        onlyLeft: "Only {{ count }} left",
+        onlyLeft: (count: number) => `Only ${count} left`,
         lightTitle: "Light",
         wateringTitle: "Watering",
       },
@@ -2175,7 +2936,9 @@ export const dict = {
         temperature: "Temperature",
         soilType: "Soil Type",
         commonNames: "Common Names",
-        toxicityWarning: "⚠️ Toxicity Warning",
+        toxicityWarning: "Toxicity warning",
+        toxicitySafe: "Pet & child safety",
+        toxicityInfo: "Safety information",
         soldBy: "Sold By",
         verifiedShop: "Verified Shop",
         visitShop: "Visit Shop",
@@ -2185,13 +2948,19 @@ export const dict = {
         notFoundTitle: "Plant not found",
         notFoundDescription: "This plant may have been removed or the link is incorrect.",
         reviewsTitle: "Customer Reviews",
-        reviewsCount: "{{ count }} reviews",
+        reviewsCount: (count: number) => `${count} reviews`,
         reviewAfterPurchase: "Review after purchase",
         outOfFive: "out of 5",
         noReviewsTitle: "No reviews yet",
         noReviewsDescription: "Verified buyers can leave a review after delivery.",
         verifiedPurchase: "Verified purchase",
         verifiedPurchaseReview: "Verified purchase review",
+        share: "Share",
+        decreaseQuantity: "Decrease quantity",
+        increaseQuantity: "Increase quantity",
+        previousImage: "Previous image",
+        nextImage: "Next image",
+        goToImage: (n: number) => `Go to image ${n}`,
       },
       variant: {
         variantDetails: "Variant Details",
@@ -2271,9 +3040,22 @@ export const dict = {
       },
       detail: {
         follow: "Follow",
+        following: "Following",
         share: "Share",
         followSoon: "Coming soon",
-        memberSince: "Member since",
+        followSuccess: "You are now following this shop",
+        unfollowSuccess: "You unfollowed this shop",
+        linkCopied: "Shop link copied",
+        backToCampaigns: "Back to campaigns",
+        backToArticles: "Back to articles",
+        linkedProducts: "Products in this campaign",
+        productsIncluded: "products included",
+        campaignNotFound: "Campaign not found",
+        articleNotFound: "Article not found",
+        statusActive: "Active",
+        statusUpcoming: "Upcoming",
+        statusCompleted: "Completed",
+        memberSince: (year: number) => `Member since ${year}`,
         tabs: {
           overview: "Overview",
           products: "Products",
@@ -2324,7 +3106,7 @@ export const dict = {
         editorsPick: "Editor's picks",
         popular: "Popular content",
         allArticles: "All articles",
-        readTime: "{n} min read",
+        readTime: (n: number) => `${n} min read`,
         highlightPrefix: "Ran",
         highlightCampaigns: "campaigns in the last 12 months",
         totalSavings: "Saved for buyers",
@@ -2378,6 +3160,11 @@ export const dict = {
       title: "Browse Plants",
       description:
         "Explore indoor and outdoor plants from verified sellers. Filter by care level, light, and price.",
+    },
+    offers: {
+      title: "Nursery Offers & Deals",
+      description:
+        "See active promotions from verified plant nurseries in Bangladesh. Order with cash on delivery.",
     },
   },
 
@@ -2585,6 +3372,11 @@ export const dict = {
     viewOrders: "View Orders",
     continueShopping: "Continue Shopping",
     loadError: "Failed to load checkout",
+    errors: {
+      placeOrderFailed: "Failed to place order. Please try again.",
+      shopUnavailable:
+        "One or more shops in your cart are not accepting orders right now. Remove those items or try again later.",
+    },
     paymentMethod: "Payment Method",
     loadingPaymentMethods: "Loading payment methods...",
     noPaymentMethods: "No payment methods are available right now.",

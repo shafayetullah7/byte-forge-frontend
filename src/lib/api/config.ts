@@ -78,12 +78,13 @@ export interface AuthErrorConfig {
  * 4. /admin/auth/login - Prevents redirect loop for admin login
  */
 export const defaultAuthErrorConfig: AuthErrorConfig = {
-  loginUrl: "/login",
   excludedEndpoints: [
-    "/api/v1/user/auth/login", // User login endpoint
-    "/api/v1/user/auth/register", // User registration endpoint
-    "/api/v1/user/auth/check", // Session check endpoint (used by useSession)
-    "/api/v1/admin/auth/login", // Admin login endpoint
+    "/api/v1/user/auth/oidc-check",
+    "/api/v1/user/auth/oidc/refresh",
+    "/api/v1/user/auth/oidc/login",
+    "/api/v1/user/auth/logout",
+    "/api/v1/user/buyer/cart/count",
+    "/api/v1/admin/auth/login",
   ],
   clearStorageOnAuthError: false,
   storageKeysToClear: [],

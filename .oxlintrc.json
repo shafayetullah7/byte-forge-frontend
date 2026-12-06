@@ -1,0 +1,20 @@
+{
+  "jsPlugins": [
+    "eslint-plugin-solid"
+  ],
+  "ignorePatterns": [
+    ".output/**",
+    ".vinxi/**",
+    "**/*.gen.*"
+  ],
+  "settings": {
+    "solid": {
+      "version": 1
+    }
+  },
+  "rules": {
+    "solid/reactivity": "warn",
+    "solid/no-destructure": "warn",
+    "solid/jsx-no-undef": "error"
+  }
+}

@@ -1,5 +1,5 @@
 import { createMemo, createSignal, Show, Suspense, ErrorBoundary, createEffect } from "solid-js";
-import { A, createAsync, useNavigate } from "@solidjs/router";
+import { createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getProducts } from "~/lib/api/endpoints/seller/products.api";
 import type { ProductFilter } from "~/lib/api/types/seller.types";
@@ -27,7 +27,6 @@ import {
 
 export default function ProductsPage() {
   const { t } = useI18n();
-  const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = createSignal("");
   const [statusFilter, setStatusFilter] = createSignal("");
@@ -262,7 +261,7 @@ export default function ProductsPage() {
 
         <div class="flex items-center justify-between mb-4">
           <p class="text-sm text-gray-500 dark:text-gray-400">
-            {t("seller.products.resultsCount", { showing: products().length, total: totalItems() })}
+            {t("seller.products.resultsCount", products().length, totalItems())}
           </p>
           <Show when={hasActiveFilters()}>
             <button

@@ -15,7 +15,7 @@ export default function Card(props: CardProps) {
     "children",
   ]);
 
-  const variant = local.variant || "default";
+  const variant = () => local.variant || "default";
 
   // Base styles
   const baseStyles = "flat-card transition-standard bg-white dark:bg-forest-800 rounded-2xl shadow-sm";
@@ -27,10 +27,10 @@ export default function Card(props: CardProps) {
     tinted: "bg-forest-50 dark:bg-forest-900/50 border-transparent",
   };
 
-  const classes = `${baseStyles} ${variantStyles[variant]} p-6 ${local.class || ""}`;
+  const classes = () => `${baseStyles} ${variantStyles[variant()]} p-6 ${local.class || ""}`;
 
   return (
-    <div class={classes} {...others}>
+    <div class={classes()} {...others}>
       <Show when={local.title}>
         <h3 class="h5 mb-2">
           {local.title}

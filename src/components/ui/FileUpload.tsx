@@ -1,5 +1,5 @@
 import { Component, Show, createSignal } from "solid-js";
-import type { JSX } from "solid-js";
+import { fieldLabel, fieldRequiredMark } from "./field-styles";
 
 export interface FileUploadProps {
     preview?: string | null;
@@ -143,16 +143,16 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
 
     const fileIcon = () => getFileIcon(props.fileType ?? null);
 
-    const inputId = `file-upload-${props.label?.replace(/\s+/g, "-").toLowerCase() || "file"}`;
+    const inputId = () => `file-upload-${props.label?.replace(/\s+/g, "-").toLowerCase() || "file"}`;
 
     return (
         <div>
             {/* Label */}
             <Show when={props.label}>
-                <label for={inputId} class="block text-sm font-medium text-forest-800 dark:text-forest-200 mb-2">
+                <label for={inputId()} class={fieldLabel}>
                     {props.label}
                     <Show when={props.required}>
-                        <span class="text-red-500 ml-1">*</span>
+                        <span class={fieldRequiredMark}>*</span>
                     </Show>
                 </label>
             </Show>
@@ -224,8 +224,8 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                 <div class="relative">
                     <input
                         type="file"
-                        id={inputId}
-                        ref={fileInputRef}
+                        id={inputId()}
+                        ref={(element) => { fileInputRef = element; }}
                         accept={props.accept || "*/*"}
                         onChange={handleChange}
                         onClick={clearFileInput}

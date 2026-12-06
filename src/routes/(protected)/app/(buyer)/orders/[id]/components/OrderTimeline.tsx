@@ -89,7 +89,7 @@ export const OrderTimeline: Component<OrderTimelineProps> = (props) => {
               event.isCurrent
             );
             const lineColor = getLineColor(event.isCompleted);
-            const isLast = index() === props.events.length - 1;
+            const isLast = () => index() === props.events.length - 1;
 
             return (
               <div class="relative flex gap-4">
@@ -101,7 +101,7 @@ export const OrderTimeline: Component<OrderTimelineProps> = (props) => {
                   >
                     <IconComponent class="w-4 h-4 text-white" />
                   </div>
-                  {!isLast && (
+                  {!isLast() && (
                     <div class={`w-0.5 h-full min-h-[2rem] ${lineColor} mt-1`} />
                   )}
                 </div>

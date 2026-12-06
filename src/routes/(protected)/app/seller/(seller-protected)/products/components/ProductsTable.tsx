@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A, useNavigate } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import type { ProductListItem } from "~/lib/api/types/seller.types";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";

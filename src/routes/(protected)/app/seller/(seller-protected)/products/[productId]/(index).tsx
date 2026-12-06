@@ -1,11 +1,11 @@
-import { For, createMemo, Show } from "solid-js";
+import { For, createMemo } from "solid-js";
 import { ErrorBoundary } from "solid-js";
 import { useParams, createAsync, A } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
 import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
 import { getSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
 import { buildSellerOrderHref, filterOrdersByProduct, flattenProductOrderRows } from "~/lib/orders/seller-order.utils";
-import { getStatusVariant, formatPrice, formatNumber, formatCurrency, getStatusLabel } from "./helpers";
+import { getStatusVariant, formatPrice, formatCurrency, getStatusLabel } from "./helpers";
 import { MOCK_PRODUCT_STATS } from "./mock-data";
 import { OrderStatusBadge } from "~/components/orders";
 import Badge from "~/components/ui/Badge";
@@ -13,6 +13,7 @@ import { PackageIcon, DollarSignIcon, CubeIcon, EyeIcon, ShoppingBagIcon, StarIc
 import { StatCard } from "./components/StatCard";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { useI18n } from "~/i18n";
+import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 const ORDER_STATUS_ICONS: Record<string, any> = {
   DELIVERED: CheckCircleIcon,
@@ -82,9 +83,10 @@ export default function ProductOverviewRoute() {
             <div class="w-full h-full flex items-center justify-center">
               {overview()?.thumbnail?.url ? (
                 <img
-                  src={overview()!.thumbnail!.url}
+                  src={cloudinaryUrl(overview()!.thumbnail!.url, "card")}
                   alt={summary()?.name ?? ""}
                   class="w-full h-full object-cover"
+                  decoding="async"
                 />
               ) : (
                 <PackageIcon class="w-16 h-16 text-gray-300 dark:text-gray-600" />

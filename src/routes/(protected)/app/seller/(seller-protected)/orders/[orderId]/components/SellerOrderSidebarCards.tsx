@@ -44,18 +44,6 @@ export function SellerOrderShippingCard(props: { address: SellerOrderDetail["add
   return (
     <Show when={props.address}>
       {(address) => {
-        const formatted = [
-          address().recipientName,
-          address().companyName,
-          address().addressLine1,
-          address().addressLine2,
-          [address().city, address().state, address().postalCode].filter(Boolean).join(", "),
-          address().country,
-          address().phone,
-        ]
-          .filter(Boolean)
-          .join("\n");
-
         return (
           <section class="bg-white dark:bg-forest-800 rounded-xl border border-gray-200 dark:border-forest-700 shadow-sm p-5">
             <div class="flex items-center justify-between gap-2 mb-3">
@@ -65,9 +53,21 @@ export function SellerOrderShippingCard(props: { address: SellerOrderDetail["add
               <Button
                 variant="outline"
                 size="sm"
-                onClick={async () => {
-                  const copied = await copyToClipboard(formatted);
-                  if (copied) toaster.success(t("seller.orders.detailPage.copy"));
+                onClick={() => {
+                  const formatted = [
+                    address().recipientName,
+                    address().companyName,
+                    address().addressLine1,
+                    address().addressLine2,
+                    [address().city, address().state, address().postalCode].filter(Boolean).join(", "),
+                    address().country,
+                    address().phone,
+                  ]
+                    .filter(Boolean)
+                    .join("\n");
+                  void copyToClipboard(formatted).then(copied => {
+                    if (copied) toaster.success(t("seller.orders.detailPage.copy"));
+                  });
                 }}
               >
                 {t("seller.orders.detailPage.copy")}

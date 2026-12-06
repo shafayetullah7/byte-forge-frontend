@@ -107,18 +107,28 @@ app.tsx
 
 ## `"use server"` Directive
 
-Add `"use server"` inside `query()` functions when:
-- The function needs access to request headers, cookies, or server-only context
-- The function calls a backend API that requires server-side secrets
-- The function does direct database queries
+Add `"use server"` as the **first statement** inside `query()` (and `action()`) functions when they call the Nest API via `fetcher`. This is the BFF pattern: the browser talks to SolidStart only; SolidStart forwards cookies/locale and calls the backend.
 
-Do NOT add `"use server"` when:
-- The function calls a public API that the browser can call directly
-- The function is purely computational with no server dependencies
+Use `"use server"` when:
+- The function calls the Nest API (public or authenticated endpoints)
+- The function needs request headers, cookies, or server-only context
+- The function is a **service wrapper** that maps API responses and is consumed via `createAsync` on public routes
+
+Service-layer wrappers (e.g. `listShops` in `public-shop.service.ts`) should be `query()` + `"use server"`, not plain `async function` — otherwise mapping runs in the client bundle and cache keys diverge from preloads.
+
+Do NOT call `fetcher` directly from client components for SSR-critical or SEO-sensitive data. Use `query()` + `"use server"` and consume with `createAsync`.
 
 ---
 
 ## Revalidation & Mutations
+
+**Reads:** `query()` + `"use server"` + `createAsync` (BFF — browser calls SolidStart RPC only).
+
+**Writes:** `action()` + `"use server"` at route or lib boundaries (e.g. `cart.actions.ts`, `checkout/actions.ts`). The action calls plain `fetcher` helpers in `src/lib/api/endpoints/**` and then `revalidate()` / `invalidate*()`. Do **not** wrap API exports in `action()` — keep API layer as plain async functions.
+
+Wire client components with `useAction` + `useSubmission` (or await the trigger for imperative flows). Return `{ success, error? }` envelopes for toast-friendly error handling.
+
+**File uploads:** Build `FormData` on the client and pass it to the action (do not pass raw `File` in JSON). See `src/lib/media/media.actions.ts` and `useImageUpload`.
 
 After a mutation (create, update, delete), revalidate the relevant cached query:
 
@@ -128,7 +138,6 @@ import { revalidate, action } from "@solidjs/router";
 const deleteProduct = action(async (id: string) => {
   "use server";
   await fetch(`/api/products/${id}`, { method: "DELETE" });
-  // Revalidate the "products" cache so the list updates
   throw revalidate("products");
 });
 ```
@@ -158,6 +167,68 @@ Need async data in a component?
 
 ---
 
+## When to Use `deferStream`
+
+`createAsync(fn, { deferStream: true })` controls **SSR streaming**: the server holds that HTML chunk until the promise resolves instead of flushing a shell first.
+
+| Setting | SSR behavior | Use when |
+|---|---|---|
+| **`deferStream: true`** | Waits for data before sending that chunk | Primary route data, forms, auth guards, SEO-critical content |
+| **No `deferStream`** (default) | Shell can stream first; section arrives later | Below-the-fold sections with their own `<Suspense>` boundary |
+| **`initialValue`** | Never suspends | Navbar widgets, optimistic defaults (e.g. cart count `0`) |
+
+### Decision rules
+
+```
+Is this data required before the page is useful?
+├─ YES, single entity / form / guard (PDP, order detail, shop status)
+│  └─ deferStream: true + preload + page Suspense
+│
+├─ YES, but page has independent sections (dashboard, list + stats)
+│  └─ deferStream: true per section + nested Suspense with section skeletons
+│
+├─ NO, below-the-fold / optional (reviews, recommendations)
+│  └─ NO deferStream + own nested Suspense (main content shows first)
+│
+└─ Filtered list that refetches (plants, orders, products)
+   └─ deferStream: true + stable/latest pattern (keep old results while refetching)
+```
+
+### Refetching lists (stable/latest pattern)
+
+```tsx
+const data = createAsync(() => getItems(filters()), { deferStream: true });
+const [stable, setStable] = createSignal(undefined);
+const [isRefreshing, setIsRefreshing] = createSignal(false);
+
+createEffect(() => {
+  const next = data();
+  if (next !== undefined) {
+    setStable(next);
+    setIsRefreshing(false);
+  } else if (stable() !== undefined) {
+    setIsRefreshing(true);
+  }
+});
+```
+
+### PR checklist (route data changes)
+
+- [ ] `preload` matches `createAsync` query keys
+- [ ] Primary data has `deferStream: true`
+- [ ] Secondary data has its own `<Suspense>` boundary (no `deferStream`)
+- [ ] Fallback DOM matches server/client (no `null` fallbacks on guarded routes)
+- [ ] `npm run audit:defer-stream` passes before merge
+
+### Intentionally without `deferStream`
+
+- **Nested secondary fetches** inside a component that already deferred primary data (e.g. `PlantReviews`, `ShopOverviewReputation`)
+- **Wizard / modal reference data** (`PlantWizardPage`, `PlantSectionFieldEditor`) — parent route or step UI gates render; categories/tags load in-place
+
+See `docs/DEFER_STREAM_REFACTOR_PLAN.md` for the phased rollout.
+
+---
+
 ## Anti-Patterns to Avoid
 
 1. **❌ `async function MyComponent()`** — Components must be synchronous.
@@ -166,3 +237,4 @@ Need async data in a component?
 4. **❌ Wrapping every component in `<Suspense>`** — Only wrap components that actually suspend (use `createAsync`).
 5. **❌ Forgetting `preload` on routes** — Without `preload`, data fetching starts only after the route component renders, causing waterfalls.
 6. **❌ Calling `query()` functions without `createAsync`** — Calling a `query()` function directly returns a raw promise. Always consume it through `createAsync` to get reactivity and Suspense integration.
+7. **❌ Calling `fetcher` directly from client components for mutations** — Use `action()` + `"use server"` + `useAction` so writes go through the BFF.

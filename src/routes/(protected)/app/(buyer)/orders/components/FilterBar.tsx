@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { MagnifyingGlassIcon, XCircleIcon } from "~/components/icons";
 import { FilterSelect } from "~/components/ui/FilterSelect";
+import { fieldControlClass } from "~/components/ui";
 import { getOrderStatusOptions, getPaymentStatusOptions } from "./utils";
 
 function FilterChip(props: {
@@ -12,7 +13,7 @@ function FilterChip(props: {
   return (
     <span class={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${props.colorClass || "bg-forest-100 text-forest-700 dark:bg-forest-900/40 dark:text-forest-300"}`}>
       {props.label}
-      <button onClick={props.onRemove} class="ml-0.5 hover:text-forest-900 dark:hover:text-forest-100">
+      <button onClick={() => props.onRemove()} class="ml-0.5 hover:text-forest-900 dark:hover:text-forest-100">
         <XCircleIcon class="w-3 h-3" />
       </button>
     </span>
@@ -45,7 +46,7 @@ export function FilterBar(props: {
               placeholder={t("buyer.orders.searchPlaceholder")}
               value={props.searchQuery}
               onInput={(e) => props.onSearchChange(e.currentTarget.value)}
-              class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-200 dark:border-forest-700 bg-white dark:bg-forest-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm focus:border-forest-500 dark:focus:border-forest-400 focus:ring-2 focus:ring-forest-500/20 transition-colors"
+              class={fieldControlClass({ size: "sm", class: "!pl-10" })}
             />
           </div>
           <FilterSelect
@@ -82,7 +83,7 @@ export function FilterBar(props: {
             </Show>
             <Show when={props.statusFilter || props.paymentFilter}>
               <button
-                onClick={props.onClearFilters}
+                onClick={() => props.onClearFilters()}
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-forest-700 hover:bg-gray-200 dark:hover:bg-forest-600 transition-colors"
               >
                 <XCircleIcon class="w-3.5 h-3.5" />

@@ -24,7 +24,6 @@ export function StatsLoading() {
 
 export function StatsDisplay(props: { stats: OrderStats }) {
   const { t } = useI18n();
-  const { total, active, delivered, cancelled, totalSpent } = props.stats;
 
   return (
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
@@ -32,7 +31,7 @@ export function StatsDisplay(props: { stats: OrderStats }) {
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("buyer.orders.stats.total")}</p>
-            <p class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{total}</p>
+            <p class="text-2xl font-bold text-gray-900 dark:text-white mt-1">{props.stats.total}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-500 to-forest-600 flex items-center justify-center shadow-sm">
             <ShoppingBagIcon class="w-5 h-5 text-white" />
@@ -43,7 +42,7 @@ export function StatsDisplay(props: { stats: OrderStats }) {
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("buyer.orders.stats.active")}</p>
-            <p class="text-2xl font-bold text-cream-600 dark:text-cream-400 mt-1">{active}</p>
+            <p class="text-2xl font-bold text-cream-600 dark:text-cream-400 mt-1">{props.stats.active}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cream-400 to-cream-500 flex items-center justify-center shadow-sm">
             <PackageIcon class="w-5 h-5 text-white" />
@@ -54,7 +53,7 @@ export function StatsDisplay(props: { stats: OrderStats }) {
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("buyer.orders.stats.delivered")}</p>
-            <p class="text-2xl font-bold text-forest-600 dark:text-forest-400 mt-1">{delivered}</p>
+            <p class="text-2xl font-bold text-forest-600 dark:text-forest-400 mt-1">{props.stats.delivered}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-500 to-forest-600 flex items-center justify-center shadow-sm">
             <CheckCircleIcon class="w-5 h-5 text-white" />
@@ -65,7 +64,7 @@ export function StatsDisplay(props: { stats: OrderStats }) {
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("buyer.orders.stats.cancelled")}</p>
-            <p class="text-2xl font-bold text-terracotta-600 dark:text-terracotta-400 mt-1">{cancelled}</p>
+            <p class="text-2xl font-bold text-terracotta-600 dark:text-terracotta-400 mt-1">{props.stats.cancelled}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-terracotta-400 to-terracotta-500 flex items-center justify-center shadow-sm">
             <XCircleIcon class="w-5 h-5 text-white" />
@@ -76,7 +75,7 @@ export function StatsDisplay(props: { stats: OrderStats }) {
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("buyer.orders.stats.spent")}</p>
-            <p class="text-lg font-bold text-forest-600 dark:text-forest-400 mt-1">{formatTotal(totalSpent)}</p>
+            <p class="text-lg font-bold text-forest-600 dark:text-forest-400 mt-1">{formatTotal(props.stats.totalSpent)}</p>
           </div>
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-forest-500 to-forest-600 flex items-center justify-center shadow-sm">
             <DollarSignIcon class="w-5 h-5 text-white" />

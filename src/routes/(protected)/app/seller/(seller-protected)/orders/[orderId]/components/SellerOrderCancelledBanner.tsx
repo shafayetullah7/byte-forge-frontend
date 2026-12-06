@@ -9,10 +9,10 @@ export function SellerOrderCancelledBanner(props: {
   cancelledAt: string | null;
 }) {
   const { t } = useI18n();
-  const isCancelled = props.status === "CANCELLED" || props.status === "EXPIRED";
+  const isCancelled = () => props.status === "CANCELLED" || props.status === "EXPIRED";
 
   return (
-    <Show when={isCancelled}>
+    <Show when={isCancelled()}>
       <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6">
         <div class="flex items-start gap-3">
           <XCircleIcon class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />

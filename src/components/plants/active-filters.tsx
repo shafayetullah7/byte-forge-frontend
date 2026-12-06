@@ -115,7 +115,7 @@ function FilterChip(props: { visible: boolean; label: string; onRemove: () => vo
       <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-forest-100 text-forest-800 dark:bg-forest-900/50 dark:text-forest-200 border border-forest-200 dark:border-forest-700">
         {props.label}
         <button
-          onClick={props.onRemove}
+          onClick={() => props.onRemove()}
           class="ml-0.5 p-0.5 rounded-full hover:bg-forest-200 dark:hover:bg-forest-700 transition-colors"
         >
           <XIcon class="w-3 h-3" />

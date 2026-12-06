@@ -1,4 +1,5 @@
 import { useI18n } from "~/i18n";
+import { getShopSlugPrefix } from "~/lib/seo/meta";
 
 interface StatusConfig {
   color: "default" | "forest" | "sage" | "terracotta" | "cream";
@@ -41,12 +42,12 @@ export default function ShopStatusCard(props: ShopStatusCardProps) {
     cream: "M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z",
   };
 
-  const gradientColor = statusColors[props.statusConfig.color] || statusColors.default;
-  const bgColor = bgColors[props.statusConfig.color] || bgColors.default;
-  const statusIcon = statusIcons[props.statusConfig.color] || statusIcons.default;
+  const gradientColor = () => statusColors[props.statusConfig.color] || statusColors.default;
+  const bgColor = () => bgColors[props.statusConfig.color] || bgColors.default;
+  const statusIcon = () => statusIcons[props.statusConfig.color] || statusIcons.default;
 
   return (
-    <div class={`${bgColor} rounded-2xl p-6 sm:p-8 mb-8 border border-gray-200 dark:border-gray-700`}>
+    <div class={`${bgColor()} rounded-2xl p-6 sm:p-8 mb-8 border border-gray-200 dark:border-gray-700`}>
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
         <div class="flex-1">
           {/* Shop Names */}
@@ -66,15 +67,15 @@ export default function ShopStatusCard(props: ShopStatusCardProps) {
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
             </svg>
-            <span class="font-mono">byteforge.com/shop/{props.slug}</span>
+            <span class="font-mono">{getShopSlugPrefix()}{props.slug}</span>
           </div>
         </div>
 
         {/* Status Badge - Large & Prominent */}
         <div class="flex flex-col items-start lg:items-end gap-2.5">
-          <div class={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r ${gradientColor} text-white shadow-md`}>
+          <div class={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r ${gradientColor()} text-white shadow-md`}>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={statusIcon} />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={statusIcon()} />
             </svg>
             <span class="text-base font-bold">{props.statusConfig.label}</span>
           </div>

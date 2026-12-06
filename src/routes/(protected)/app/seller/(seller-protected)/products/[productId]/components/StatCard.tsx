@@ -13,7 +13,7 @@ export function StatCard(props: {
     sage: { bg: "bg-sage-100 dark:bg-sage-900/40", text: "text-sage-600 dark:text-sage-400" },
   };
 
-  const colors = colorMap[props.color];
+  const colors = () => colorMap[props.color];
 
   return (
     <div class="bg-white dark:bg-forest-800 rounded-xl p-5 sm:p-6 border border-cream-200 dark:border-forest-700 shadow-sm">
@@ -33,7 +33,7 @@ export function StatCard(props: {
             </p>
           )}
         </div>
-        <div class={`w-10 h-10 rounded-lg ${colors.bg} flex items-center justify-center`}>
+        <div class={`w-10 h-10 rounded-lg ${colors().bg} flex items-center justify-center`}>
           {props.icon}
         </div>
       </div>

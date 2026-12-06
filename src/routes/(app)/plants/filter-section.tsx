@@ -1,5 +1,6 @@
 import { createMemo, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
+import { Input, fieldLabel } from "~/components/ui";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "./constants";
 
@@ -57,7 +58,7 @@ export function FilterSection(props: {
     <div class="space-y-5">
       <Show when={props.hasActiveFilters()}>
         <button
-          onClick={props.clearFilters}
+          onClick={() => props.clearFilters()}
           class="w-full text-sm text-terracotta-600 dark:text-terracotta-400 hover:underline font-medium py-1"
         >
           {t("public.plants.filters.clearAll")}
@@ -65,18 +66,26 @@ export function FilterSection(props: {
       </Show>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <label class={fieldLabel}>
           {t("public.plants.filters.priceRange")}
         </label>
         <div class="flex items-center gap-2">
-          <input
-            type="number" placeholder={t("public.plants.filters.min")} value={props.minPrice()} onInput={(e) => setMin(e.currentTarget.value)} min="0"
-            class="w-full px-3 py-2 rounded-lg border-2 border-cream-200 dark:border-forest-700 focus:border-forest-500 dark:focus:border-forest-400 bg-white dark:bg-forest-900/30 text-sm transition-standard focus-ring-flat"
+          <Input
+            size="sm"
+            type="number"
+            placeholder={t("public.plants.filters.min")}
+            value={props.minPrice()}
+            onInput={(e) => setMin(e.currentTarget.value)}
+            min="0"
           />
           <span class="text-gray-400 flex-shrink-0">—</span>
-          <input
-            type="number" placeholder={t("public.plants.filters.max")} value={props.maxPrice()} onInput={(e) => setMax(e.currentTarget.value)} min="0"
-            class="w-full px-3 py-2 rounded-lg border-2 border-cream-200 dark:border-forest-700 focus:border-forest-500 dark:focus:border-forest-400 bg-white dark:bg-forest-900/30 text-sm transition-standard focus-ring-flat"
+          <Input
+            size="sm"
+            type="number"
+            placeholder={t("public.plants.filters.max")}
+            value={props.maxPrice()}
+            onInput={(e) => setMax(e.currentTarget.value)}
+            min="0"
           />
         </div>
       </div>
@@ -221,7 +230,7 @@ function RadioOption(props: { label: string; value?: string; checked: boolean; o
   return (
     <label class="flex items-center gap-2 cursor-pointer group">
       <input
-        type="radio" value={props.value ?? ""} checked={props.checked} onChange={props.onChange}
+        type="radio" value={props.value ?? ""} checked={props.checked} onChange={() => props.onChange()}
         class="w-4 h-4 rounded-full border-gray-300 text-forest-600 focus:ring-forest-500"
       />
       <span class="text-sm text-gray-700 dark:text-gray-300 group-hover:text-forest-700 dark:group-hover:text-forest-300 transition-colors">{props.label}</span>
@@ -235,19 +244,19 @@ function CategoryNode(props: {
   selectedId: () => string;
   onSelect: (id: string) => void;
 }) {
-  const indent = props.depth * 16;
-  const hasChildren = (props.node.children?.length ?? 0) > 0;
+  const indent = () => props.depth * 16;
+  const hasChildren = () => (props.node.children?.length ?? 0) > 0;
 
   return (
     <>
-      <div style={{ "padding-left": `${indent}px` }}>
+      <div style={{ "padding-left": `${indent()}px` }}>
         <RadioOption
           label={props.node.name}
           checked={props.selectedId() === props.node.id}
           onChange={() => props.onSelect(props.node.id)}
         />
       </div>
-      <Show when={hasChildren}>
+      <Show when={hasChildren()}>
         <For each={props.node.children ?? []}>
           {(child) => (
             <CategoryNode

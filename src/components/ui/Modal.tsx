@@ -80,7 +80,7 @@ export function Modal(props: ModalProps) {
           aria-describedby={props.describedBy}
         >
           <div
-            ref={modalContentRef!}
+            ref={(element) => { modalContentRef = element; }}
             class={`relative w-full ${sizeClasses[props.size || "md"]} mx-4 bg-white dark:bg-forest-800 rounded-2xl shadow-2xl animate-in fade-in zoom-in duration-200 max-h-[90vh] flex flex-col`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -91,7 +91,7 @@ export function Modal(props: ModalProps) {
                   {props.title}
                 </h2>
                 <button
-                  onClick={props.onClose}
+                  onClick={() => props.onClose()}
                   class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-forest-700 transition-colors"
                   aria-label="Close modal"
                 >
@@ -116,7 +116,7 @@ export function Modal(props: ModalProps) {
             {/* Close button (if no title) */}
             <Show when={!props.title}>
               <button
-                onClick={props.onClose}
+                onClick={() => props.onClose()}
                 class="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-forest-700 transition-colors"
                 aria-label="Close modal"
               >

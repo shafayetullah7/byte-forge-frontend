@@ -1,6 +1,24 @@
 import { ApiError } from "./types";
 import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
+import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
+import { getRequestEvent } from "solid-js/web";
+
+function resolveOidcLoginRedirectUrl(): string {
+  if (import.meta.env.SSR) {
+    const event = getRequestEvent();
+    if (event?.request.url) {
+      const { pathname, search } = new URL(event.request.url);
+      return getOidcLoginUrlFromLocation(pathname, search);
+    }
+    return getOidcLoginUrlFromLocation("/", "");
+  }
+
+  return getOidcLoginUrlFromLocation(
+    window.location.pathname,
+    window.location.search,
+  );
+}
 
 /**
  * Request options for API calls
@@ -12,6 +30,8 @@ export interface FetchOptions extends RequestInit {
   unwrapData?: boolean; // If false, returns full response (with meta). Default: true
   /** @internal One-time CSRF bootstrap retry */
   csrfRetried?: boolean;
+  /** @internal One-time OIDC refresh retry after 401 */
+  authRefreshRetried?: boolean;
 
   // Callbacks for specialized error handling
   /**
@@ -79,6 +99,7 @@ function getUniversalCookie(
 
 function getUserXsrfToken(headers?: Headers): string | undefined {
   return (
+    getUniversalCookie("bf-xsrf-token", headers) ??
     getUniversalCookie("userXsrfToken", headers) ??
     getUniversalCookie("xsrf-token", headers)
   );
@@ -104,6 +125,35 @@ function extractCookieValue(
     if (match) return match[1];
   }
   return undefined;
+}
+
+const OIDC_REFRESH_PATH = "/api/v1/user/auth/oidc/refresh";
+
+let refreshInFlight: Promise<Response> | null = null;
+let loginRedirectStarted = false;
+
+function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
+  const refreshHeaders = new Headers();
+  if (cookieHeader) refreshHeaders.set("cookie", cookieHeader);
+  const xsrf = getUserXsrfToken(refreshHeaders);
+  if (xsrf) refreshHeaders.set("X-XSRF-TOKEN", xsrf);
+  return fetch(`${config.api.baseUrl}${OIDC_REFRESH_PATH}`, {
+    method: "POST",
+    credentials: "include",
+    headers: refreshHeaders,
+  });
+}
+
+function refreshOidcSession(cookieHeader: string | null): Promise<Response> {
+  if (import.meta.env.SSR) {
+    return postOidcRefresh(cookieHeader);
+  }
+  if (!refreshInFlight) {
+    refreshInFlight = postOidcRefresh(cookieHeader).finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
 }
 
 function appendCookieHeader(
@@ -141,6 +191,7 @@ export async function fetcher<T>(
     onAuthError,
     onError,
     csrfRetried = false,
+    authRefreshRetried = false,
     ...fetchOptions
   } = options;
 
@@ -181,8 +232,14 @@ export async function fetcher<T>(
   const method = fetchOptions.method?.toUpperCase() || "GET";
   const stateChangingMethods = ["POST", "PUT", "DELETE", "PATCH"];
   if (stateChangingMethods.includes(method)) {
-    const xsrfToken = getUserXsrfToken(headers);
+    const xsrfToken =
+      getUserXsrfToken(headers) ?? getUniversalCookie("bf-xsrf-token", headers);
     if (xsrfToken) headers.set("X-XSRF-TOKEN", xsrfToken);
+  }
+
+  const oidcAccessToken = getUniversalCookie("bfAccessToken", headers);
+  if (oidcAccessToken && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${oidcAccessToken}`);
   }
 
   const makeRequest = (opts: RequestInit, currentHeaders: Headers) =>
@@ -225,6 +282,7 @@ export async function fetcher<T>(
           }
 
           const bootstrappedToken =
+            extractCookieValue(setCookies, "bf-xsrf-token") ??
             extractCookieValue(setCookies, "userXsrfToken") ??
             getUserXsrfToken(headers);
 
@@ -245,6 +303,55 @@ export async function fetcher<T>(
         const isExcluded = defaultAuthErrorConfig.excludedEndpoints?.some((e) =>
           endpoint.includes(e)
         );
+
+        if (!isExcluded && !authRefreshRetried) {
+          try {
+            const refreshResponse = await refreshOidcSession(
+              headers.get("cookie"),
+            );
+            if (refreshResponse.ok) {
+              if (import.meta.env.SSR && event) {
+                try {
+                  const { propagateSetCookies } = await import(
+                    "./api-client.server"
+                  );
+                  await propagateSetCookies(event, refreshResponse);
+                } catch (e) {
+                  console.warn(
+                    "[API] Failed to propagate cookies during SSR refresh",
+                    e,
+                  );
+                }
+              }
+
+              const setCookies = getSetCookies(refreshResponse);
+              const newAccess =
+                extractCookieValue(setCookies, "bfAccessToken") ??
+                getUniversalCookie("bfAccessToken", headers);
+              if (newAccess) {
+                appendCookieHeader(headers, "bfAccessToken", newAccess);
+                headers.set("Authorization", `Bearer ${newAccess}`);
+              }
+
+              const newXsrf =
+                extractCookieValue(setCookies, "bf-xsrf-token") ??
+                extractCookieValue(setCookies, "userXsrfToken") ??
+                getUserXsrfToken(headers);
+              if (newXsrf && stateChangingMethods.includes(method)) {
+                appendCookieHeader(headers, "userXsrfToken", newXsrf);
+                headers.set("X-XSRF-TOKEN", newXsrf);
+              }
+
+              return fetcher<T>(endpoint, {
+                ...options,
+                authRefreshRetried: true,
+                headers,
+              });
+            }
+          } catch {
+            // Refresh network failure — fall through to login redirect.
+          }
+        }
 
         if (!isExcluded) {
           // 1. Request-level hook
@@ -267,20 +374,24 @@ export async function fetcher<T>(
 
           // 4. Default Action (Redirect)
           if (strict && !preventDefault) {
+            const loginUrl = resolveOidcLoginRedirectUrl();
             if (import.meta.env.SSR) {
               try {
                 const { redirect } = await import("@solidjs/router");
-                throw redirect(defaultAuthErrorConfig.loginUrl || "/login");
+                throw redirect(loginUrl);
               } catch (e) {
+                if (e instanceof Response) throw e;
                 // During SSR streaming (e.g., inside createAsync),
                 // response headers may already be sent. redirect() will
                 // fail with ERR_HTTP_HEADERS_SENT. Fall through to
                 // throw the ApiError, which ErrorBoundary handles.
                 throw apiError;
               }
+            } else if (!loginRedirectStarted) {
+              loginRedirectStarted = true;
+              window.location.href = loginUrl;
+              return {} as T;
             } else {
-              window.location.href =
-                defaultAuthErrorConfig.loginUrl || "/login";
               return {} as T;
             }
           }

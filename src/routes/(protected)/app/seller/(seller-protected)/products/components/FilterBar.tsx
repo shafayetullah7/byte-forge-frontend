@@ -4,11 +4,11 @@ import {
   MagnifyingGlassIcon,
   SortIcon,
   FilterIcon,
-  XIcon,
 } from "~/components/icons";
 import { FilterSelect } from "~/components/ui/FilterSelect";
+import { fieldControlClass } from "~/components/ui";
 import { FilterChip } from "./FilterChip";
-import { SORT_OPTIONS, getTypeLabel } from "./utils";
+import { getTypeLabel } from "./utils";
 
 export function FilterBar(props: {
   searchQuery: string;
@@ -42,7 +42,7 @@ export function FilterBar(props: {
               placeholder={t("seller.products.searchPlaceholder")}
               value={props.searchQuery}
               onInput={(e) => props.onSearchChange(e.currentTarget.value)}
-              class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-cream-200 dark:border-forest-700 focus:border-forest-500 dark:focus:border-forest-400 bg-white dark:bg-forest-800 text-forest-800 dark:text-cream-50 placeholder-gray-400 dark:placeholder-gray-500 transition-standard focus-ring-flat"
+              class={fieldControlClass({ size: "sm", class: "!pl-10" })}
             />
             <MagnifyingGlassIcon class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           </div>
@@ -72,7 +72,7 @@ export function FilterBar(props: {
 
           <div data-sort-panel class="hidden lg:block relative">
             <button
-              onClick={props.onToggleSortPanel}
+              onClick={() => props.onToggleSortPanel()}
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-cream-200 dark:border-forest-700 focus:border-forest-500 dark:focus:border-forest-400 bg-white dark:bg-forest-800 text-forest-800 dark:text-cream-50 transition-standard focus-ring-flat min-w-[200px]"
             >
               <SortIcon class="w-4 h-4 text-gray-400" />
@@ -109,7 +109,7 @@ export function FilterBar(props: {
                 </div>
                 <div class="p-3 border-t border-cream-200 dark:border-forest-700">
                   <button
-                    onClick={props.onResetSort}
+                    onClick={() => props.onResetSort()}
                     class="w-full text-center text-xs text-terracotta-600 dark:text-terracotta-400 hover:underline font-medium"
                   >
                     {t("seller.products.sort.resetToDefault")}
@@ -128,7 +128,7 @@ export function FilterBar(props: {
                 {t("seller.products.activeFilters")} ({props.activeFilterCount})
               </p>
               <button
-                onClick={props.onClearFilters}
+                onClick={() => props.onClearFilters()}
                 class="text-sm text-terracotta-600 dark:text-terracotta-400 hover:underline font-medium"
               >
                 {t("seller.products.clearAll")}
@@ -137,21 +137,26 @@ export function FilterBar(props: {
             <div class="flex flex-wrap gap-2">
               <Show when={props.searchQuery}>
                 <FilterChip
-                  label={t("seller.products.filterLabels.search", { query: props.searchQuery })}
+                  label={t("seller.products.filterLabels.search", props.searchQuery)}
                   onRemove={() => props.onSearchChange("")}
                 />
               </Show>
               <Show when={props.statusFilter}>
                 <FilterChip
-                  label={t("seller.products.filterLabels.status", {
-                    status: props.statusFilter === "ACTIVE" ? t("seller.products.filters.statusActive") : props.statusFilter === "DRAFT" ? t("seller.products.filters.statusDraft") : t("seller.products.filters.statusArchived"),
-                  })}
+                  label={t(
+                    "seller.products.filterLabels.status",
+                    props.statusFilter === "ACTIVE"
+                      ? t("seller.products.filters.statusActive")
+                      : props.statusFilter === "DRAFT"
+                        ? t("seller.products.filters.statusDraft")
+                        : t("seller.products.filters.statusArchived"),
+                  )}
                   onRemove={() => props.onStatusChange("")}
                 />
               </Show>
               <Show when={props.productTypeFilter}>
                 <FilterChip
-                  label={t("seller.products.filterLabels.type", { type: getTypeLabel(props.productTypeFilter) })}
+                  label={t("seller.products.filterLabels.type", getTypeLabel(props.productTypeFilter))}
                   onRemove={() => props.onProductTypeChange("")}
                 />
               </Show>

@@ -14,7 +14,6 @@ import {
   RulerIcon,
   TagIcon,
   HeartIcon,
-  ShareIcon,
   CheckBadgeIcon,
   SparklesIcon,
   ScissorsIcon,
@@ -27,11 +26,13 @@ import {
 import { Button } from "~/components/ui";
 import { toaster } from "~/components/ui/Toast";
 import { formatPrice, getDifficultyLabel, getDifficultyColor, lightLabel, wateringLabel } from "../constants";
-import { getPublicPlantReviews } from "~/lib/api/endpoints/public/reviews.api";
 import { getPlantBySlug } from "~/lib/public-plants/public-plant.service";
 import { cartApi, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
+import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
+import { addToWishlistAction } from "~/lib/api/endpoints/buyer/wishlist.actions";
+import { useSession, goToLogin } from "~/lib/auth";
 import {
   ImageGallery,
   CareBadge,
@@ -40,7 +41,8 @@ import {
   CareInstructionCard,
   DetailRow,
   Breadcrumb,
-  ReviewsSection,
+  PlantReviews,
+  ToxicityInfoCard,
 } from "./components";
 
 export const route = {
@@ -64,13 +66,33 @@ const addToCartAction = action(async (data: { variantId: string; quantity: numbe
 export default function PlantDetailPage() {
   const { t } = useI18n();
   const params = useParams<{ slug: string }>();
-  const plant = createAsync(() => getPlantBySlug(params.slug));
-  const reviewData = createAsync(() => getPublicPlantReviews(params.slug));
+  const session = useSession();
+  const plant = createAsync(() => getPlantBySlug(params.slug), { deferStream: true });
   const [selectedVariant, setSelectedVariant] = createSignal<string | undefined>(undefined);
   const [quantity, setQuantity] = createSignal(1);
 
   const addToCartTrigger = useAction(addToCartAction);
   const addToCartSubmission = useSubmission(addToCartAction);
+  const addToWishlistTrigger = useAction(addToWishlistAction);
+  const wishlistSubmission = useSubmission(addToWishlistAction);
+
+  createEffect(() => {
+    if (wishlistSubmission.result?.success === true) {
+      toaster.success(t("buyer.favorites.added"));
+    } else if (wishlistSubmission.result?.success === false) {
+      toaster.error(wishlistSubmission.result.error?.message ?? t("common.error"));
+    }
+  });
+
+  const handleWishlist = () => {
+    const variant = selectedVariantData();
+    if (!variant?.id) return;
+    if (!session()) {
+      goToLogin(`/plants/${params.slug}`);
+      return;
+    }
+    addToWishlistTrigger({ variantId: variant.id });
+  };
 
   createEffect(() => {
     if (addToCartSubmission.result?.success === true) {
@@ -165,7 +187,8 @@ export default function PlantDetailPage() {
   const primaryImage = createMemo(() => {
     const p = plant();
     if (!p) return undefined;
-    return displayMedia()[0]?.url || p.thumbnail?.url || undefined;
+    const raw = displayMedia()[0]?.url || p.thumbnail?.url || undefined;
+    return raw ? cloudinaryUrl(raw, "og") : undefined;
   });
 
   const productJsonLd = createMemo(() => {
@@ -188,15 +211,6 @@ export default function PlantDetailPage() {
         url: absoluteUrl(`/plants/${p.slug}`),
       },
     };
-
-    const summary = reviewData()?.summary;
-    if (summary && summary.total > 0) {
-      schema.aggregateRating = {
-        "@type": "AggregateRating",
-        ratingValue: summary.average,
-        reviewCount: summary.total,
-      };
-    }
 
     return JSON.stringify(schema);
   });
@@ -320,10 +334,13 @@ export default function PlantDetailPage() {
                           </Show>
                         </div>
                         <div class="flex items-center gap-2">
-                          <button class="p-2.5 rounded-xl border border-cream-200 dark:border-forest-700 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors" aria-label="Share">
-                            <ShareIcon class="w-5 h-5 text-gray-500 dark:text-gray-400" />
-                          </button>
-                          <button class="p-2.5 rounded-xl border border-cream-200 dark:border-forest-700 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors" aria-label="Add to wishlist">
+                          <button
+                            type="button"
+                            class="p-2.5 rounded-xl border border-cream-200 dark:border-forest-700 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors disabled:opacity-50"
+                            aria-label={t("buyer.favorites.addToWishlist")}
+                            disabled={wishlistSubmission.pending || !selectedVariantData()?.id}
+                            onClick={handleWishlist}
+                          >
                             <HeartIcon class="w-5 h-5 text-gray-500 dark:text-gray-400" />
                           </button>
                         </div>
@@ -338,9 +355,11 @@ export default function PlantDetailPage() {
                             <Show when={shop().logo}>
                               {(logo) => (
                                 <img
-                                  src={logo().url}
+                                  src={cloudinaryUrl(logo().url, "logo-sm")}
                                   alt={shop().name}
                                   class="w-6 h-6 rounded-full object-cover"
+                                  loading="lazy"
+                                  decoding="async"
                                 />
                               )}
                             </Show>
@@ -413,7 +432,7 @@ export default function PlantDetailPage() {
                         <button
                           onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                           class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors"
-                          aria-label="Decrease quantity"
+                          aria-label={t("public.plants.detail.decreaseQuantity")}
                         >
                           −
                         </button>
@@ -423,7 +442,7 @@ export default function PlantDetailPage() {
                         <button
                           onClick={() => setQuantity((q) => Math.min(selectedVariantData()?.inventoryCount ?? 1, q + 1))}
                           class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors"
-                          aria-label="Increase quantity"
+                          aria-label={t("public.plants.detail.increaseQuantity")}
                         >
                           +
                         </button>
@@ -538,8 +557,8 @@ export default function PlantDetailPage() {
                             icon={ExclamationCircleIcon}
                             title={t("public.plants.detail.commonProblems")}
                             description={plant().careInstructions!.commonProblems}
-                            iconColor="text-red-600 dark:text-red-400"
-                            bgColor="bg-red-50 dark:bg-red-900/20"
+                            iconColor="text-amber-600 dark:text-amber-400"
+                            bgColor="bg-amber-50 dark:bg-amber-900/20"
                           />
                           <CareInstructionCard
                             icon={CalendarIcon}
@@ -570,19 +589,7 @@ export default function PlantDetailPage() {
                     </div>
 
                     <Show when={plant().toxicityInfo}>
-                      <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl p-6">
-                        <div class="flex items-start gap-3">
-                          <ExclamationCircleIcon class="w-6 h-6 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h3 class="text-sm font-semibold text-red-900 dark:text-red-300 mb-2">
-                              {t("public.plants.detail.toxicityWarning")}
-                            </h3>
-                            <p class="text-xs text-red-700 dark:text-red-400 leading-relaxed">
-                              {plant().toxicityInfo}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                      <ToxicityInfoCard toxicityInfo={plant().toxicityInfo!} t={t} />
                     </Show>
 
                     <div class="bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 p-6">
@@ -597,20 +604,7 @@ export default function PlantDetailPage() {
                   </div>
                 </div>
 
-                <ReviewsSection
-                  summary={reviewData()?.summary}
-                  reviews={
-                    reviewData()?.reviews.map((review) => ({
-                      id: review.id,
-                      author: review.customerName,
-                      rating: review.rating,
-                      date: review.createdAt,
-                      title: review.title ?? t("public.plants.detail.verifiedPurchaseReview"),
-                      content: review.comment ?? "",
-                      verified: review.isVerifiedPurchase,
-                    })) ?? []
-                  }
-                />
+                <PlantReviews slug={plant().slug} />
 
               </div>
             </div>

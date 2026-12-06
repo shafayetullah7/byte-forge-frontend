@@ -5,6 +5,8 @@ import {
   useSearchParams,
   useNavigate,
   createAsync,
+  useAction,
+  useSubmission,
   type RouteSectionProps,
   type RouteDefinition,
 } from "@solidjs/router";
@@ -18,6 +20,10 @@ import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { config } from "~/lib/config";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
+import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
+import { toggleShopFollowAction } from "~/lib/api/endpoints/buyer/shop-follow.actions";
+import { toaster } from "~/components/ui/Toast";
+import { useSession, goToLogin } from "~/lib/auth";
 
 const TAB_TO_SECTION: Record<string, PublicShopDetailSection> = {
   overview: "",
@@ -40,6 +46,42 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
   const slug = () => params.slug;
 
   const shop = createAsync(() => getShopBySlug(slug()), { deferStream: true });
+  const session = useSession();
+
+  const followTrigger = useAction(toggleShopFollowAction);
+  const followSubmission = useSubmission(toggleShopFollowAction);
+
+  createEffect(() => {
+    const result = followSubmission.result;
+    if (!result) return;
+    if (result.success) {
+      toaster.success(
+        result.following ? t("public.shops.detail.followSuccess") : t("public.shops.detail.unfollowSuccess"),
+      );
+    } else if (result.error?.message) {
+      toaster.error(result.error.message);
+    }
+  });
+
+  const handleFollow = () => {
+    const current = shop();
+    if (!current || !config.followEnabled) return;
+    if (!session()) {
+      goToLogin(`/shops/${slug()}`);
+      return;
+    }
+    followTrigger({ slug: slug(), follow: !current.isFollowedByViewer });
+  };
+
+  const handleShare = async () => {
+    const url = absoluteUrl(`/shops/${slug()}`);
+    if (typeof navigator !== "undefined" && navigator.share) {
+      await navigator.share({ title: shop()?.name, url });
+    } else if (typeof navigator !== "undefined") {
+      await navigator.clipboard.writeText(url);
+      toaster.success(t("public.shops.detail.linkCopied"));
+    }
+  };
 
   createEffect(() => {
     const tab = searchParams.tab;
@@ -50,18 +92,17 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
     navigate(target, { replace: true });
   });
 
-  const sections = () => {
-    const base = [
+  const sections = (): Array<{ path: PublicShopDetailSection; label: string }> => {
+    const base: Array<{ path: PublicShopDetailSection; label: string }> = [
       { path: "" as const, label: t("public.shops.detail.tabs.overview") },
       { path: "products" as const, label: t("public.shops.detail.tabs.products") },
       { path: "reviews" as const, label: t("public.shops.detail.tabs.reviews") },
     ];
-    if (config.shopPhaseCEnabled) {
-      return [
-        ...base,
-        { path: "campaigns" as const, label: t("public.shops.detail.tabs.campaigns") },
-        { path: "articles" as const, label: t("public.shops.detail.tabs.articles") },
-      ];
+    if (config.campaignsEnabled) {
+      base.push({ path: "campaigns" as const, label: t("public.shops.detail.tabs.campaigns") });
+    }
+    if (config.articlesEnabled) {
+      base.push({ path: "articles" as const, label: t("public.shops.detail.tabs.articles") });
     }
     return base;
   };
@@ -72,7 +113,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
     follow: t("public.shops.detail.follow"),
     share: t("public.shops.detail.share"),
     followSoon: t("public.shops.detail.followSoon"),
-    memberSince: t("public.shops.detail.memberSince"),
+    following: t("public.shops.detail.following"),
     products: t("public.shops.detail.productsKpi"),
     orders: t("public.shops.detail.ordersKpi"),
     rating: t("public.shops.detail.ratingKpi"),
@@ -115,20 +156,28 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
             <Link rel="canonical" href={absoluteUrl(`/shops/${slug()}`)} />
             <HreflangLinks path={`/shops/${slug()}`} />
             <Show when={shopData().banner?.url}>
-              <Meta property="og:image" content={shopData().banner!.url} />
+              <Meta property="og:image" content={cloudinaryUrl(shopData().banner!.url, "og")} />
             </Show>
 
             <div class="min-h-screen bg-cream-50 dark:bg-forest-900 pb-16">
               <div class="max-w-7xl mx-auto px-4 pt-4">
                 <A
                   href="/shops"
-                  class="inline-flex items-center text-sm text-forest-600 dark:text-forest-400 hover:underline"
+                  class="inline-flex items-center text-sm text-forest-600 dark:text-cream-200 hover:underline"
                 >
                   ← {t("public.shops.directory.backToShops")}
                 </A>
               </div>
 
-              <ShopHero shop={shopData()} labels={heroLabels()} />
+              <ShopHero
+                shop={shopData()}
+                labels={heroLabels()}
+                followEnabled={config.followEnabled}
+                isFollowing={shopData().isFollowedByViewer ?? false}
+                isFollowPending={followSubmission.pending}
+                onFollow={handleFollow}
+                onShare={handleShare}
+              />
               <ShopDetailNav slug={slug()} sections={sections()} />
 
               <div class="max-w-7xl mx-auto px-4 py-8">

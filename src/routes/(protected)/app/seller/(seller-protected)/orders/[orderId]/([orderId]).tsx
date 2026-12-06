@@ -18,6 +18,7 @@ import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { ShipmentTrackingCard } from "~/components/orders";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { toaster } from "~/components/ui/Toast";
+import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { PackageIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { getSellerOrder } from "~/lib/api/endpoints/seller/orders.api";
@@ -58,7 +59,7 @@ const SellerOrderDetailPage: Component = () => {
     return typeof value === "string" ? value : null;
   };
 
-  const order = createAsync(() => getSellerOrder(params.orderId));
+  const order = createAsync(() => getSellerOrder(params.orderId), { deferStream: true });
 
   const [shipCarrier, setShipCarrier] = createSignal("");
   const [shipTracking, setShipTracking] = createSignal("");
@@ -95,7 +96,9 @@ const SellerOrderDetailPage: Component = () => {
   });
 
   const handleMutationResult = (
-    result: { success: boolean; stale?: boolean; error?: { message: string } } | undefined,
+    result:
+      | { success: boolean; stale?: boolean; error?: { message: string; code?: string } }
+      | undefined,
     successMessage: string,
   ) => {
     if (!result) return;
@@ -112,6 +115,13 @@ const SellerOrderDetailPage: Component = () => {
     }
     if (result.stale) {
       toaster.warning(t("seller.orders.detailPage.staleConflict"));
+      return;
+    }
+    if (result.error?.code === "SUBSCRIPTION_REQUIRED") {
+      showSubscriptionGateToast(
+        t("seller.subscription.errors.fulfillmentRequired"),
+        t("seller.subscription.gate.viewSubscription"),
+      );
       return;
     }
     toaster.error(result.error?.message ?? t("seller.orders.actionFailed"));

@@ -1,14 +1,14 @@
 import { createSignal, createMemo, createEffect } from "solid-js";
-import { useNavigate, createAsync } from "@solidjs/router";
+import { useNavigate, createAsync, useAction, useLocation } from "@solidjs/router";
 import { useI18n } from "~/i18n";
-import { useSession } from "~/lib/auth";
+import { useSession, goToLoginFromLocation } from "~/lib/auth";
 import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { getAddresses } from "~/lib/api/endpoints/buyer/address.api";
-import { calculatePriceBreakdown, placeOrder } from "~/lib/api/endpoints/buyer/checkout.api";
+import { calculatePriceBreakdown } from "~/lib/api/endpoints/buyer/checkout.api";
+import { placeOrderAction } from "./actions";
 import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
 import type { Address } from "~/lib/api/types/address.types";
 import type {
-  PriceBreakdown,
   PriceBreakdownResponse,
   PaymentMethod,
   CheckoutPaymentMethodOption,
@@ -20,13 +20,15 @@ export type CheckoutStep = "address" | "review" | "payment";
 export function useCheckout() {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const session = useSession();
+  const placeOrderTrigger = useAction(placeOrderAction);
 
   createEffect(() => {
     const user = session();
     if (user === undefined) return;
     if (user === null) {
-      navigate("/login", { replace: true });
+      goToLoginFromLocation(location.pathname, location.search);
     }
   });
 
@@ -81,7 +83,7 @@ export function useCheckout() {
     cartItems().filter((item) => selectedItemIds().has(item.id))
   );
 
-  const addresses = createAsync(() => getAddresses({ type: "shipping" }));
+  const addresses = createAsync(() => getAddresses({ type: "shipping" }), { deferStream: true });
 
   createEffect(() => {
     const addrList = addresses();
@@ -124,20 +126,29 @@ export function useCheckout() {
 
     setIsPlacingOrder(true);
     try {
-      const result = await placeOrder({
+      const result = await placeOrderTrigger({
         addressId,
         itemIds: items.map((item) => item.id),
         paymentMethod,
         notes: orderNotes().trim() || undefined,
       });
 
-      const firstOrderNumber = result.orderGroup.orderNumbers[0] ?? "";
+      if (!result || result.success === false) {
+        if (result?.error?.code === "SHOP_UNAVAILABLE") {
+          toaster.error(t("checkout.errors.shopUnavailable"));
+          return;
+        }
+        toaster.error(result?.error?.message ?? t("checkout.errors.placeOrderFailed"));
+        return;
+      }
+
+      const firstOrderNumber = result.data.orderGroup.orderNumbers[0] ?? "";
       navigate(
-        `/checkout/confirmation?order=${firstOrderNumber}&method=${paymentMethod}&groupId=${result.orderGroup.orderGroupId}`
+        `/checkout/confirmation?order=${firstOrderNumber}&method=${paymentMethod}&groupId=${result.data.orderGroup.orderGroupId}`
       );
       toaster.success(t("checkout.orderPlaced"));
     } catch (error) {
-      toaster.error(error instanceof Error ? error.message : "Failed to place order");
+      toaster.error(error instanceof Error ? error.message : t("checkout.errors.placeOrderFailed"));
     } finally {
       setIsPlacingOrder(false);
     }

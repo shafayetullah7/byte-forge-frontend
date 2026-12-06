@@ -32,7 +32,7 @@ export const buyerAddressSchema = z.object({
     .trim()
     .min(1, "buyer.addresses.validation.addressLine1Required")
     .max(255, "buyer.addresses.validation.addressLine1TooLong")
-    .regex(/^[a-zA-Z0-9\s\u0980-\u09FF\.\-\#\,\/\\]+$/, "buyer.addresses.validation.addressLine1Invalid"),
+    .regex(/^[a-zA-Z0-9\s\u0980-\u09FF.\-#,/\\]+$/, "buyer.addresses.validation.addressLine1Invalid"),
   addressLine2: z
     .string()
     .trim()

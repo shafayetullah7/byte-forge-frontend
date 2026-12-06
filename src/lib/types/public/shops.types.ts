@@ -101,6 +101,7 @@ export interface PublicShopProfile extends PublicShopListItem {
   whyChooseUs: string[];
   values: string[];
   badges: PublicShopBadge[];
+  isFollowedByViewer?: boolean;
 }
 
 export interface PublicShopCommunityMetrics {
@@ -153,6 +154,7 @@ export interface PublicShopReviewSummary {
 
 export interface PublicShopCampaign {
   id: string;
+  slug: string;
   title: string;
   type: PublicCampaignType;
   bannerUrl: string;
@@ -168,6 +170,15 @@ export interface PublicShopCampaign {
   savingsProvided: number;
   likes: number;
   bookmarks: number;
+  products?: PublicShopCampaignProduct[];
+}
+
+export interface PublicShopCampaignProduct {
+  id: string;
+  slug: string;
+  name: string;
+  thumbnailUrl: string;
+  price: number;
 }
 
 export interface PublicShopCampaignHighlights {
@@ -179,8 +190,10 @@ export interface PublicShopCampaignHighlights {
 
 export interface PublicShopArticle {
   id: string;
+  slug: string;
   title: string;
   excerpt: string;
+  body?: string;
   coverUrl: string;
   publishedAt: string;
   readMinutes: number;

@@ -1,18 +1,13 @@
 import { Component } from "solid-js";
-import { useSession, logoutAction } from "~/lib/auth";
+import { useSession, performFederatedLogout } from "~/lib/auth";
 import { useI18n } from "~/i18n";
-import { useNavigate, useAction } from "@solidjs/router";
 
 const Profile: Component = () => {
     const user = useSession();
     const { t } = useI18n();
-    const navigate = useNavigate();
-    const logout = useAction(logoutAction);
 
     const handleLogout = () => {
-        logout().then(() => {
-            navigate("/login", { replace: true });
-        });
+        performFederatedLogout();
     };
 
     // Format date
@@ -126,12 +121,18 @@ const Profile: Component = () => {
                                 {t("buyer.profile.actions.changePassword")}
                             </button>
 
-                            {/* Logout Button */}
+                            {/* Logout */}
                             <button
                                 onClick={handleLogout}
+                                class="px-6 py-3 bg-forest-600 dark:bg-forest-700 text-white rounded-lg hover:bg-forest-700 dark:hover:bg-forest-600 transition-colors font-medium"
+                            >
+                                {t("common.signOut")}
+                            </button>
+                            <button
+                                onClick={() => performFederatedLogout({ allDevices: true })}
                                 class="px-6 py-3 bg-red-600 dark:bg-red-700 text-white rounded-lg hover:bg-red-700 dark:hover:bg-red-800 transition-colors font-medium"
                             >
-                                {t("buyer.profile.actions.logout")}
+                                {t("common.signOutEverywhere")}
                             </button>
                         </div>
                         <p class="mt-4 text-sm text-gray-500 dark:text-gray-400">

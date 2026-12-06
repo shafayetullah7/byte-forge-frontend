@@ -8,6 +8,7 @@ export interface NavLink {
     label: string;
     id?: string;
     children?: NavLink[];
+    openInNewTab?: boolean;
 }
 
 export interface SidebarConfig {
@@ -47,7 +48,6 @@ const PlainNavItem: Component<{
     onClick: () => void;
     variant?: "default" | "child";
 }> = (props) => {
-    const isChild = props.variant === "child";
     const location = useLocation();
     const isActive = () =>
         linkMatchesCurrent(props.link.href, location.pathname, location.search);
@@ -83,9 +83,6 @@ const PlainNavItem: Component<{
 
     const iconClasses = createMemo(() => {
         const base = props.variant === "child" ? "mr-2.5 shrink-0 h-4 w-4" : "mr-3 shrink-0 h-5 w-5";
-        const active = props.variant === "child"
-            ? activeIconStyles()
-            : `transition-colors ${base}`;
 
         if (isActive()) {
             return `${base} transition-colors ${activeIconStyles()}`;
@@ -99,6 +96,8 @@ const PlainNavItem: Component<{
             class={baseClasses()}
             onClick={props.onClick}
             aria-current={isActive() ? "page" : undefined}
+            target={props.link.openInNewTab ? "_blank" : undefined}
+            rel={props.link.openInNewTab ? "noopener noreferrer" : undefined}
         >
             <props.link.icon class={iconClasses()} />
             <span class="whitespace-nowrap">{props.link.label}</span>
@@ -244,7 +243,7 @@ export const Sidebar: Component<SidebarProps> = (props) => {
             <Show when={props.isOpen}>
                 <div
                     class="fixed inset-0 z-40 bg-forest-900/60 backdrop-blur-sm md:hidden"
-                    onClick={props.onClose}
+                    onClick={() => props.onClose()}
                     aria-hidden="true"
                 ></div>
             </Show>

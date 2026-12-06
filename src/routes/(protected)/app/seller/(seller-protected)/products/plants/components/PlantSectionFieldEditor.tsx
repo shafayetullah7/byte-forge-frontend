@@ -29,12 +29,13 @@ export function PlantSectionFieldEditor(props: {
   knownPlantTags?: Accessor<KnownTagOption[]>;
 }) {
   const { t } = useI18n();
+  // Modal-scoped reference data: no deferStream (editor mounts after parent data is ready).
   const categoryTree = createAsync(() => getCategoryTree());
   const tags = createAsync(() => getTags());
   const selectOptions = usePlantSelectOptions(t);
 
   const thumbnailUpload = useImageUpload({
-    maxSizeMB: 5,
+    maxSizeMB: 3,
     deleteReplacedMedia: false,
     deleteFromServer: false,
     onSuccess: (id, url) => props.setForm("thumbnail", { id, url }),
@@ -59,7 +60,7 @@ export function PlantSectionFieldEditor(props: {
   );
 
   const noopWarning = () => {};
-  const inventoryHref = `/app/seller/products/plants/${props.plantId}/inventory`;
+  const inventoryHref = () => `/app/seller/products/plants/${props.plantId}/inventory`;
 
   return (
     <>
@@ -70,6 +71,7 @@ export function PlantSectionFieldEditor(props: {
           hasThumbnail={hasThumbnail}
           allowThumbnailDelete={false}
           isEditMode
+          hideStatus
           originalSlug={props.originalSlug}
           status={props.form.status}
           onStatusChange={(v) => props.setForm("status", v as PlantStatus)}
@@ -215,7 +217,7 @@ export function PlantSectionFieldEditor(props: {
           propagationTypeOptions={selectOptions.propagationTypeOptions()}
           containerTypeOptions={selectOptions.containerTypeOptions()}
           stockFieldsDisabled
-          inventoryLinkHref={inventoryHref}
+          inventoryLinkHref={inventoryHref()}
           variantFilterId={variantIdFromSection(props.sectionId as `variant:${string}`)}
           hideToolbar
           hideIntro

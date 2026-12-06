@@ -11,11 +11,16 @@ A modern web application built with **SolidJS**, **SolidStart**, and **TailwindC
 
 ## Getting Started
 
-Install dependencies:
+Use Node.js 26.14.0 and pnpm 12.27.0 (also pinned in CI and Docker):
 
 ```bash
-pnpm install
+nvm install
+nvm use
+npm install --global --allow-scripts=pnpm pnpm@12.27.0
+pnpm install --frozen-lockfile
 ```
+
+The existing SolidStart/Vinxi framework remains in use. See [the modernization plan](docs/frontend-modernization-plan.md) for the baseline, outstanding advisory findings and migration decisions.
 
 Run the development server:
 
@@ -42,3 +47,9 @@ pnpm build
 pnpm start
 ```
 # byte-forge-frontend
+
+## Code quality
+
+Run `pnpm typecheck` for the native TypeScript 7 compiler and `pnpm typecheck:compat` for the TypeScript 6 compatibility compiler (retained for existing compiler-API tooling). Both are checked in CI.
+
+Run `pnpm lint` for Oxlint and Solid 1 reactivity diagnostics. Any lint warning or error fails the command and CI. Run `pnpm test:run` for the unit suite; an empty suite is a failure. Vitest 5.1.2 provides `pnpm test:coverage` for coverage and `pnpm test:ui` for the local test UI. Do not suppress diagnostics merely to obtain a green check. The Solid 2 migration must review the plugin settings separately.

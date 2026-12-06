@@ -1,7 +1,7 @@
 {
   "name": "byte-forge-frontend",
   "type": "module",
-  "packageManager": "pnpm@10.24.0",
+  "packageManager": "pnpm@12.27.0",
   "scripts": {
     "dev": "vinxi dev",
     "build": "vinxi build",
@@ -9,14 +9,19 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
-    "test:run": "vitest run --passWithNoTests",
+    "test:run": "vitest run",
+    "audit:defer-stream": "node scripts/audit-defer-stream.mjs",
+    "audit:form-fields": "node scripts/audit-form-fields.mjs",
     "docker:dev": "NODE_ENV=development docker compose --env-file .env.development up",
     "docker:dev:build": "NODE_ENV=development docker compose --env-file .env.development build --no-cache",
     "docker:dev:down": "NODE_ENV=development docker compose --env-file .env.development down",
     "docker:prod": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production up --remove-orphans",
     "docker:prod:build": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production build --no-cache",
     "docker:prod:down": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production down",
-    "docker:logs:prod": "NODE_ENV=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production logs -f app"
+    "docker:logs:prod": "NODE_ENV=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production logs -f app",
+    "lint": "oxlint --deny-warnings src app.config.ts vitest.config.ts scripts",
+    "typecheck": "tsc --noEmit",
+    "typecheck:compat": "tsc6 --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
@@ -26,6 +31,7 @@
     "@solidjs/meta": "^0.29.4",
     "@solidjs/router": "^0.15.0",
     "@solidjs/start": "^1.1.0",
+    "browser-image-compression": "^2.0.2",
     "solid-js": "^1.9.5",
     "vinxi": "^0.5.7",
     "zod": "^4.3.5"
@@ -36,14 +42,20 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^26.0.0",
-    "@vitest/coverage-v8": "^4.1.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
+    "eslint-plugin-solid": "0.19.0",
     "jsdom": "^29.0.2",
+    "oxlint": "1.79.0",
     "tailwindcss": "^4.0.7",
-    "typescript": "^6.0.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-native": "npm:typescript@7.0.2",
+    "vite": "6.4.1",
     "vite-plugin-solid": "^2.11.12",
-    "vitest": "^4.1.5"
+    "vitest": "5.1.2"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=26.14.0 <27",
+    "pnpm": ">=12.27.0 <13"
   }
 }

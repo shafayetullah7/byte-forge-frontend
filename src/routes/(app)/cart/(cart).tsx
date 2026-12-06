@@ -6,11 +6,17 @@ import {
   ErrorBoundary,
   Suspense,
 } from "solid-js";
-import { createAsync, A } from "@solidjs/router";
-import { useI18n } from "~/i18n";
-import { getCart, invalidateAllCart, updateCartItem, removeCartItem } from "~/lib/api/endpoints/buyer/cart.api";
+import { createAsync, A, useAction } from "@solidjs/router";
+import { useI18n, type Translator } from "~/i18n";
+import { toaster } from "~/components/ui/Toast";
+import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
+import {
+  removeCartItemAction,
+  updateCartItemAction,
+} from "~/lib/cart/cart.actions";
 import type { CartItem } from "~/lib/api/types/cart.types";
 import { formatPrice } from "../plants/constants";
+import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 import { getStockStatusLabel } from "./cart.helpers";
 import {
   ExclamationCircleIcon,
@@ -36,7 +42,9 @@ function LoadingFallback() {
 
 export default function CartPage() {
   const { t } = useI18n();
-  const cart = createAsync(() => getCart());
+  const cart = createAsync(() => getCart(), { deferStream: true });
+  const updateCartTrigger = useAction(updateCartItemAction);
+  const removeCartTrigger = useAction(removeCartItemAction);
   const items = createMemo(() => cart()?.items ?? []);
   const [selectedIds, setSelectedIds] = createSignal<Set<string>>(new Set());
   const [updatingId, setUpdatingId] = createSignal<string | null>(null);
@@ -49,7 +57,8 @@ export default function CartPage() {
   const toggle = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -63,14 +72,26 @@ export default function CartPage() {
 
   const updateQuantity = async (id: string, qty: number) => {
     setUpdatingId(id);
-    try { await updateCartItem(id, { quantity: qty }); }
-    finally { setUpdatingId(null); invalidateAllCart(); }
+    try {
+      const result = await updateCartTrigger({ itemId: id, quantity: qty });
+      if (result?.success === false) {
+        toaster.error(result.error?.message ?? t("common.error"));
+      }
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const removeItem = async (id: string) => {
     setRemovingId(id);
-    try { await removeCartItem(id); }
-    finally { setRemovingId(null); invalidateAllCart(); }
+    try {
+      const result = await removeCartTrigger({ itemId: id });
+      if (result?.success === false) {
+        toaster.error(result.error?.message ?? t("common.error"));
+      }
+    } finally {
+      setRemovingId(null);
+    }
   };
 
   return (
@@ -123,7 +144,7 @@ export default function CartPage() {
                 <div class="lg:col-span-2 space-y-3">
                   <div class="flex items-center justify-between px-1">
                     <button
-                      onClick={allSelected() ? deselectAll : selectAll}
+                      onClick={() => allSelected() ? deselectAll() : selectAll()}
                       class="text-sm text-forest-600 dark:text-forest-400 hover:underline font-medium"
                     >
                       {allSelected() ? t("cart.deselectAll") : t("cart.selectAll")}
@@ -157,10 +178,11 @@ export default function CartPage() {
                             }>
                               {(thumb) => (
                                 <img
-                                  src={thumb().url}
+                                  src={cloudinaryUrl(thumb().url, "thumb")}
                                   alt={item.productName}
                                   class="w-full h-full object-cover"
                                   loading="lazy"
+                                  decoding="async"
                                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
                                 />
                               )}
@@ -217,16 +239,16 @@ export default function CartPage() {
   );
 }
 
-function StockBadge(props: { item: CartItem; t: (key: string, params?: Record<string, any>) => string }) {
-  const info = getStockStatusLabel(props.item.stockStatus, props.item.availableQuantity, props.t);
+function StockBadge(props: { item: CartItem; t: Translator }) {
+  const info = () => getStockStatusLabel(props.item.stockStatus, props.item.availableQuantity, props.t);
   return (
-    <span class={`inline-flex items-center gap-1.5 text-xs font-medium ${info.color}`}>
+    <span class={`inline-flex items-center gap-1.5 text-xs font-medium ${info().color}`}>
       <span class={`w-1.5 h-1.5 rounded-full ${
         props.item.stockStatus === "in_stock" ? "bg-forest-500"
           : props.item.stockStatus === "low_stock" ? "bg-cream-500"
           : "bg-terracotta-500"
       }`} />
-      {info.label}
+      {info().label}
     </span>
   );
 }
