@@ -1,0 +1,96 @@
+name: Frontend modernization baseline
+
+on:
+  push:
+    branches: [refactor/frontend-modernization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+  VITE_API_BASE_URL: http://127.0.0.1:3005
+  VITE_SITE_URL: http://127.0.0.1:3000
+  VITE_APONIKA_REGISTER_URL: http://127.0.0.1:3011/register
+  VITE_CLIENT_TIMEOUT: 30000
+  VITE_SERVER_TIMEOUT: 10000
+  VITE_OIDC_LOGIN_ENABLED: "true"
+
+jobs:
+  baseline:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [inventory, typecheck, unit-tests, build, conventions, production-audit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install existing pinned package manager
+        run: |
+          npm install --global pnpm@10.24.0
+          node --version
+          test "$(pnpm --version)" = 10.24.0
+      - name: Frozen dependency installation
+        run: |
+          pnpm install --frozen-lockfile
+          git diff --exit-code -- package.json pnpm-lock.yaml
+      - name: Prepare evidence directory
+        run: mkdir -p "$RUNNER_TEMP/frontend-baseline"
+      - name: Static inventory
+        if: matrix.check == 'inventory'
+        run: |
+          node scripts/capture-frontend-baseline.mjs > "$RUNNER_TEMP/frontend-baseline/inventory.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/inventory.json"); console.log(JSON.stringify({runtime:r.runtime,trackedFiles:r.trackedFiles,sourceFiles:r.sourceFiles,sourceByArea:r.sourceByArea,tests:r.testFiles.length,routeCandidates:r.routeCandidates.length,indicators:r.indicators,callCounts:r.callCounts,unresolvedLocalImports:r.unresolvedLocalImports.length,largestSourceFiles:r.largestSourceFiles.slice(0,10)},null,2))'
+      - name: Existing TypeScript check
+        if: matrix.check == 'typecheck'
+        run: pnpm exec tsc --noEmit
+      - name: Unit tests (fail on zero tests)
+        if: matrix.check == 'unit-tests'
+        run: pnpm exec vitest run --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/frontend-baseline/vitest.json"
+      - name: Existing production build
+        if: matrix.check == 'build'
+        run: |
+          pnpm build
+          node scripts/capture-frontend-baseline.mjs --build > "$RUNNER_TEMP/frontend-baseline/build.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/build.json"); console.log(JSON.stringify(r.build,null,2))'
+      - name: Existing conventions audits
+        if: matrix.check == 'conventions'
+        shell: bash
+        run: |
+          set +e
+          pnpm audit:defer-stream 2>&1 | tee "$RUNNER_TEMP/frontend-baseline/defer-stream.txt"
+          defer_status=${PIPESTATUS[0]}
+          pnpm audit:form-fields 2>&1 | tee "$RUNNER_TEMP/frontend-baseline/form-fields.txt"
+          form_status=${PIPESTATUS[0]}
+          printf 'defer-stream=%s\nform-fields=%s\n' "$defer_status" "$form_status" | tee "$RUNNER_TEMP/frontend-baseline/conventions-status.txt"
+          test "$defer_status" -eq 0 && test "$form_status" -eq 0
+      - name: Production dependency advisory baseline
+        if: matrix.check == 'production-audit'
+        shell: bash
+        run: |
+          set +e
+          pnpm audit --prod --json > "$RUNNER_TEMP/frontend-baseline/audit.json" 2> "$RUNNER_TEMP/frontend-baseline/audit.stderr"
+          status=$?
+          printf '%s\n' "$status" > "$RUNNER_TEMP/frontend-baseline/audit-exit-code.txt"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/audit.json"); console.log(JSON.stringify(r.metadata?.vulnerabilities ?? r.error ?? "See audit artifact",null,2))'
+          exit "$status"
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-baseline-${{ matrix.check }}-${{ github.sha }}
+          path: ${{ runner.temp }}/frontend-baseline/
+          if-no-files-found: ignore
+          retention-days: 30
