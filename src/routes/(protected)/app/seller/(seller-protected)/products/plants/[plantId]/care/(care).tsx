@@ -1,5 +1,5 @@
-import { For, Show } from "solid-js";
-import { useParams, createAsync } from "@solidjs/router";
+import { For, Show, createMemo } from "solid-js";
+import { useParams } from "@solidjs/router";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { usePlantSectionEdit } from "~/lib/plants/usePlantSectionEdit";
 import { SunIcon } from "~/components/icons";
@@ -14,7 +14,7 @@ export default function CareGuideRoute() {
   const { t } = useI18n();
   const params = useParams();
 
-  const plant = createAsync(
+  const plant = createMemo(
     () => getPlantById(params.plantId as string),
     { deferStream: true },
   );

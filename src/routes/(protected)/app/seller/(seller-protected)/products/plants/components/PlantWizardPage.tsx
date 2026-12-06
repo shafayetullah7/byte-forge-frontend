@@ -1,7 +1,7 @@
 import { normalizeBoundaryError } from "~/components/errors";
 import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onMount } from "solid-js";
 import { createStore } from "solid-js/store";
-import { createAsync, action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
+import { action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
@@ -90,12 +90,12 @@ export function PlantWizardPage() {
   const [searchParams] = useSearchParams();
 
   // Wizard-scoped reference data: no deferStream (parent wizard already gates render).
-  const categoryTree = createAsync(() => getCategoryTree());
+  const categoryTree = createMemo(() => getCategoryTree());
 
   // ---- Tags ----
-  const tags = createAsync(() => getTags());
+  const tags = createMemo(() => getTags());
 
-  const plantAiStatus = createAsync(async () => {
+  const plantAiStatus = createMemo(async () => {
     try {
       return await getPlantAiDraftStatus();
     } catch {

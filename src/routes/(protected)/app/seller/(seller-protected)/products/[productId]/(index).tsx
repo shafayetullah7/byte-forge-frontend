@@ -1,6 +1,6 @@
 import { For, createMemo } from "solid-js";
 import { Errored } from "solid-js";
-import { useParams, createAsync } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
 import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
 import { getSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
@@ -25,23 +25,23 @@ export default function ProductOverviewRoute() {
   const { t } = useI18n();
   const params = useParams();
 
-  const summary = createAsync(
+  const summary = createMemo(
     () => getProductSummary(params.productId as string),
     { deferStream: true },
   );
 
-  const overview = createAsync(
+  const overview = createMemo(
     () => getProductOverview(params.productId as string),
     { deferStream: true },
   );
 
   const stats = MOCK_PRODUCT_STATS;
 
-  const sellerOrdersResponse = createAsync(
+  const sellerOrdersResponse = createMemo(
     () => getSellerOrders({ limit: 50 }),
     { deferStream: true },
   );
-  const reviewResponse = createAsync(
+  const reviewResponse = createMemo(
     () => getSellerProductReviews(params.productId as string),
     { deferStream: true },
   );

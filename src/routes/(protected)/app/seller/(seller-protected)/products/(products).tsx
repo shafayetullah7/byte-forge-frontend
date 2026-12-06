@@ -1,6 +1,6 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { createMemo, createSignal, Show, Loading, Errored, createEffect } from "solid-js";
-import { createAsync } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import { getProducts } from "~/lib/api/endpoints/seller/products.api";
 import type { ProductFilter } from "~/lib/api/types/seller.types";
@@ -61,7 +61,7 @@ export default function ProductsPage() {
     })
   );
 
-  const productsData = createAsync(
+  const productsData = createMemo(
     () => getProducts(filterParams()),
     { deferStream: true }
   );
@@ -87,7 +87,7 @@ export default function ProductsPage() {
   const totalPages = createMemo(() => meta()?.pages ?? 1);
   const totalItems = createMemo(() => meta()?.total ?? 0);
 
-  const statsData = createAsync(
+  const statsData = createMemo(
     () => getProducts({ limit: 100 }),
     { deferStream: true }
   );

@@ -1,7 +1,7 @@
 import { normalizeBoundaryError } from "~/components/errors";
-import { Show } from "solid-js";
+import { Show, createMemo } from "solid-js";
 import { Errored } from "solid-js";
-import { useParams, createAsync } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { usePlantSectionEdit } from "~/lib/plants/usePlantSectionEdit";
 import { useI18n } from "~/i18n";
@@ -21,7 +21,7 @@ export default function OverviewRoute() {
   const { t } = useI18n();
   const params = useParams();
 
-  const plant = createAsync(
+  const plant = createMemo(
     () => getPlantById(params.plantId as string),
     { deferStream: true },
   );

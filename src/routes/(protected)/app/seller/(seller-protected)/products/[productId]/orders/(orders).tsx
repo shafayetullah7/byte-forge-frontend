@@ -1,6 +1,6 @@
 import { createSignal, createMemo, For, Show, Loading } from "solid-js";
 import { Errored } from "solid-js";
-import { useParams, createAsync } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { MagnifyingGlassIcon } from "~/components/icons";
 import { FilterSelect, fieldControlClass } from "~/components/ui";
@@ -21,7 +21,7 @@ export default function ProductOrdersRoute() {
   const [orderSearchQuery, setOrderSearchQuery] = createSignal("");
   const [orderStatusFilter, setOrderStatusFilter] = createSignal("");
 
-  const ordersResponse = createAsync(
+  const ordersResponse = createMemo(
     () =>
       getSellerOrders({
         search: orderSearchQuery() || undefined,

@@ -1,4 +1,4 @@
-import { createAsync, action, useAction, useSubmission } from "@solidjs/router";
+import { action, useAction, useSubmission } from "@solidjs/router";
 import { Loading, createMemo, createEffect, createSignal, Show, For } from "solid-js";
 import { Errored } from "solid-js";
 import Badge from "~/components/ui/Badge";
@@ -107,7 +107,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
   const { t } = useI18n();
   const productId = () => props.productId;
 
-  const inventory = createAsync(
+  const inventory = createMemo(
     () => getProductInventory(productId()),
     { deferStream: true },
   );
@@ -115,7 +115,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
   const [movementPage, setMovementPage] = createSignal(1);
   const [movementFilters, setMovementFilters] = createSignal<MovementFilters>({});
 
-  const movements = createAsync(
+  const movements = createMemo(
     () => getStockMovements(productId(), {
       page: movementPage(),
       limit: 20,

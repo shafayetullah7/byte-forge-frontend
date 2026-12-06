@@ -1,6 +1,6 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, createMemo } from "solid-js";
 import { Errored } from "solid-js";
-import { action, createAsync, useAction, useParams, useSubmission } from "@solidjs/router";
+import { action, useAction, useParams, useSubmission } from "@solidjs/router";
 import {
   ChatBubbleLeftRightIcon,
   CheckBadgeIcon,
@@ -37,7 +37,7 @@ const reportReviewAction = action(
 export default function ProductReviewsRoute() {
   const params = useParams<{ productId: string }>();
   const [reviewFilter, setReviewFilter] = createSignal<number | null>(null);
-  const reviewsData = createAsync(
+  const reviewsData = createMemo(
     () =>
       getSellerProductReviews(params.productId, {
         rating: reviewFilter() ?? undefined,

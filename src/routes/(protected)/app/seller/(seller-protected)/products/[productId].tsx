@@ -1,5 +1,5 @@
 import { Errored, Loading, For, Show, createMemo } from "solid-js";
-import { useParams, useLocation, createAsync, type RouteSectionProps } from "@solidjs/router";
+import { useParams, useLocation, type RouteSectionProps } from "@solidjs/router";
 import Badge from "~/components/ui/Badge";
 import { PageErrorFallback } from "~/components/seller/PageErrorFallback";
 import { getProductSummary } from "~/lib/api/endpoints/seller/products.api";
@@ -19,7 +19,7 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
   const params = useParams();
   const location = useLocation();
 
-  const product = createAsync(
+  const product = createMemo(
     () => getProductSummary(params.productId as string),
     { deferStream: true },
   );

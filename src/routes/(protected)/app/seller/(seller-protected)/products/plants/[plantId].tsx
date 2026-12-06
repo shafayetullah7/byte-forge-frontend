@@ -1,6 +1,6 @@
 import { normalizeBoundaryError } from "~/components/errors";
 import { Errored, Loading, Show, For, createMemo } from "solid-js";
-import { useParams, useLocation, createAsync, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
+import { useParams, useLocation, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { ChevronLeftIcon, ChevronRightIcon, ExclamationCircleIcon, ArrowTopRightOnSquareIcon } from "~/components/icons";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { useI18n } from "~/i18n";
@@ -17,7 +17,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
   const params = useParams();
   const location = useLocation();
 
-  const plant = createAsync(
+  const plant = createMemo(
     () => getPlantById(params.plantId as string),
     { deferStream: true }
   );

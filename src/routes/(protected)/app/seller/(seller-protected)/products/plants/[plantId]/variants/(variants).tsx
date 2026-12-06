@@ -1,7 +1,7 @@
 import { normalizeBoundaryError } from "~/components/errors";
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createSignal, createMemo } from "solid-js";
 import { Errored } from "solid-js";
-import { useParams, createAsync } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { usePlantSectionEdit } from "~/lib/plants/usePlantSectionEdit";
 import { fromPlantDetailToForm, createEmptyVariant } from "~/lib/types/plant-form";
@@ -33,7 +33,7 @@ export default function VariantsRoute() {
   const [addingVariant, setAddingVariant] = createSignal(false);
   const [variantToRemove, setVariantToRemove] = createSignal<string | null>(null);
 
-  const plant = createAsync(
+  const plant = createMemo(
     () => getPlantById(params.plantId as string),
     { deferStream: true }
   );

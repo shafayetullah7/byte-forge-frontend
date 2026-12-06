@@ -1,7 +1,7 @@
 import type { Accessor } from "solid-js";
 import { Show, createMemo, onMount } from "solid-js";
 import type { SetStoreFunction } from "solid-js/store";
-import { createAsync } from "@solidjs/router";
+
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import { useI18n } from "~/i18n";
 import { useImageUpload } from "~/lib/hooks/useImageUpload";
@@ -30,8 +30,8 @@ export function PlantSectionFieldEditor(props: {
 }) {
   const { t } = useI18n();
   // Modal-scoped reference data: no deferStream (editor mounts after parent data is ready).
-  const categoryTree = createAsync(() => getCategoryTree());
-  const tags = createAsync(() => getTags());
+  const categoryTree = createMemo(() => getCategoryTree());
+  const tags = createMemo(() => getTags());
   const selectOptions = usePlantSelectOptions(t);
 
   const thumbnailUpload = useImageUpload({

@@ -1,5 +1,5 @@
 import { createSignal, createMemo, For, Show, Loading, createEffect } from "solid-js";
-import { createAsync, useNavigate } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
@@ -103,18 +103,18 @@ export default function PlantsPage() {
     sortOrder: sortOrder(),
   }));
 
-  const apiData = createAsync(
+  const apiData = createMemo(
     () => getPlants(filterParams()),
     { deferStream: true }
   );
 
-  const statsData = createAsync(
+  const statsData = createMemo(
     () => getPlants({ limit: 100 }),
     { deferStream: true }
   );
 
-  const categoryTreeData = createAsync(() => getCategoryTree(), { deferStream: true });
-  const tagGroupsData = createAsync(() => getTags(), { deferStream: true });
+  const categoryTreeData = createMemo(() => getCategoryTree(), { deferStream: true });
+  const tagGroupsData = createMemo(() => getTags(), { deferStream: true });
 
   // Stable signal pattern - keeps showing old data during refetch (prevents blinking)
   const [stablePlants, setStablePlants] = createSignal<PlantListResponse | undefined>(undefined);
