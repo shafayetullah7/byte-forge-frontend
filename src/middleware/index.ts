@@ -1,15 +1,10 @@
-/**
- * Authentication middleware for SolidStart.
- *
- * `bfAccessToken` is set on the API host (`:3005`), not the storefront.
- * Presence of that cookie on this origin is not a session. Protected routes
- * use `requireAuth` from `~/lib/auth/guards` (`oidc-check`).
- */
-import { createMiddleware } from "@solidjs/start/middleware";
+import type { StartMiddleware } from "@solidjs/vite-plugin";
 
-export default createMiddleware({
-  onRequest: async (event) => {
-    event.locals.isAuthenticated = false;
-    event.locals.sessionId = null;
-  },
-});
+// Authentication is determined by the API session check in protected route guards.
+const middleware: StartMiddleware = async (event, next) => {
+  event.locals.isAuthenticated = false;
+  event.locals.sessionId = null;
+  return next();
+};
+
+export default [middleware];

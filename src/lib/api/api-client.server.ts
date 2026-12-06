@@ -1,37 +1,14 @@
 import { getSetCookies } from "./response-cookies";
-import { appendResponseHeader, type HTTPEvent } from "vinxi/http";
 
 type SsrRequestEvent = {
-  nativeEvent: {
-    node: {
-      res: {
-        headersSent: boolean;
-        writableEnded: boolean;
-      };
-    };
-  };
+  response?: { committed: boolean; headers: Headers };
 };
 
-/** Forward API Set-Cookie headers onto the SolidStart SSR response. */
-export async function propagateSetCookies(
-  event: unknown,
-  response: Response,
-): Promise<void> {
-  const setCookies = getSetCookies(response);
-  if (setCookies.length === 0) return;
-
-  const ssrEvent = event as SsrRequestEvent;
-  const isResponseFinished =
-    ssrEvent.nativeEvent.node.res.headersSent ||
-    ssrEvent.nativeEvent.node.res.writableEnded;
-
-  if (isResponseFinished) return;
-
-  for (const cookie of setCookies) {
-    appendResponseHeader(
-      ssrEvent.nativeEvent as HTTPEvent,
-      "Set-Cookie",
-      cookie,
-    );
+/** Forward API cookies only while the SSR response can still be modified. */
+export async function propagateSetCookies(event: unknown, response: Response): Promise<void> {
+  const target = (event as SsrRequestEvent | undefined)?.response;
+  if (!target || target.committed) return;
+  for (const cookie of getSetCookies(response)) {
+    target.headers.append("Set-Cookie", cookie);
   }
 }

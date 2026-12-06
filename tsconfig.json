@@ -6,15 +6,17 @@
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
     "allowJs": true,
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true,
     "types": [
-      "vinxi/types/client",
       "node",
-      "vitest/globals"
+      "vite/client",
+      "vitest/globals",
+      "filesystem-routing/types",
+      "@solidjs/vite-plugin/virtual-modules"
     ],
     "isolatedModules": true,
     "paths": {

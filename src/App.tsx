@@ -1,15 +1,13 @@
 import { MetaProvider, Title, Meta } from "@solidjs/meta";
-import { Router } from "@solidjs/router";
-import { FileRoutes } from "@solidjs/start/router";
-import { Suspense, createEffect } from "solid-js";
+import { Router } from "./router";
+import { Loading, createEffect } from "solid-js";
 import { revalidate } from "@solidjs/router";
 import { Toaster } from "~/components/ui/Toast";
 import { I18nContext, createI18n, type Locale } from "~/i18n";
 import { ThemeProvider, Theme } from "~/lib/context/theme-context";
-import { getRequestEvent, isServer } from "solid-js/web";
+import { getRequestEvent, isServer } from "@solidjs/web";
 import { AutoTokenRefreshProvider } from "~/lib/hooks/useTokenRefresh";
 import "./app.css";
-// import { parseCookies } from "vinxi/http";
 
 function getInitialLocale(): Locale {
   if (isServer) {
@@ -52,8 +50,7 @@ export default function App() {
   const i18n = createI18n(initialLocale);
 
   // Sync cookie when locale changes
-  createEffect(() => {
-    const loc = i18n.locale();
+  createEffect(() => i18n.locale(), (loc) => {
     if (!isServer) {
       document.cookie = `locale=${loc}; path=/; max-age=31536000; SameSite=Lax`;
     }
@@ -61,8 +58,7 @@ export default function App() {
 
   // Revalidate localized queries when locale changes
   let prevLocale = initialLocale;
-  createEffect(() => {
-    const newLocale = i18n.locale();
+  createEffect(() => i18n.locale(), (newLocale) => {
     if (prevLocale !== newLocale) {
       revalidate();
       prevLocale = newLocale;
@@ -72,8 +68,8 @@ export default function App() {
   return (
     <I18nContext.Provider value={i18n}>
       <ThemeProvider initialTheme={initialTheme}>
-        <Router
-          root={(props) => (
+        <Router>
+          {(props) => (
             <MetaProvider>
               <Title>Byte Forge</Title>
               <Meta
@@ -83,7 +79,7 @@ export default function App() {
               <Meta property="og:site_name" content="Byte Forge" />
               <Meta property="og:type" content="website" />
               <Meta name="twitter:card" content="summary_large_image" />
-              <Suspense
+              <Loading
                 fallback={
                   <div class="flex items-center justify-center min-h-screen">
                     <div class="w-8 h-8 border-2 border-forest-600 border-t-transparent rounded-full animate-spin" />
@@ -93,11 +89,9 @@ export default function App() {
                 <AutoTokenRefreshProvider />
                 {props.children}
                 <Toaster />
-              </Suspense>
+              </Loading>
             </MetaProvider>
           )}
-        >
-          <FileRoutes />
         </Router>
       </ThemeProvider>
     </I18nContext.Provider>
