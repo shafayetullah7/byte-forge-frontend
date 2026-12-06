@@ -366,8 +366,6 @@ export function fromPlantDetailToForm(plant: import("~/lib/api/types/seller.type
   const details = plant.plantDetails;
   const care = plant.careInstructions;
 
-  const emptySection = (): CareGuideSection => ({ ...emptyCareGuideSection });
-
   return {
     thumbnail: plant.thumbnail
       ? { id: plant.thumbnail.id, url: plant.thumbnail.url }

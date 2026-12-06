@@ -9,7 +9,6 @@ import { placeOrderAction } from "./actions";
 import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
 import type { Address } from "~/lib/api/types/address.types";
 import type {
-  PriceBreakdown,
   PriceBreakdownResponse,
   PaymentMethod,
   CheckoutPaymentMethodOption,

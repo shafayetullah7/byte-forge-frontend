@@ -44,14 +44,10 @@ export const sellerShopsApi = {
    * Apply to create a new shop (become a seller)
    */
   create: async (data: ApplyAsSellerRequest): Promise<Shop> => {
-    try {
-      return await fetcher<Shop>("/api/v1/user/seller/shops/apply", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
-    } catch (error: any) {
-      throw error;
-    }
+    return fetcher<Shop>("/api/v1/user/seller/shops/apply", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   },
 
   /**

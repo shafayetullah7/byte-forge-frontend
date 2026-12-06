@@ -200,11 +200,11 @@ export default function ShippingRatesPage() {
   };
 
   const handleCostChange = (districtId: string, val: string) => {
-    setPendingCosts(districtId, (prev) => ({ ...(prev || {}), cost: val }));
+    setPendingCosts(districtId, (prev) => ({ ...prev, cost: val }));
   };
 
   const handleCostPerKgChange = (districtId: string, val: string) => {
-    setPendingCosts(districtId, (prev) => ({ ...(prev || {}), costPerKg: val }));
+    setPendingCosts(districtId, (prev) => ({ ...prev, costPerKg: val }));
   };
 
   return (
@@ -330,7 +330,8 @@ export default function ShippingRatesPage() {
                             onToggleSelect={(id) =>
                               setSelectedIds((prev) => {
                                 const next = new Set(prev);
-                                next.has(id) ? next.delete(id) : next.add(id);
+                                if (next.has(id)) next.delete(id);
+                                else next.add(id);
                                 return next;
                               })
                             }

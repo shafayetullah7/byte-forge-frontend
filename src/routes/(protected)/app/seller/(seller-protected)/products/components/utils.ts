@@ -1,6 +1,6 @@
 import type { ProductFilter } from "~/lib/api/types/seller.types";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
-import type { ProductType, ProductStatus } from "~/lib/api/types/seller.types";
+import type { ProductType } from "~/lib/api/types/seller.types";
 import {
   CubeIcon,
   HeartIcon,

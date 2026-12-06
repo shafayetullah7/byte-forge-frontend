@@ -1,7 +1,6 @@
 import { query } from "@solidjs/router";
 import { fetcher } from "../../api-client";
 import type {
-  ProductListItem,
   ProductListResponse,
   ProductFilter,
   ProductDetail,
