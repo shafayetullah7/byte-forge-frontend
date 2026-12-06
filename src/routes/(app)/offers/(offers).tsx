@@ -1,6 +1,6 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
-import { For, Show } from "solid-js";
-import { createAsync, type RouteDefinition } from "@solidjs/router";
+import { For, Show, createMemo } from "solid-js";
+import { type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { SparklesIcon } from "~/components/icons";
 import { CampaignOfferCard } from "~/components/offers/CampaignOfferCard";
@@ -17,7 +17,7 @@ export const route = {
 
 export default function OffersPage() {
   const { t } = useI18n();
-  const campaigns = createAsync(() => listOffersCampaigns(), { deferStream: true });
+  const campaigns = createMemo(() => listOffersCampaigns(), { deferStream: true });
 
   if (!config.campaignsEnabled) {
     return <RouteRedirect href="/" />;

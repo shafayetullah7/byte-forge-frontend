@@ -1,6 +1,6 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
-import { Show } from "solid-js";
-import { createAsync, useParams, type RouteDefinition } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -30,7 +30,7 @@ export default function ShopArticleDetailPage() {
     );
   }
 
-  const articleQuery = createAsync(async () => {
+  const articleQuery = createMemo(async () => {
     try {
       const envelope = await getArticleDetail(params.slug, params.articleSlug);
       return mapApiArticle(unwrapSuccess(envelope));

@@ -1,5 +1,5 @@
-import { Show } from "solid-js";
-import { createAsync, useParams } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
+import { useParams } from "@solidjs/router";
 import { Title } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
 import { getShopBySlug } from "~/lib/public-shops/public-shop.service";
@@ -11,7 +11,7 @@ export default function ShopReviewsPage() {
 
   const slug = () => params.slug;
 
-  const shop = createAsync(() => getShopBySlug(slug()), { deferStream: true });
+  const shop = createMemo(() => getShopBySlug(slug()), { deferStream: true });
 
   const reviewLabels = () => ({
     reviews: t("public.shops.detail.reviews"),

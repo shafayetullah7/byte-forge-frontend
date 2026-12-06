@@ -1,5 +1,5 @@
 import { createSignal, createMemo, Show } from "solid-js";
-import { createAsync, useParams } from "@solidjs/router";
+import { useParams } from "@solidjs/router";
 import { Title } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
 import { getShopBySlug, getShopProducts } from "~/lib/public-shops/public-shop.service";
@@ -12,7 +12,7 @@ export default function ShopProductsPage() {
 
   const slug = () => params.slug;
 
-  const shop = createAsync(() => getShopBySlug(slug()), { deferStream: true });
+  const shop = createMemo(() => getShopBySlug(slug()), { deferStream: true });
   const [productSearch, setProductSearch] = createSignal("");
   const [productCategory, setProductCategory] = createSignal("");
   const [productSort, setProductSort] = createSignal<PublicProductSortOption>("popular");
@@ -24,7 +24,7 @@ export default function ShopProductsPage() {
     sort: productSort(),
   }));
 
-  const products = createAsync(
+  const products = createMemo(
     () =>
       getShopProducts(productParams().slug, {
         search: productParams().search,

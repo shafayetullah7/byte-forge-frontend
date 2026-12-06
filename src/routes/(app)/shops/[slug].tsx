@@ -1,5 +1,5 @@
-import { createEffect, Show } from "solid-js";
-import { useParams, useSearchParams, useNavigate, createAsync, useAction, useSubmission, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
+import { createEffect, Show, createMemo } from "solid-js";
+import { useParams, useSearchParams, useNavigate, useAction, useSubmission, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -35,7 +35,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
   const slug = () => params.slug;
 
-  const shop = createAsync(() => getShopBySlug(slug()), { deferStream: true });
+  const shop = createMemo(() => getShopBySlug(slug()), { deferStream: true });
   const session = useSession();
 
   const followTrigger = useAction(toggleShopFollowAction);

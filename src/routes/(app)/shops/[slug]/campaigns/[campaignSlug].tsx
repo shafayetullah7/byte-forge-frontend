@@ -1,6 +1,6 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
-import { For, Show } from "solid-js";
-import { createAsync, useParams, type RouteDefinition } from "@solidjs/router";
+import { For, Show, createMemo } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -31,7 +31,7 @@ export default function ShopCampaignDetailPage() {
     );
   }
 
-  const campaignQuery = createAsync(async () => {
+  const campaignQuery = createMemo(async () => {
     try {
       const envelope = await getCampaignDetail(params.slug, params.campaignSlug);
       return mapApiCampaign(unwrapSuccess(envelope));

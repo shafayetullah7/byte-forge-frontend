@@ -1,6 +1,6 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { createSignal, createMemo, createEffect, Show, Errored, onCleanup } from "solid-js";
-import { createAsync, useSearchParams, type RouteDefinition } from "@solidjs/router";
+import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
 import type { PublicPlantFilter } from "~/lib/api/types/public/plants.types";
@@ -137,8 +137,8 @@ export default function PlantsPage() {
     sortOrder: sortOrder(),
   }));
 
-  const categoryTree = createAsync(() => getCategoryTree(), { deferStream: true });
-  const tagGroups = createAsync(() => getTags(), { deferStream: true });
+  const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
+  const tagGroups = createMemo(() => getTags(), { deferStream: true });
 
   const allTags = createMemo(() => {
     const groups = tagGroups();
@@ -152,7 +152,7 @@ export default function PlantsPage() {
     return result;
   });
 
-  const plantsData = createAsync(
+  const plantsData = createMemo(
     () => getPublicPlants(filterParams()),
     { deferStream: true }
   );

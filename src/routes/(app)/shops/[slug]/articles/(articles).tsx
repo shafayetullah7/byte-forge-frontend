@@ -1,7 +1,7 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Meta } from "@solidjs/meta";
-import { createAsync, useParams, type RouteDefinition } from "@solidjs/router";
-import { Show } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
 import { config } from "~/lib/config";
 import { useI18n } from "~/i18n";
 import { getShopArticles } from "~/lib/public-shops/public-shop.service";
@@ -24,7 +24,7 @@ export default function ShopArticlesPage() {
     );
   }
 
-  const articles = createAsync(() => getShopArticles(params.slug), { deferStream: true });
+  const articles = createMemo(() => getShopArticles(params.slug), { deferStream: true });
 
   const labels = () => ({
     totalArticles: t("public.shops.detail.totalArticles"),

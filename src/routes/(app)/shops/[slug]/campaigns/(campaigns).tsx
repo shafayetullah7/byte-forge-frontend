@@ -1,7 +1,7 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Meta } from "@solidjs/meta";
-import { createAsync, useParams, type RouteDefinition } from "@solidjs/router";
-import { Show } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
 import {
@@ -33,8 +33,8 @@ export default function ShopCampaignsPage() {
     );
   }
 
-  const campaigns = createAsync(() => getShopCampaigns(params.slug), { deferStream: true });
-  const highlights = createAsync(() => getShopCampaignHighlights(params.slug), { deferStream: true });
+  const campaigns = createMemo(() => getShopCampaigns(params.slug), { deferStream: true });
+  const highlights = createMemo(() => getShopCampaignHighlights(params.slug), { deferStream: true });
 
   const labels = () => ({
     highlightPrefix: t("public.shops.detail.highlightPrefix"),

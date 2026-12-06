@@ -1,6 +1,6 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { For, Show, createSignal, Loading, Errored, createMemo, createEffect } from "solid-js";
-import { createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -68,7 +68,7 @@ export default function PlantDetailPage() {
   const { t } = useI18n();
   const params = useParams<{ slug: string }>();
   const session = useSession();
-  const plant = createAsync(() => getPlantBySlug(params.slug), { deferStream: true });
+  const plant = createMemo(() => getPlantBySlug(params.slug), { deferStream: true });
   const [selectedVariant, setSelectedVariant] = createSignal<string | undefined>(undefined);
   const [quantity, setQuantity] = createSignal(1);
 

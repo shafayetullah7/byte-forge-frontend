@@ -1,5 +1,5 @@
 import { createSignal, createMemo, createEffect, Show, For, onCleanup } from "solid-js";
-import { createAsync, useSearchParams, type RouteDefinition } from "@solidjs/router";
+import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { listShops } from "~/lib/public-shops/public-shop.service";
 import type { PublicShopSortOption } from "~/lib/types/public/shops.types";
@@ -79,7 +79,7 @@ export default function ShopsDirectoryPage() {
     limit: 9,
   }));
 
-  const shopsResult = createAsync(() => listShops(filterParams()), { deferStream: true });
+  const shopsResult = createMemo(() => listShops(filterParams()), { deferStream: true });
 
   const sortOptions = () => [
     { value: "popular", label: t("public.shops.directory.sortPopular") },

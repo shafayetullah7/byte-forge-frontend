@@ -1,5 +1,5 @@
-import { Loading, type Component } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Loading, type Component, createMemo } from "solid-js";
+
 import { useI18n } from "~/i18n";
 import { getPublicPlantReviews } from "~/lib/api/endpoints/public/reviews.api";
 import ReviewsSection from "./ReviewsSection";
@@ -23,7 +23,7 @@ function ReviewsLoadingFallback() {
 
 const PlantReviewsContent: Component<{ slug: string }> = (props) => {
   const { t } = useI18n();
-  const reviewData = createAsync(() => getPublicPlantReviews(props.slug));
+  const reviewData = createMemo(() => getPublicPlantReviews(props.slug));
 
   return (
     <ReviewsSection
