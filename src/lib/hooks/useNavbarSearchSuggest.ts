@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { getSearchSuggest } from "~/lib/api/endpoints/public/search.api";
 import type { SearchSuggestItem } from "~/lib/api/types/public/search.types";
 
@@ -13,8 +13,7 @@ export function useNavbarSearchSuggest(query: () => string) {
   const [status, setStatus] = createSignal<NavbarSearchSuggestStatus>("idle");
   const [activeIndex, setActiveIndex] = createSignal(-1);
 
-  createEffect(() => {
-    const trimmed = query().trim().slice(0, MAX_QUERY_LENGTH);
+  createEffect(() => query().trim().slice(0, MAX_QUERY_LENGTH), (trimmed) => {
 
     if (trimmed.length < MIN_QUERY_LENGTH) {
       setItems([]);
@@ -29,6 +28,7 @@ export function useNavbarSearchSuggest(query: () => string) {
     const timer = setTimeout(() => {
       void getSearchSuggest(trimmed, { signal: controller.signal })
         .then((data) => {
+          if (controller.signal.aborted) return;
           setItems(data.items ?? []);
           setStatus("ready");
           setActiveIndex(-1);
@@ -49,10 +49,10 @@ export function useNavbarSearchSuggest(query: () => string) {
         });
     }, DEBOUNCE_MS);
 
-    onCleanup(() => {
+    return () => {
       clearTimeout(timer);
       controller.abort();
-    });
+    };
   });
 
   const panelOpen = () => {

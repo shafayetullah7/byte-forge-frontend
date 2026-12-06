@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { ChevronDownIcon, CheckIcon } from "~/components/icons";
 import { fieldControlClass, type FieldSize } from "./field-styles";
 
@@ -29,7 +29,8 @@ export function FilterSelect(props: FilterSelectProps) {
     selectedOption() ? selectedOption()!.label : (props.placeholder || "Select...")
   );
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-filter-select]")) {

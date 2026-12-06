@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { HashtagIcon, ChevronDownIcon, CheckIcon } from "~/components/icons";
 import { fieldControlClass, type FieldSize } from "./field-styles";
 
@@ -40,7 +40,8 @@ export function TagMultiSelect(props: TagMultiSelectProps) {
       .filter((group) => group.tags.length > 0);
   });
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-tag-multiselect]")) {

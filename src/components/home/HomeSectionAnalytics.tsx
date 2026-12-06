@@ -1,5 +1,5 @@
-import { onMount, onCleanup } from "solid-js";
-import { isServer } from "solid-js/web";
+import { onSettled } from "solid-js";
+import { isServer } from "@solidjs/web";
 import { dispatchHomeAnalytics } from "~/lib/analytics/home-analytics";
 
 const IMPRESSION_THRESHOLD = 0.25;
@@ -10,7 +10,7 @@ function isHomePath(pathname: string): boolean {
 }
 
 export function HomeSectionAnalytics() {
-  onMount(() => {
+  onSettled(() => {
     if (isServer) return;
 
     const root = document.getElementById(HOME_ANALYTICS_ROOT_ID);
@@ -67,11 +67,11 @@ export function HomeSectionAnalytics() {
 
     document.addEventListener("click", onClick, true);
 
-    onCleanup(() => {
+    return () => {
       intersectionObserver.disconnect();
       mutationObserver.disconnect();
       document.removeEventListener("click", onClick, true);
-    });
+    };
   });
 
   return null;

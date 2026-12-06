@@ -1,5 +1,5 @@
-import { createSignal, createMemo, Show, For, onMount, onCleanup } from "solid-js";
-import { isServer } from "solid-js/web";
+import { createSignal, createMemo, Show, For, onSettled } from "solid-js";
+import { isServer } from "@solidjs/web";
 import {
   fieldControlClass,
   fieldError,
@@ -53,16 +53,10 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
     }
   };
 
-  onMount(() => {
-    if (!isServer) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-  });
-
-  onCleanup(() => {
-    if (!isServer) {
-      document.removeEventListener("mousedown", handleClickOutside);
-    }
+  onSettled(() => {
+    if (isServer) return;
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   });
 
   const handleToggle = () => {

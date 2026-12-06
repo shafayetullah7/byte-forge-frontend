@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { ChevronDownIcon, CheckIcon, FolderIcon } from "~/components/icons";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import {
@@ -91,7 +91,8 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
     selectedNode() ? selectedNode()!.name : (props.placeholder || "Select a category")
   );
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-category-tree-select]")) setIsOpen(false);
