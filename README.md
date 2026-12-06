@@ -47,3 +47,7 @@ pnpm build
 pnpm start
 ```
 # byte-forge-frontend
+
+## Code quality
+
+Run `pnpm lint` for Oxlint and Solid 1 reactivity diagnostics. Existing warnings are tracked in the modernization plan; do not suppress them merely to obtain a green check. The Solid 2 migration must review the plugin settings separately.

@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [inventory, typecheck, unit-tests, build, conventions, production-audit]
+        check: [inventory, typecheck, unit-tests, lint, build, conventions, production-audit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +48,12 @@ jobs:
       - name: Unit tests (fail on zero tests)
         if: matrix.check == 'unit-tests'
         run: pnpm exec vitest run --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/frontend-baseline/vitest.json"
+      - name: Lint source and tooling
+        if: matrix.check == 'lint'
+        shell: bash
+        run: |
+          pnpm lint --format json > "$RUNNER_TEMP/frontend-baseline/lint.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/lint.json"); const counts={}; for(const d of r.diagnostics??[]) {const key=d.code??"unknown"; counts[key]=(counts[key]??0)+1;} console.log(JSON.stringify({diagnostics:r.diagnostics?.length,counts},null,2))'
       - name: Existing production build
         if: matrix.check == 'build'
         run: |
