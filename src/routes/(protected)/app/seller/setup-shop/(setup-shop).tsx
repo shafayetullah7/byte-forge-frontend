@@ -67,26 +67,19 @@ export default function SetupShop() {
     const [isSlugManual, setIsSlugManual] = createSignal(false);
 
     // Auto-generate slug when English shop name changes (if not manual)
-    createEffect(() => {
-        const englishName = translations.en.name;
-        if (!isSlugManual() && englishName) {
+    createEffect(() => [translations.en.name, isSlugManual()] as const, ([englishName, manual]) => {
+        if (!manual && englishName) {
             setShopSlug(slugify(englishName));
-        } else if (!isSlugManual() && !englishName) {
+        } else if (!manual && !englishName) {
             setShopSlug("");
         }
     });
 
     // Redirect users who already have a shop
-    createEffect(() => {
-        const currentShop = shop();
+    createEffect(shop, (currentShop) => {
         if (currentShop) {
             navigate("/app/seller/my-shop", { replace: true });
         }
-    });
-
-    // Clear errors when form changes
-    createEffect(() => {
-        setErrors({});
     });
 
     // Image upload hooks
@@ -105,9 +98,9 @@ export default function SetupShop() {
     });
 
     // Handle submission error with specific error code handling
-    createEffect(() => {
-        if (submission.error) {
-            const error = submission.error as any;
+    createEffect(() => submission.error, (submissionError) => {
+        if (submissionError) {
+            const error = submissionError as any;
             const errorData = error.response;
             const errorCode = errorData?.error;
             

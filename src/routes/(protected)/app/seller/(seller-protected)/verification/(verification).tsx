@@ -1,4 +1,4 @@
-import { createSignal, Show, Loading, createEffect, onMount, createMemo } from 'solid-js';
+import { createSignal, Show, Loading, createEffect, onSettled, createMemo } from 'solid-js';
 import { useNavigate, action, useSubmission, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
@@ -60,17 +60,18 @@ export default function VerificationPage() {
     );
 
     // Handle server errors from the action - show in toast
-    createEffect(() => {
-        const result = submission.result;
+    createEffect(() => submission.result, (result) => {
         if (result && result.success === false && result.error) {
             const errorMessage = result.error.message || t('seller.verification.submissionFailed');
             
             // Handle specific error cases
             if (errorMessage.includes('already pending') || errorMessage.includes('already reviewing')) {
                 // Refresh verification data to show current status
-                setTimeout(() => {
+                const timer = setTimeout(() => {
                     revalidate("seller-shop-verification");
                 }, 500);
+                toaster.error(errorMessage);
+                return () => clearTimeout(timer);
             }
             
             toaster.error(errorMessage);
@@ -78,8 +79,8 @@ export default function VerificationPage() {
     });
 
     // Handle successful submission
-    createEffect(() => {
-        if (submission.result?.success) {
+    createEffect(() => submission.result, (result) => {
+        if (result?.success) {
             toaster.success(t('seller.verification.submittedSuccessfully'));
             setShowForm(false);
             // Cache automatically invalidated by action
@@ -100,7 +101,6 @@ export default function VerificationPage() {
     };
 
     const handleSubmit = (data: VerificationFormData) => {
-        console.log('[VerificationPage] Submitting verification data:', JSON.stringify(data, null, 2));
         submitAction(data);
     };
 
@@ -112,7 +112,7 @@ export default function VerificationPage() {
         setShowForm(false);
     };
 
-    onMount(() => {
+    onSettled(() => {
         // Auto-show form only if we're sure no verification record exists
         // Check for null explicitly (not undefined, which means still loading)
         const verification = verificationData();

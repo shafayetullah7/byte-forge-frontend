@@ -1,4 +1,4 @@
-import { createSignal, createEffect, on, untrack, Show } from 'solid-js';
+import { createSignal, createEffect, untrack, Show } from 'solid-js';
 import { useAction } from '@solidjs/router';
 import { FileUpload } from '~/components/ui/FileUpload';
 import { deleteMediaAction, uploadMediaAction } from '~/lib/media/media.actions';
@@ -28,14 +28,14 @@ export function DocumentUploader(props: DocumentUploaderProps) {
     const [fileSize, setFileSize] = createSignal<number | null>(null);
     const [isUploading, setIsUploading] = createSignal(false);
 
-    createEffect(on(() => props.previewUrl, (url) => {
+    createEffect(() => props.previewUrl, (url) => {
         if ((url ?? null) !== previewUrl()) {
             setPreviewUrl(url ?? null);
             setFileName(null);
             setFileType(null);
             setFileSize(null);
         }
-    }, { defer: true }));
+    });
 
     const handleFileSelect = async (file: File) => {
         const maxSizeMB = props.maxSizeMB || 10;

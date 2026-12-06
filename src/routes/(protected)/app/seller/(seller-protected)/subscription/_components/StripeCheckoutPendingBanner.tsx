@@ -1,4 +1,4 @@
-import { createSignal, createEffect, onCleanup, Show } from "solid-js";
+import { createSignal, createEffect, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import {
   getSellerSubscription,
@@ -23,8 +23,9 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
   const [pending, setPending] = createSignal(false);
   const [timedOut, setTimedOut] = createSignal(false);
 
-  createEffect(() => {
-    if (props.isActive) {
+  createEffect(() => props.isActive, (active) => {
+    if (typeof window === "undefined") return;
+    if (active) {
       if (isStripeCheckoutPending()) {
         clearStripeCheckoutPending();
       }
@@ -43,6 +44,7 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
 
     const startedAt = Date.now();
     let cancelled = false;
+    let timer: number | undefined;
 
     const poll = async () => {
       if (cancelled || props.isActive) return;
@@ -50,6 +52,7 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
       invalidateSellerSubscription();
       try {
         const subscription = await getSellerSubscription();
+        if (cancelled || props.isActive) return;
         if (subscription.active) {
           clearStripeCheckoutPending();
           props.onActivated?.(subscription);
@@ -61,19 +64,21 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
         // Keep polling until timeout.
       }
 
+      if (cancelled || props.isActive) return;
       if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
         setTimedOut(true);
         return;
       }
 
-      window.setTimeout(poll, POLL_INTERVAL_MS);
+      timer = window.setTimeout(poll, POLL_INTERVAL_MS);
     };
 
     void poll();
 
-    onCleanup(() => {
+    return () => {
       cancelled = true;
-    });
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   });
 
   return (

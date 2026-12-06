@@ -118,16 +118,15 @@ export default function ShippingRatesPage() {
     return { total, configured, freeCount, avg: configured > 0 ? Math.round(costSum / (configured > 0 ? allDistricts().filter((d) => parseFloat(d.cost) > 0).length : 1)) : 0 };
   });
 
-  createEffect(() => {
-    const result = submission.result;
+  createEffect(() => submission.result, (result) => {
     if (result && result.success === false && result.error) {
       toaster.error(result.error.message || t("seller.shippingRates.updateFailed"));
     }
   });
 
-  createEffect(() => {
-    if (submission.result?.success && !submission.pending) {
-      toaster.success(submission.result.message || t("seller.shippingRates.ratesUpdated"));
+  createEffect(() => [submission.result, submission.pending] as const, ([result, pending]) => {
+    if (result?.success && !pending) {
+      toaster.success(result.message || t("seller.shippingRates.ratesUpdated"));
     }
   });
 

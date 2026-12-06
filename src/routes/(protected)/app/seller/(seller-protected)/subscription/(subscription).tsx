@@ -37,9 +37,7 @@ export default function SellerSubscriptionPage() {
     return getPurchasablePlans(data.availablePlans);
   });
 
-  createEffect(() => {
-    const plans = purchasablePlans();
-    const current = selectedPlanId();
+  createEffect(() => [purchasablePlans(), selectedPlanId()] as const, ([plans, current]) => {
     if (plans.length === 0) {
       setSelectedPlanId(null);
       return;

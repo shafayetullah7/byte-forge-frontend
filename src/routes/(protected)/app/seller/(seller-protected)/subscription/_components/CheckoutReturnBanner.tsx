@@ -1,4 +1,4 @@
-import { createEffect, on } from "solid-js";
+import { createEffect } from "solid-js";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
@@ -16,7 +16,6 @@ export function CheckoutReturnBanner() {
   const { t } = useI18n();
 
   createEffect(
-    on(
       () => readCheckoutParam(searchParams.checkout),
       (checkout) => {
         if (!checkout) return;
@@ -31,7 +30,6 @@ export function CheckoutReturnBanner() {
 
         navigate("/app/seller/subscription", { replace: true });
       },
-    ),
   );
 
   return null;
