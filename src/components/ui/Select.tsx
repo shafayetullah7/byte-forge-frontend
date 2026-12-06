@@ -26,7 +26,7 @@ export interface SelectProps
 export function Select(props: SelectProps) {
   const local = props;
   const rest = () => {
-    const { label, options, error, class, value, id, placeholder, required, size, ...attributes } = props;
+    const { label, options, error, class: _class, value, id, placeholder, required, size, ...attributes } = props;
     return attributes;
   };
   const labelId = () => local.label

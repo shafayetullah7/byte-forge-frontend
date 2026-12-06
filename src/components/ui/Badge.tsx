@@ -7,7 +7,7 @@ export interface BadgeProps extends JSX.HTMLAttributes<HTMLSpanElement> {
 export default function Badge(props: BadgeProps) {
   const local = props;
   const others = () => {
-    const { variant, class, children, ...attributes } = props;
+    const { variant, class: _class, children, ...attributes } = props;
     return attributes;
   };
 

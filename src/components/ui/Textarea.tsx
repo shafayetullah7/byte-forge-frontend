@@ -19,7 +19,7 @@ export interface TextareaProps extends JSX.TextareaHTMLAttributes<HTMLTextAreaEl
 export default function Textarea(props: TextareaProps) {
   const local = props;
   const others = () => {
-    const { label, error, class, required, maxLength, size, ...attributes } = props;
+    const { label, error, class: _class, required, maxLength, size, ...attributes } = props;
     return attributes;
   };
 

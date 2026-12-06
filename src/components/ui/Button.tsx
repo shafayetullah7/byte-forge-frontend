@@ -18,7 +18,7 @@ export interface ButtonProps
 export default function Button(props: ButtonProps) {
   const local = props;
   const others = () => {
-    const { variant, size, class, children, loading, disabled, ...attributes } = props;
+    const { variant, size, class: _class, children, loading, disabled, ...attributes } = props;
     return attributes;
   };
 

@@ -10,7 +10,7 @@ export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
 export default function Card(props: CardProps) {
   const local = props;
   const others = () => {
-    const { variant, class, title, description, children, ...attributes } = props;
+    const { variant, class: _class, title, description, children, ...attributes } = props;
     return attributes;
   };
 

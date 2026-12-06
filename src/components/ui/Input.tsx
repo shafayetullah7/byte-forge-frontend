@@ -20,7 +20,7 @@ export interface InputProps extends Omit<JSX.InputHTMLAttributes<HTMLInputElemen
 export default function Input(props: InputProps) {
   const local = props;
   const others = () => {
-    const { label, error, class, required, maxLength, size, ...attributes } = props;
+    const { label, error, class: _class, required, maxLength, size, ...attributes } = props;
     return attributes;
   };
 
