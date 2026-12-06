@@ -1,4 +1,4 @@
-import { For, Show, createSignal, createMemo, createEffect, on, type Component } from "solid-js";
+import { For, Show, createSignal, createMemo, createEffect, type Component } from "solid-js";
 import type { PublicPlantMedia } from "~/lib/api/types/public/plants.types";
 import { ChevronLeftIcon, ChevronRightIcon, ImageIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
@@ -17,14 +17,9 @@ const ImageGallery: Component<{
   const { t } = useI18n();
   const [currentIndex, setCurrentIndex] = createSignal(0);
 
-  createEffect(
-    on(
-      () => props.mediaKey,
-      () => {
-        setCurrentIndex(0);
-      }
-    )
-  );
+  createEffect(() => props.mediaKey, () => {
+    setCurrentIndex(0);
+  });
 
   const images = createMemo(() => props.media, { equals: false });
 

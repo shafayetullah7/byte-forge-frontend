@@ -77,11 +77,11 @@ export default function PlantDetailPage() {
   const addToWishlistTrigger = useAction(addToWishlistAction);
   const wishlistSubmission = useSubmission(addToWishlistAction);
 
-  createEffect(() => {
-    if (wishlistSubmission.result?.success === true) {
+  createEffect(() => wishlistSubmission.result, (result) => {
+    if (result?.success === true) {
       toaster.success(t("buyer.favorites.added"));
-    } else if (wishlistSubmission.result?.success === false) {
-      toaster.error(wishlistSubmission.result.error?.message ?? t("common.error"));
+    } else if (result?.success === false) {
+      toaster.error(result.error?.message ?? t("common.error"));
     }
   });
 
@@ -95,12 +95,12 @@ export default function PlantDetailPage() {
     addToWishlistTrigger({ variantId: variant.id });
   };
 
-  createEffect(() => {
-    if (addToCartSubmission.result?.success === true) {
+  createEffect(() => addToCartSubmission.result, (result) => {
+    if (result?.success === true) {
       toaster.success(t("public.plants.detail.addedToCart"));
       invalidateAllCart();
-    } else if (addToCartSubmission.result?.success === false) {
-      toaster.error(addToCartSubmission.result.error?.message ?? t("common.error"));
+    } else if (result?.success === false) {
+      toaster.error(result.error?.message ?? t("common.error"));
     }
   });
 

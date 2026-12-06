@@ -1,5 +1,5 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
-import { createSignal, createMemo, createEffect, Show, Errored, onCleanup } from "solid-js";
+import { createSignal, createMemo, createEffect, Show, Errored, latest, isPending } from "solid-js";
 import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
@@ -59,8 +59,7 @@ export default function PlantsPage() {
   const [currentPage, setCurrentPage] = createSignal(1);
   const [sidebarOpen, setSidebarOpen] = createSignal(false);
 
-  createEffect(() => {
-    const parsed = parsePlantsSearchParams(searchParams);
+  createEffect(() => parsePlantsSearchParams(searchParams), (parsed) => {
     setSearchQuery(parsed.search);
     setDebouncedSearch(parsed.search);
     setCategoryId(parsed.categoryId);
@@ -78,22 +77,18 @@ export default function PlantsPage() {
     setCurrentPage(parsed.page);
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  createEffect(() => {
-    const query = searchQuery();
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
+  createEffect(searchQuery, (query) => {
+    const debounceTimer = setTimeout(() => {
       const trimmed = query.trim();
       if (trimmed !== debouncedSearch()) {
         setDebouncedSearch(trimmed);
         setCurrentPage(1);
       }
     }, 300);
-    onCleanup(() => clearTimeout(debounceTimer));
+    return () => clearTimeout(debounceTimer);
   });
 
-  createEffect(() => {
-    const state = plantsUrlStateFromPageSignals({
+  createEffect(() => plantsUrlStateFromPageSignals({
       debouncedSearch: debouncedSearch(),
       categoryId: categoryId(),
       selectedTagIds: selectedTagIds(),
@@ -108,8 +103,7 @@ export default function PlantsPage() {
       sortBy: sortBy() as NonNullable<PublicPlantFilter["sortBy"]>,
       sortOrder: sortOrder(),
       page: currentPage(),
-    });
-
+    }), (state) => {
     const desired = serializePlantsUrlState(state).toString();
     const current = canonicalPlantsQueryString(searchParams);
     if (desired === current) return;
@@ -157,18 +151,8 @@ export default function PlantsPage() {
     { deferStream: true }
   );
 
-  const [stablePlants, setStablePlants] = createSignal<Awaited<ReturnType<typeof getPublicPlants>> | undefined>(undefined);
-  const [isRefreshing, setIsRefreshing] = createSignal(false);
-
-  createEffect(() => {
-    const d = plantsData();
-    if (d !== undefined) {
-      setStablePlants(d);
-      setIsRefreshing(false);
-    } else if (stablePlants() !== undefined) {
-      setIsRefreshing(true);
-    }
-  });
+  const stablePlants = () => latest(plantsData);
+  const isRefreshing = () => isPending(plantsData) && stablePlants() !== undefined;
 
   const plants = createMemo(() => stablePlants()?.data ?? []);
   const meta = createMemo(() => stablePlants()?.meta);

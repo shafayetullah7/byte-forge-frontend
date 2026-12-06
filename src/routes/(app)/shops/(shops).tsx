@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, Show, For, onCleanup } from "solid-js";
+import { createSignal, createMemo, createEffect, Show, For } from "solid-js";
 import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { listShops } from "~/lib/public-shops/public-shop.service";
@@ -36,35 +36,29 @@ export default function ShopsDirectoryPage() {
   const [sort, setSort] = createSignal<PublicShopSortOption>("popular");
   const [page, setPage] = createSignal(1);
 
-  createEffect(() => {
-    const parsed = parseShopsSearchParams(searchParams);
+  createEffect(() => parseShopsSearchParams(searchParams), (parsed) => {
     setSearch(parsed.search);
     setDebouncedSearch(parsed.search);
     setSort(parsed.sort);
     setPage(parsed.page);
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  createEffect(() => {
-    const query = search();
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
+  createEffect(search, (query) => {
+    const debounceTimer = setTimeout(() => {
       const trimmed = query.trim();
       if (trimmed !== debouncedSearch()) {
         setDebouncedSearch(trimmed);
         setPage(1);
       }
     }, 300);
-    onCleanup(() => clearTimeout(debounceTimer));
+    return () => clearTimeout(debounceTimer);
   });
 
-  createEffect(() => {
-    const state = shopsUrlStateFromPageSignals({
+  createEffect(() => shopsUrlStateFromPageSignals({
       debouncedSearch: debouncedSearch(),
       sort: sort(),
       page: page(),
-    });
-
+    }), (state) => {
     const desired = serializeShopsUrlState(state).toString();
     const current = canonicalShopsQueryString(searchParams);
     if (desired === current) return;

@@ -41,8 +41,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
   const followTrigger = useAction(toggleShopFollowAction);
   const followSubmission = useSubmission(toggleShopFollowAction);
 
-  createEffect(() => {
-    const result = followSubmission.result;
+  createEffect(() => followSubmission.result, (result) => {
     if (!result) return;
     if (result.success) {
       toaster.success(
@@ -73,12 +72,11 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
     }
   };
 
-  createEffect(() => {
-    const tab = searchParams.tab;
+  createEffect(() => [searchParams.tab, slug()] as const, ([tab, currentSlug]) => {
     if (!tab || typeof tab !== "string") return;
     const section = TAB_TO_SECTION[tab];
     if (section === undefined) return;
-    const target = section === "" ? `/shops/${slug()}` : `/shops/${slug()}/${section}`;
+    const target = section === "" ? `/shops/${currentSlug}` : `/shops/${currentSlug}/${section}`;
     navigate(target, { replace: true });
   });
 
