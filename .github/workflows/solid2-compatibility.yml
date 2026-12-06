@@ -107,6 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build -t solid2-fixture:ci .
+          docker run --rm --entrypoint sh solid2-fixture:ci -ec 'test "$(id -u)" != 0; test ! -d src; test ! -e node_modules/typescript; test ! -e node_modules/vite; node --input-type=module -e "await import(\"@solidjs/web\")"'
           docker run -d --name solid2-fixture -p 127.0.0.1:3177:3177 solid2-fixture:ci
           trap 'docker logs solid2-fixture > "$RUNNER_TEMP/solid2/docker.log" 2>&1 || true; docker rm -f solid2-fixture >/dev/null 2>&1 || true' EXIT
           pnpm smoke | tee "$RUNNER_TEMP/solid2/docker-smoke.json"
