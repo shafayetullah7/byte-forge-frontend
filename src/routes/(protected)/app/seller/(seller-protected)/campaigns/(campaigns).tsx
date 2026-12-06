@@ -1,4 +1,4 @@
-import { createAsync, type RouteDefinition } from "@solidjs/router";
+import { type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerCampaigns } from "~/lib/api/endpoints/seller/campaigns.api";
@@ -38,7 +38,7 @@ export default function SellerCampaignsPage() {
     type: "archive" | "delete";
   } | null>(null);
 
-  const campaigns = createAsync(
+  const campaigns = createMemo(
     () =>
       getSellerCampaigns({
         page: page(),
@@ -48,7 +48,7 @@ export default function SellerCampaignsPage() {
     { deferStream: true },
   );
 
-  const shop = createAsync(() => getShop(), { deferStream: true });
+  const shop = createMemo(() => getShop(), { deferStream: true });
 
   const archiveTrigger = useAction(archiveCampaignAction);
   const deleteTrigger = useAction(deleteCampaignAction);

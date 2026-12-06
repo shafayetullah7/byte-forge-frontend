@@ -1,5 +1,4 @@
-import { createAsync } from "@solidjs/router";
-import { For, Loading } from "solid-js";
+import { For, Loading , createMemo } from "solid-js";
 import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { sellerShopApi } from "~/lib/api/endpoints/seller/shop-detail.api";
@@ -43,7 +42,7 @@ const statusColors: Record<string, "default" | "forest" | "sage" | "terracotta" 
 
 export default function VerificationHistoryPage() {
   const { t, locale } = useI18n();
-  const shopData = createAsync(() => sellerShopApi.getMyShop(), { deferStream: true });
+  const shopData = createMemo(() => sellerShopApi.getMyShop(), { deferStream: true });
   const history = mockHistory;
 
   const actionLabel = (action: string) => {

@@ -1,5 +1,5 @@
-import { createAsync, useNavigate, useAction } from "@solidjs/router";
-import { createEffect, createSignal, Show } from "solid-js";
+import { useNavigate, useAction } from "@solidjs/router";
+import { createEffect, createSignal, Show , createMemo } from "solid-js";
 import Button from "~/components/ui/Button";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -17,7 +17,7 @@ import { useI18n } from "~/i18n";
 export default function EditShopPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const shopData = createAsync(() => getShop(), { deferStream: true });
+  const shopData = createMemo(() => getShop(), { deferStream: true });
   const updateShopTrigger = useAction(updateShopInfoAction);
   const submitForReviewTrigger = useAction(submitShopForReviewAction);
   const [isSubmitting, setIsSubmitting] = createSignal(false);

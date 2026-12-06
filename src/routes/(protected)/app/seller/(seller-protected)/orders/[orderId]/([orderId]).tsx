@@ -6,7 +6,7 @@ import {
   createMemo,
   createSignal,
 } from "solid-js";
-import { createAsync, useAction, useParams, useSearchParams, useSubmission } from "@solidjs/router";
+import { useAction, useParams, useSearchParams, useSubmission } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { ShipmentTrackingCard } from "~/components/orders";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
@@ -52,7 +52,7 @@ const SellerOrderDetailPage: Component = () => {
     return typeof value === "string" ? value : null;
   };
 
-  const order = createAsync(() => getSellerOrder(params.orderId), { deferStream: true });
+  const order = createMemo(() => getSellerOrder(params.orderId), { deferStream: true });
 
   const [shipCarrier, setShipCarrier] = createSignal("");
   const [shipTracking, setShipTracking] = createSignal("");

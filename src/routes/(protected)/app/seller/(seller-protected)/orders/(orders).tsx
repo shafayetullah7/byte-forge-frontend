@@ -1,5 +1,5 @@
 import { createMemo, Show, Loading } from "solid-js";
-import { createAsync } from "@solidjs/router";
+
 import { Errored } from "solid-js";
 import { FilterSelect, fieldControlClass } from "~/components/ui";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
@@ -17,12 +17,12 @@ export default function SellerOrdersRoute() {
   const { t } = useI18n();
   const filters = useSellerOrderFilters();
 
-  const shop = createAsync(() => getShop(), { deferStream: true });
+  const shop = createMemo(() => getShop(), { deferStream: true });
 
-  const ordersResponse = createAsync(() => getSellerOrders(filters.filterParams()), {
+  const ordersResponse = createMemo(() => getSellerOrders(filters.filterParams()), {
     deferStream: true,
   });
-  const stats = createAsync(() => getSellerOrderStats(), { deferStream: true });
+  const stats = createMemo(() => getSellerOrderStats(), { deferStream: true });
 
   const orders = createMemo(() => ordersResponse()?.data ?? []);
   const meta = createMemo(() => ordersResponse()?.meta);

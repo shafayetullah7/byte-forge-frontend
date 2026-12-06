@@ -1,4 +1,4 @@
-import { createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Loading, createMemo, createEffect, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import ShopHeader from "~/components/seller/ShopHeader";
@@ -36,8 +36,8 @@ export default function MyShopPage() {
   const brandingSubmission = useSubmission(updateBrandingAction);
   const shopInfoTrigger = useAction(updateShopInfoAction);
   const shopInfoSubmission = useSubmission(updateShopInfoAction);
-  const shopData = createAsync(() => getShop(), { deferStream: true });
-  createAsync(() => getShopStatus(), { deferStream: true });
+  const shopData = createMemo(() => getShop(), { deferStream: true });
+
 
   // Reset close signal when modal is manually closed
   const handleModalClose = () => {

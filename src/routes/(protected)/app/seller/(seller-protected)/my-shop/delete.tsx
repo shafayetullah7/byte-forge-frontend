@@ -1,5 +1,5 @@
-import { useNavigate, createAsync, useAction } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
+import { useNavigate, useAction } from "@solidjs/router";
+import { createSignal, Show , createMemo } from "solid-js";
 import Button from "~/components/ui/Button";
 import Card from "~/components/ui/Card";
 import Input from "~/components/ui/Input";
@@ -14,7 +14,7 @@ const DELETE_CONFIRM = "DELETE";
 export default function DeleteShopPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const shopData = createAsync(() => getShop(), { deferStream: true });
+  const shopData = createMemo(() => getShop(), { deferStream: true });
   const deleteShopTrigger = useAction(deleteShopAction);
   const [isDeleting, setIsDeleting] = createSignal(false);
   const [confirmText, setConfirmText] = createSignal("");

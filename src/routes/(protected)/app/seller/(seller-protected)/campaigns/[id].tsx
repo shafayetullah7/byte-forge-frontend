@@ -1,5 +1,5 @@
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
-import { useNavigate, useParams, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, useParams, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -61,12 +61,12 @@ export default function SellerCampaignEditorPage() {
   const navigate = useNavigate();
   const isNew = () => params.id === "new";
 
-  const campaignQuery = createAsync(
+  const campaignQuery = createMemo(
     () => (isNew() ? Promise.resolve(null) : getSellerCampaign(params.id)),
     { deferStream: true },
   );
 
-  const productsQuery = createAsync(
+  const productsQuery = createMemo(
     () => getProducts({ status: "ACTIVE", limit: 50 }),
     { deferStream: true },
   );
@@ -81,7 +81,7 @@ export default function SellerCampaignEditorPage() {
   const [bannerId, setBannerId] = createSignal<string | null>(null);
   const [pendingAction, setPendingAction] = createSignal<"archive" | "delete" | null>(null);
 
-  const shopQuery = createAsync(() => getShop(), { deferStream: true });
+  const shopQuery = createMemo(() => getShop(), { deferStream: true });
 
   const bannerUpload = useImageUpload({
     folder: "campaigns",

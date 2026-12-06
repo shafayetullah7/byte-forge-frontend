@@ -1,6 +1,6 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
-import { createAsync } from "@solidjs/router";
-import { Loading, Show, Errored, ParentComponent } from "solid-js";
+
+import { Loading, Show, Errored, ParentComponent , createMemo } from "solid-js";
 import { InlineErrorFallback, normalizeBoundaryError } from "~/components/errors";
 import { SubscribeNagModal } from "~/components/seller/SubscribeNagModal";
 import { SellerLayout } from "~/components/layout/dashboard/SellerLayout";
@@ -10,8 +10,8 @@ import { getShopStatus } from "~/lib/context/shop-context";
 
 const SellerProtectedLayout: ParentComponent = (props) => {
     const { t } = useI18n();
-    const shopStatus = createAsync(() => getShopStatus(), { deferStream: true });
-    const subscription = createAsync(async () => {
+    const shopStatus = createMemo(() => getShopStatus(), { deferStream: true });
+    const subscription = createMemo(async () => {
         const shop = shopStatus();
         if (!shop) return undefined;
         return getSellerSubscription();

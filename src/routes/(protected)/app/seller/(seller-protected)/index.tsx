@@ -1,5 +1,5 @@
-import { createAsync, type RouteDefinition } from "@solidjs/router";
-import { Show } from "solid-js";
+import { type RouteDefinition } from "@solidjs/router";
+import { Show , createMemo } from "solid-js";
 import { SubscriptionDashboardBanner } from "~/components/seller/SubscriptionDashboardBanner";
 import { useI18n } from "~/i18n";
 import { getSellerAnalyticsOverview } from "~/lib/api/endpoints/seller/analytics.api";
@@ -15,7 +15,7 @@ export const route = {
 
 export default function SellerDashboard() {
   const { t } = useI18n();
-  const analytics = createAsync(() => getSellerAnalyticsOverview(), { deferStream: true });
+  const analytics = createMemo(() => getSellerAnalyticsOverview(), { deferStream: true });
 
   return (
     <div class="p-6">

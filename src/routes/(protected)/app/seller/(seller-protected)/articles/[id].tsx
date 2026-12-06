@@ -1,5 +1,5 @@
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
-import { useNavigate, useParams, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, useParams, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -50,12 +50,12 @@ export default function SellerArticleEditorPage() {
   const navigate = useNavigate();
   const isNew = () => params.id === "new";
 
-  const articleQuery = createAsync(
+  const articleQuery = createMemo(
     () => (isNew() ? Promise.resolve(null) : getSellerArticle(params.id)),
     { deferStream: true },
   );
 
-  const shopQuery = createAsync(() => getShop(), { deferStream: true });
+  const shopQuery = createMemo(() => getShop(), { deferStream: true });
 
   const [category, setCategory] = createSignal("");
   const [readMinutes, setReadMinutes] = createSignal("5");
