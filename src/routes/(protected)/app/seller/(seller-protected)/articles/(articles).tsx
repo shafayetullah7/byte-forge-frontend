@@ -1,4 +1,4 @@
-import { A, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerArticles } from "~/lib/api/endpoints/seller/articles.api";
@@ -97,9 +97,9 @@ export default function SellerArticlesPage() {
           </h1>
           <p class="text-sm text-gray-500">{t("seller.articles.subtitle")}</p>
         </div>
-        <A href="/app/seller/articles/new">
+        <a href="/app/seller/articles/new">
           <Button>{t("seller.articles.create")}</Button>
-        </A>
+        </a>
       </div>
 
       <div class="max-w-xs">
@@ -123,9 +123,9 @@ export default function SellerArticlesPage() {
             fallback={
               <div class="rounded-xl border border-dashed border-cream-300 dark:border-forest-600 p-8 text-center">
                 <p class="text-gray-600 dark:text-gray-400 mb-4">{t("seller.articles.emptyList")}</p>
-                <A href="/app/seller/articles/new">
+                <a href="/app/seller/articles/new">
                   <Button>{t("seller.articles.create")}</Button>
-                </A>
+                </a>
               </div>
             }
           >
@@ -152,21 +152,21 @@ export default function SellerArticlesPage() {
                           />
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
-                          <A
+                          <a
                             href={`/app/seller/articles/${item.id}`}
                             class="text-forest-600 hover:underline"
                           >
                             {t("seller.articles.edit")}
-                          </A>
+                          </a>
                           <Show when={item.moderationStatus === "APPROVED" && shop()?.slug}>
-                            <A
+                            <a
                               href={`/shops/${shop()!.slug}/articles/${item.slug}`}
                               class="text-forest-600 hover:underline"
                               target="_blank"
                               rel="noopener noreferrer"
                             >
                               {t("seller.articles.viewOnStorefront")}
-                            </A>
+                            </a>
                           </Show>
                           <Show when={isContentArchivable(item.moderationStatus)}>
                             <button

@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import { OrderStatusBadge } from "~/components/orders";
 import type { SellerOrderSummary } from "~/lib/api/types/seller-orders.types";
@@ -40,7 +40,7 @@ export function SellerOrdersTable(props: {
               {(order) => (
                 <tr>
                   <td colspan={COLUMN_COUNT} class="p-0 border-b border-gray-100 dark:border-forest-700/50">
-                    <A
+                    <a
                       href={props.getOrderHref(order.id)}
                       class="grid grid-cols-5 gap-4 px-5 py-4 hover:bg-gray-50 dark:hover:bg-forest-900/30 transition-colors no-underline text-inherit"
                       aria-label={t("seller.orders.viewOrder", { orderNumber: order.orderNumber })}
@@ -67,7 +67,7 @@ export function SellerOrdersTable(props: {
                           paymentMethodKey={order.paymentMethodKey}
                         />
                       </div>
-                    </A>
+                    </a>
                   </td>
                 </tr>
               )}

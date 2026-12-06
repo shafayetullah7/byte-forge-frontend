@@ -1,4 +1,4 @@
-import { A, createAsync, type RouteDefinition } from "@solidjs/router";
+import { createAsync, type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerCampaigns } from "~/lib/api/endpoints/seller/campaigns.api";
@@ -98,9 +98,9 @@ export default function SellerCampaignsPage() {
           </h1>
           <p class="text-sm text-gray-500">{t("seller.campaigns.subtitle")}</p>
         </div>
-        <A href="/app/seller/campaigns/new">
+        <a href="/app/seller/campaigns/new">
           <Button>{t("seller.campaigns.create")}</Button>
-        </A>
+        </a>
       </div>
 
       <div class="max-w-xs">
@@ -124,9 +124,9 @@ export default function SellerCampaignsPage() {
             fallback={
               <div class="rounded-xl border border-dashed border-cream-300 dark:border-forest-600 p-8 text-center">
                 <p class="text-gray-600 dark:text-gray-400 mb-4">{t("seller.campaigns.emptyList")}</p>
-                <A href="/app/seller/campaigns/new">
+                <a href="/app/seller/campaigns/new">
                   <Button>{t("seller.campaigns.create")}</Button>
-                </A>
+                </a>
               </div>
             }
           >
@@ -156,21 +156,21 @@ export default function SellerCampaignsPage() {
                           {new Date(item.endDate).toLocaleDateString()}
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
-                          <A
+                          <a
                             href={`/app/seller/campaigns/${item.id}`}
                             class="text-forest-600 hover:underline"
                           >
                             {t("seller.campaigns.edit")}
-                          </A>
+                          </a>
                           <Show when={item.moderationStatus === "APPROVED" && shop()?.slug}>
-                            <A
+                            <a
                               href={`/shops/${shop()!.slug}/campaigns/${item.slug}`}
                               class="text-forest-600 hover:underline"
                               target="_blank"
                               rel="noopener noreferrer"
                             >
                               {t("seller.campaigns.viewOnStorefront")}
-                            </A>
+                            </a>
                           </Show>
                           <Show when={isContentArchivable(item.moderationStatus)}>
                             <button

@@ -1,5 +1,5 @@
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
-import { A, useNavigate, useParams, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, useParams, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -467,11 +467,11 @@ export default function SellerCampaignEditorPage() {
           </Show>
           <Show when={storefrontUrl()}>
             {(url) => (
-              <A href={url()}>
+              <a href={url()}>
                 <Button variant="outline" type="button">
                   {t("seller.campaigns.viewOnStorefront")}
                 </Button>
-              </A>
+              </a>
             )}
           </Show>
           <Show when={canArchive()}>

@@ -6,14 +6,7 @@ import {
   createMemo,
   createSignal,
 } from "solid-js";
-import {
-  A,
-  createAsync,
-  useAction,
-  useParams,
-  useSearchParams,
-  useSubmission,
-} from "@solidjs/router";
+import { createAsync, useAction, useParams, useSearchParams, useSubmission } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { ShipmentTrackingCard } from "~/components/orders";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
@@ -286,12 +279,12 @@ const SellerOrderDetailPage: Component = () => {
               <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
                 {t("seller.orders.detailPage.notFoundDescription")}
               </p>
-              <A
+              <a
                 href={buildSellerOrdersListHref(returnTo())}
                 class="inline-flex px-4 py-2 rounded-xl bg-forest-600 text-white text-sm font-semibold"
               >
                 {t("seller.orders.detailPage.backToOrders")}
-              </A>
+              </a>
             </div>
           }
         >

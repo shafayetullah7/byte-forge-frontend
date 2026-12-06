@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import { ChevronLeftIcon, PrinterIcon } from "~/components/icons";
 import { OrderStatusBadge, PaymentMethodBadge } from "~/components/orders";
@@ -24,13 +24,13 @@ export function SellerOrderHeader(props: {
   return (
     <div class="mb-8">
       <div class="flex items-center gap-3 mb-4">
-        <A
+        <a
           href={backHref()}
           class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-forest-700 transition-colors"
           aria-label={t("common.back")}
         >
           <ChevronLeftIcon class="w-5 h-5 text-gray-600 dark:text-gray-400" />
-        </A>
+        </a>
         <div class="flex-1 min-w-0">
           <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">
             {t("seller.orders.detailPage.breadcrumb")}

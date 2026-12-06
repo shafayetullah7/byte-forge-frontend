@@ -1,4 +1,4 @@
-import { createAsync, A, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Suspense, createMemo, createEffect, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import ShopHeader from "~/components/seller/ShopHeader";
@@ -304,12 +304,12 @@ export default function MyShopPage() {
                       <p class="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto leading-relaxed">
                         {t("seller.shop.myShop.noShopYet.description")}
                       </p>
-                      <A href="/app/seller/setup-shop">
+                      <a href="/app/seller/setup-shop">
                         <button class="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-terracotta-500 to-terracotta-600 hover:from-terracotta-600 hover:to-terracotta-700 text-white rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all">
                           <PlusIcon class="w-5 h-5" />
                           {t("seller.shop.myShop.noShopYet.createButton")}
                         </button>
-                      </A>
+                      </a>
                     </div>
                   </div>
                 );
@@ -413,9 +413,9 @@ export default function MyShopPage() {
                           </p>
                         </div>
                       </div>
-                      <A href="/app/seller/verification" class="px-4 py-2 bg-sage-500 hover:bg-sage-600 text-white rounded-lg font-medium transition-colors">
+                      <a href="/app/seller/verification" class="px-4 py-2 bg-sage-500 hover:bg-sage-600 text-white rounded-lg font-medium transition-colors">
                         {t("common.view")}
-                      </A>
+                      </a>
                     </div>
                   </div>
 
@@ -439,7 +439,7 @@ export default function MyShopPage() {
                      
                       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                           {shop.status === "ACTIVE" && (
-                           <A href="/app/seller/products">
+                           <a href="/app/seller/products">
                              <button class="w-full p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-terracotta-500 dark:hover:border-terracotta-500 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 transition-all group text-left">
                                <div class="flex items-center gap-3">
                                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center flex-shrink-0">
@@ -448,7 +448,7 @@ export default function MyShopPage() {
                                  <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop.myShop.quickActions.manageProducts")}</span>
                                </div>
                              </button>
-                           </A>
+                           </a>
                          )}
 
                          {shop.status === "APPROVED" && (
@@ -462,7 +462,7 @@ export default function MyShopPage() {
                          </div>
                          )}
 
-                         <A
+                         <a
                            href={shop.slug ? `/shops/${shop.slug}` : "/"}
                            target="_blank"
                            rel="noopener noreferrer"
@@ -475,7 +475,7 @@ export default function MyShopPage() {
                                <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop.myShop.quickActions.viewPublicPage")}</span>
                              </div>
                            </button>
-                         </A>
+                         </a>
                        </div>
                      </div>
                 </div>

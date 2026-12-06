@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import type { SellerOrderItem } from "~/lib/api/types/seller-orders.types";
 import { formatPrice } from "./utils";
@@ -28,12 +28,12 @@ export function SellerOrderItemsSection(props: { items: SellerOrderItem[] }) {
                 )}
               </Show>
               <div class="flex-1 min-w-0">
-                <A
+                <a
                   href={`/app/seller/products/${item.productId}`}
                   class="font-medium text-gray-900 dark:text-white hover:text-forest-600 dark:hover:text-forest-400"
                 >
                   {item.productName}
-                </A>
+                </a>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   {item.variantTitle ?? "—"}
                   {item.sku ? ` · SKU ${item.sku}` : ""}
