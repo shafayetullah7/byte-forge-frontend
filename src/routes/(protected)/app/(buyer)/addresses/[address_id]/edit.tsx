@@ -1,6 +1,6 @@
-import { Component, createMemo, createEffect, createRenderEffect, createSignal } from "solid-js";
+import { Component, createMemo, createRenderEffect, createSignal } from "solid-js";
 import { createStore, reconcile } from "solid-js";
-import { useNavigate, action, useAction, useSubmission, useParams } from "@solidjs/router";
+import { useNavigate, action, useAction, useParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
 import Input from "~/components/ui/Input";
@@ -122,9 +122,44 @@ const EditAddressPage: Component = () => {
         }
     });
 
-    const updateAddressTrigger = useAction(updateAddressAction);
-    const addressSubmission = useSubmission(updateAddressAction);
-    const isSubmitting = () => addressSubmission.pending;
+    const updateAddressTriggerAction = useAction(updateAddressAction);
+    const [isSubmitting, setIsSubmitting] = createSignal(false);
+    const updateAddressTrigger = async (...args: Parameters<typeof updateAddressTriggerAction>) => {
+        if (isSubmitting()) return;
+        setIsSubmitting(true);
+        try {
+            const result = await updateAddressTriggerAction(...args);
+            if (!result) return;
+
+            if (result.success === true) {
+                toaster.success(t("buyer.addresses.form.updateSuccess"));
+                navigate("/app/addresses");
+            } else if (result.success === false && result.error) {
+                const err = result.error;
+                if (err.statusCode === 400 && err.validationErrors) {
+                    const fieldErrors: Record<string, string> = {};
+                    for (const ve of err.validationErrors) {
+                        fieldErrors[ve.field] = ve.message;
+                    }
+                    setErrors(reconcile(fieldErrors));
+                    toaster.error(t("buyer.addresses.form.validationError"));
+                } else if (err.statusCode === 401) {
+                    toaster.error(t("buyer.addresses.form.unauthorized"));
+                } else if (err.statusCode === 404) {
+                    toaster.error(t("buyer.addresses.form.notFound"));
+                    navigate("/app/addresses");
+                } else if (err.statusCode === 409) {
+                    toaster.error(t("buyer.addresses.form.conflict"));
+                } else {
+                    toaster.error(err.message || t("buyer.addresses.form.error"));
+                }
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t("common.error"));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     const getErrorMessage = (error: string | undefined): string | undefined => {
         if (!error) return undefined;
@@ -194,33 +229,6 @@ const EditAddressPage: Component = () => {
         return dto;
     };
 
-    createEffect(() => addressSubmission.result, (result) => {
-        if (!result) return;
-
-        if (result.success === true) {
-            toaster.success(t("buyer.addresses.form.updateSuccess"));
-            navigate("/app/addresses");
-        } else if (result.success === false && result.error) {
-            const err = result.error;
-            if (err.statusCode === 400 && err.validationErrors) {
-                const fieldErrors: Record<string, string> = {};
-                for (const ve of err.validationErrors) {
-                    fieldErrors[ve.field] = ve.message;
-                }
-                setErrors(reconcile(fieldErrors));
-                toaster.error(t("buyer.addresses.form.validationError"));
-            } else if (err.statusCode === 401) {
-                toaster.error(t("buyer.addresses.form.unauthorized"));
-            } else if (err.statusCode === 404) {
-                toaster.error(t("buyer.addresses.form.notFound"));
-                navigate("/app/addresses");
-            } else if (err.statusCode === 409) {
-                toaster.error(t("buyer.addresses.form.conflict"));
-            } else {
-                toaster.error(err.message || t("buyer.addresses.form.error"));
-            }
-        }
-    });
 
     const handleSubmit = (e: Event) => {
         e.preventDefault();

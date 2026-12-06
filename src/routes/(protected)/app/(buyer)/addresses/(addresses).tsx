@@ -1,7 +1,7 @@
-import { Component, createMemo, createEffect, Loading } from "solid-js";
+import { Component, createMemo, Loading, createSignal } from "solid-js";
 import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
-import { action, useAction, useSubmission } from "@solidjs/router";
+import { action, useAction } from "@solidjs/router";
 import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
@@ -80,30 +80,48 @@ const AddressesPage: Component = () => {
         { deferStream: true }
     );
 
-    const deleteAddressTrigger = useAction(deleteAddressAction);
-    const deleteSubmission = useSubmission(deleteAddressAction);
-    const setDefaultTrigger = useAction(setDefaultAddressAction);
-    const setDefaultSubmission = useSubmission(setDefaultAddressAction);
+    const deleteAddressTriggerAction = useAction(deleteAddressAction);
+    const [deletePending, setDeletePending] = createSignal(false);
+    const deleteAddressTrigger = async (...args: Parameters<typeof deleteAddressTriggerAction>) => {
+        if (deletePending()) return;
+        setDeletePending(true);
+        try {
+            const result = await deleteAddressTriggerAction(...args);
+            if (!result) return;
 
-    createEffect(() => deleteSubmission.result, (result) => {
-        if (!result) return;
-
-        if (result.success === true) {
-            toaster.success("Address deleted successfully");
-        } else if (result.success === false && result.error) {
-            toaster.error(result.error.message || "Failed to delete address");
+            if (result.success === true) {
+                toaster.success("Address deleted successfully");
+            } else if (result.success === false && result.error) {
+                toaster.error(result.error.message || "Failed to delete address");
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t("common.error"));
+        } finally {
+            setDeletePending(false);
         }
-    });
+    };
+    const setDefaultTriggerAction = useAction(setDefaultAddressAction);
+    const [defaultPending, setDefaultPending] = createSignal(false);
+    const setDefaultTrigger = async (...args: Parameters<typeof setDefaultTriggerAction>) => {
+        if (defaultPending()) return;
+        setDefaultPending(true);
+        try {
+            const result = await setDefaultTriggerAction(...args);
+            if (!result) return;
 
-    createEffect(() => setDefaultSubmission.result, (result) => {
-        if (!result) return;
-
-        if (result.success === true) {
-            toaster.success("Default address updated");
-        } else if (result.success === false && result.error) {
-            toaster.error(result.error.message || "Failed to set default address");
+            if (result.success === true) {
+                toaster.success("Default address updated");
+            } else if (result.success === false && result.error) {
+                toaster.error(result.error.message || "Failed to set default address");
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t("common.error"));
+        } finally {
+            setDefaultPending(false);
         }
-    });
+    };
+
+
 
     const handleSetDefault = (id: string) => {
         setDefaultTrigger({ id });
