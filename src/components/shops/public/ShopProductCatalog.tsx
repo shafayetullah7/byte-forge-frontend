@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
 import type { PublicShopProduct } from "~/lib/types/public/shops.types";
 import { formatPrice } from "~/routes/(app)/plants/constants";
@@ -9,7 +8,7 @@ export const ShopProductCard: Component<{
   product: PublicShopProduct;
   outOfStockLabel: string;
 }> = (props) => (
-  <A
+  <a
     href={`/plants/${props.product.slug}`}
     class="group flex flex-col rounded-xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 overflow-hidden hover:shadow-md hover:border-forest-300 dark:hover:border-forest-600 transition-all"
   >
@@ -50,7 +49,7 @@ export const ShopProductCard: Component<{
         <span>{props.product.soldCount} sold</span>
       </div>
     </div>
-  </A>
+  </a>
 );
 
 export const ShopFeaturedProducts: Component<{

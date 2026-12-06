@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 
 export function PageErrorFallback(props: { error: Error; title?: string; backHref?: string; backLabel?: string }) {
   return (
@@ -21,12 +20,12 @@ export function PageErrorFallback(props: { error: Error; title?: string; backHre
             Retry
           </button>
           {props.backHref && (
-            <A
+            <a
               href={props.backHref}
               class="flex-1 px-4 py-2 bg-white dark:bg-forest-800 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg text-sm font-medium hover:bg-red-50 dark:hover:bg-forest-700 transition-colors text-center"
             >
               {props.backLabel || "Go Back"}
-            </A>
+            </a>
           )}
         </div>
       </div>

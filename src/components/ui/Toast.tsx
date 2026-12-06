@@ -1,7 +1,6 @@
 import { createSignal } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
@@ -101,13 +100,13 @@ export function Toaster() {
                   <p class="text-sm font-medium">{toast.message}</p>
                   <Show when={toast.action}>
                     {(action) => (
-                      <A
+                      <a
                         href={action().href}
                         class="mt-2 inline-block text-sm font-semibold underline underline-offset-2"
                         onClick={() => toaster.dismiss(toast.id)}
                       >
                         {action().label}
-                      </A>
+                      </a>
                     )}
                   </Show>
                 </div>

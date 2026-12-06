@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
 import type { PublicShopListItem } from "~/lib/types/public/shops.types";
 import { VerifiedBadge, ActiveStatusBadge } from "./ReputationBadge";
@@ -123,7 +122,7 @@ export const ShopDiscoveryCardLink: Component<{
   shop: PublicShopListItem;
   children: import("solid-js").JSX.Element;
 }> = (props) => (
-  <A href={`/shops/${props.shop.slug}`} class="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded-2xl">
+  <a href={`/shops/${props.shop.slug}`} class="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded-2xl">
     {props.children}
-  </A>
+  </a>
 );

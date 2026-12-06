@@ -1,5 +1,4 @@
 import type { Component } from "solid-js";
-import { A } from "@solidjs/router";
 import { Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { PublicShopArticle } from "~/lib/types/public/shops.types";
@@ -13,7 +12,7 @@ export const ShopArticleCard: Component<{
   const { t } = useI18n();
 
   return (
-    <A
+    <a
       href={`/shops/${props.shopSlug}/articles/${props.article.slug}`}
       class="block rounded-xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 overflow-hidden hover:shadow-md transition-shadow"
     >
@@ -45,6 +44,6 @@ export const ShopArticleCard: Component<{
           {t("public.shops.detail.readTime", props.article.readMinutes)}
         </p>
       </div>
-    </A>
+    </a>
   );
 };
