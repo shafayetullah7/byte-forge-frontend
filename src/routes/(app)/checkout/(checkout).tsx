@@ -1,5 +1,5 @@
 import { ErrorBoundary, Suspense, Show, Switch, Match, createEffect } from "solid-js";
-import { useNavigate, A } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
@@ -86,19 +86,19 @@ export default function CheckoutPage() {
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               {/* Breadcrumb */}
               <nav class="flex items-center gap-2 text-sm mb-6">
-                <A
+                <a
                   href="/"
                   class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
                 >
                   {t("common.home")}
-                </A>
+                </a>
                 <span class="text-gray-300 dark:text-gray-600">/</span>
-                <A
+                <a
                   href="/cart"
                   class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
                 >
                   {t("common.cart")}
-                </A>
+                </a>
                 <span class="text-gray-300 dark:text-gray-600">/</span>
                 <span class="text-forest-800 dark:text-cream-50 font-medium">
                   {t("checkout.title")}

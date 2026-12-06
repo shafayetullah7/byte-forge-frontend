@@ -7,7 +7,7 @@ import {
   PhoneIcon,
 } from "~/components/icons";
 import type { Address } from "~/lib/api/types/address.types";
-import { A } from "@solidjs/router";
+
 
 interface AddressSelectorProps {
   addresses: Address[];
@@ -24,13 +24,13 @@ const AddressSelector: Component<AddressSelectorProps> = (props) => {
         <h2 class="text-lg font-bold text-forest-800 dark:text-cream-50">
           {t("checkout.shippingAddress")}
         </h2>
-        <A
+        <a
           href="/app/addresses/new"
           class="inline-flex items-center gap-1.5 text-sm text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 font-medium transition-colors"
         >
           <PlusIcon class="w-4 h-4" />
           {t("checkout.addNewAddress")}
-        </A>
+        </a>
       </div>
 
       <Show
@@ -41,13 +41,13 @@ const AddressSelector: Component<AddressSelectorProps> = (props) => {
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
               {t("checkout.noAddresses")}
             </p>
-            <A
+            <a
               href="/app/addresses/new"
               class="inline-flex items-center gap-1.5 px-4 py-2 bg-forest-600 hover:bg-forest-700 text-white rounded-lg text-sm font-medium transition-colors"
             >
               <PlusIcon class="w-4 h-4" />
               {t("checkout.addNewAddress")}
-            </A>
+            </a>
           </div>
         }
       >

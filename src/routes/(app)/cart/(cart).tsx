@@ -6,7 +6,7 @@ import {
   ErrorBoundary,
   Suspense,
 } from "solid-js";
-import { createAsync, A, useAction } from "@solidjs/router";
+import { createAsync, useAction } from "@solidjs/router";
 import { useI18n, type Translator } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
 import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
@@ -167,7 +167,7 @@ export default function CartPage() {
                             class="mt-1 w-5 h-5 rounded border-cream-300 dark:border-forest-600 text-forest-600 dark:text-forest-500 accent-forest-600 dark:accent-forest-500 focus:ring-2 focus:ring-forest-500/30 focus:ring-offset-1 cursor-pointer flex-shrink-0"
                           />
 
-                          <A
+                          <a
                             href={`/plants/${item.productSlug}`}
                             class="w-20 h-20 flex-shrink-0 bg-cream-100 dark:bg-forest-900/50 rounded-lg overflow-hidden"
                           >
@@ -187,14 +187,14 @@ export default function CartPage() {
                                 />
                               )}
                             </Show>
-                          </A>
+                          </a>
 
                           <div class="flex-1 min-w-0">
                             <div class="flex items-start justify-between gap-3 mb-1">
                               <div>
-                                <A href={`/plants/${item.productSlug}`} class="font-semibold text-sm text-forest-800 dark:text-cream-50 hover:text-forest-600 dark:hover:text-forest-300 transition-colors block">
+                                <a href={`/plants/${item.productSlug}`} class="font-semibold text-sm text-forest-800 dark:text-cream-50 hover:text-forest-600 dark:hover:text-forest-300 transition-colors block">
                                   {item.productName}
-                                </A>
+                                </a>
                                 <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                                   {item.variantTitle || item.sku || "Standard"}
                                 </p>

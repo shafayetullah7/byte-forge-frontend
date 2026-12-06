@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A, createAsync, Navigate, type RouteDefinition } from "@solidjs/router";
+import { createAsync, Navigate, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { SparklesIcon } from "~/components/icons";
 import { CampaignOfferCard } from "~/components/offers/CampaignOfferCard";
@@ -70,12 +70,12 @@ export default function OffersPage() {
                   <p class="body-small text-gray-600 dark:text-gray-400 mb-6">
                     {t("landing.offers.emptyDescription")}
                   </p>
-                  <A
+                  <a
                     href="/shops"
                     class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-forest-600 text-white font-semibold body-small hover:bg-forest-700 transition-standard"
                   >
                     {t("landing.offers.browseShops")}
-                  </A>
+                  </a>
                 </div>
               }
             >

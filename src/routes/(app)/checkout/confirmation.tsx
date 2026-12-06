@@ -1,5 +1,5 @@
 import { ErrorBoundary, Suspense, Show, createMemo } from "solid-js";
-import { useNavigate, A, useSearchParams, Navigate, createAsync } from "@solidjs/router";
+import { useNavigate, useSearchParams, Navigate, createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
@@ -86,19 +86,19 @@ export default function ConfirmationPage() {
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
           <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
             <nav class="flex items-center gap-2 text-sm mb-10">
-              <A
+              <a
                 href="/"
                 class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
               >
                 {t("common.home")}
-              </A>
+              </a>
               <span class="text-gray-300 dark:text-gray-600">/</span>
-              <A
+              <a
                 href="/cart"
                 class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
               >
                 {t("common.cart")}
-              </A>
+              </a>
               <span class="text-gray-300 dark:text-gray-600">/</span>
               <span class="text-forest-800 dark:text-cream-50 font-medium">
                 {t("checkout.steps.confirmation")}

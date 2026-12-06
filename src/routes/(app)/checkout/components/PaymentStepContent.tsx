@@ -7,7 +7,7 @@ import type {
 } from "~/lib/api/types/checkout.types";
 import { ChevronLeftIcon } from "~/components/icons";
 import { Button, Textarea } from "~/components/ui";
-import { A } from "@solidjs/router";
+
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 interface PaymentStepContentProps {
@@ -145,9 +145,9 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
       </div>
 
       <div class="text-sm">
-        <A href="/help/cod" class="text-forest-600 dark:text-forest-400 hover:underline">
+        <a href="/help/cod" class="text-forest-600 dark:text-forest-400 hover:underline">
           {t("checkout.payment.codPolicyLink")}
-        </A>
+        </a>
       </div>
 
       <Show when={props.onOrderNotesChange}>
@@ -162,13 +162,13 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
       </Show>
 
       <div class="flex justify-between items-center pt-4">
-        <A
+        <a
           href="/cart"
           class="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 font-medium transition-colors"
         >
           <ChevronLeftIcon class="w-4 h-4" />
           {t("checkout.backToCart")}
-        </A>
+        </a>
         <div class="flex gap-3">
           <Button variant="outline" size="lg" onClick={props.onBack}>
             {t("checkout.back")}

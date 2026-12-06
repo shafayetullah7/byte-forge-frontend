@@ -6,7 +6,7 @@ import { formatPrice } from "../../plants/constants";
 import { Button } from "~/components/ui";
 import { toaster } from "~/components/ui/Toast";
 import { getPublicShippingRate } from "~/lib/api/endpoints/public/shops.api";
-import { A } from "@solidjs/router";
+
 import {
   TagIcon,
   ShieldCheckIcon,
@@ -218,7 +218,7 @@ const OrderSummary: Component<{
 
       {/* Checkout Button */}
       <div class="mt-5">
-        <A href="/checkout">
+        <a href="/checkout">
           <Button
             variant="primary"
             size="lg"
@@ -229,7 +229,7 @@ const OrderSummary: Component<{
               ? t("cart.checkout", { count: props.items.length })
               : t("cart.selectItems")}
           </Button>
-        </A>
+        </a>
       </div>
 
       {/* Trust Badges */}
@@ -255,12 +255,12 @@ const OrderSummary: Component<{
       </div>
 
       <div class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center">
-        <A href="/help/shipping-and-returns" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
+        <a href="/help/shipping-and-returns" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
           {t("cart.policyLinks")}
-        </A>
-        <A href="/help/cod" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
+        </a>
+        <a href="/help/cod" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
           {t("cart.codPolicy")}
-        </A>
+        </a>
       </div>
     </div>
   );

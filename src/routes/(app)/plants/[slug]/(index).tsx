@@ -1,5 +1,5 @@
 import { For, Show, createSignal, Suspense, ErrorBoundary, createMemo, createEffect } from "solid-js";
-import { A, createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -348,7 +348,7 @@ export default function PlantDetailPage() {
 
                       <Show when={plant().shop}>
                         {(shop) => (
-                          <A
+                          <a
                             href={`/shops/${shop().slug}`}
                             class="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-lg hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors"
                           >
@@ -369,7 +369,7 @@ export default function PlantDetailPage() {
                             {shop().isVerified && (
                               <CheckBadgeIcon class="w-4 h-4 text-forest-500" />
                             )}
-                          </A>
+                          </a>
                         )}
                       </Show>
                     </div>
@@ -623,9 +623,9 @@ export default function PlantDetailPage() {
               <p class="text-gray-500 dark:text-gray-400 mt-2">
                 {t("public.plants.detail.notFoundDescription")}
               </p>
-              <A href="/plants" class="inline-block mt-4 text-forest-600 hover:underline">
+              <a href="/plants" class="inline-block mt-4 text-forest-600 hover:underline">
                 {t("common.plants")}
-              </A>
+              </a>
             </div>
           </div>
         </Show>
