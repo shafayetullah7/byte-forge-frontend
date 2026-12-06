@@ -4,7 +4,7 @@ import { Title, Meta } from "@solidjs/meta";
 import { readPlant, saveNote } from "../../../fixture.server";
 
 const plantQuery = query(readPlant, "fixture-plant");
-const saveAction = formAction(saveNote);
+const saveAction = formAction(saveNote, "fixture-save-note");
 
 export default function Plant() {
   const params = useParams();

@@ -71,6 +71,16 @@ await Promise.all(Array.from({ length: 8 }, (_, i) => {
   });
 }));
 
+// Independently exercise the same query without metadata or form serialization.
+await probe("read-only diagnostic route", async () => {
+  const { response, normalized, cookies } = await inspect("/fixture-read/fern", { headers: { cookie: "fixture-user=alice" } });
+  const text = textAt(normalized, "p", "read-only-result");
+  console.error(JSON.stringify({ probe: "read-only", status: response.status, text, cookies, bodyExcerpt: response.status !== 200 ? normalized.slice(0, 2000) : undefined }));
+  check("read-only query status", () => assert.equal(response.status, 200));
+  check("read-only query SSR identity", () => assert.equal(text, "fern:alice"));
+  check("read-only cookie propagation", () => assert.ok(cookies.some(cookie => cookie.startsWith("fixture-refresh=two;"))));
+});
+
 await probe("middleware redirect", async () => {
   const response = await request("/fixture-redirect", { redirect: "manual" });
   check("redirect status", () => assert.equal(response.status, 302));
