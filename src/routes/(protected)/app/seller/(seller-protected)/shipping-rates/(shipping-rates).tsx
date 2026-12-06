@@ -7,7 +7,7 @@ import {
   Loading,
   For,
 } from "solid-js";
-import { createStore, produce } from "solid-js/store";
+import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getShippingRates, bulkUpdateShippingRates } from "~/lib/api/endpoints/seller/shipping-rates.api";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
@@ -146,7 +146,7 @@ export default function ShippingRatesPage() {
     await updateRatesAction({ rates, successMessage: t("seller.shippingRates.allUpdated") });
     setSetAllCost("");
     setSetAllCostPerKg("");
-    setPendingCosts(produce((prev) => { for (const key of Object.keys(prev)) delete prev[key]; }));
+    setPendingCosts((prev) => { for (const key of Object.keys(prev)) delete prev[key]; });
   };
 
   const handleBulkUpdate = async () => {
@@ -165,7 +165,7 @@ export default function ShippingRatesPage() {
     setSelectedIds(new Set<string>());
     setBulkCost("");
     setBulkCostPerKg("");
-    setPendingCosts(produce((prev) => { for (const key of Object.keys(prev)) delete prev[key]; }));
+    setPendingCosts((prev) => { for (const key of Object.keys(prev)) delete prev[key]; });
   };
 
   const handleSave = async (districtId: string) => {
@@ -178,7 +178,7 @@ export default function ShippingRatesPage() {
       rates: [{ districtId, cost, costPerKg }],
       successMessage: t("seller.shippingRates.rateUpdated"),
     });
-    setPendingCosts(produce((prev) => { delete prev[districtId]; }));
+    setPendingCosts((prev) => { delete prev[districtId]; });
   };
 
   const handleBlur = (districtId: string) => {
@@ -192,18 +192,18 @@ export default function ShippingRatesPage() {
     const costChanged = pending.cost !== undefined && normalizedPendingCost !== normalizedDistrictCost;
     const costPerKgChanged = pending.costPerKg !== undefined && normalizedPendingCostPerKg !== normalizedDistrictCostPerKg;
     if (!costChanged && !costPerKgChanged) {
-      setPendingCosts(produce((prev) => { delete prev[districtId]; }));
+      setPendingCosts((prev) => { delete prev[districtId]; });
       return;
     }
     handleSave(districtId);
   };
 
   const handleCostChange = (districtId: string, val: string) => {
-    setPendingCosts(districtId, (prev) => ({ ...prev, cost: val }));
+    setPendingCosts((draft) => { draft[districtId] = { ...draft[districtId], cost: val }; });
   };
 
   const handleCostPerKgChange = (districtId: string, val: string) => {
-    setPendingCosts(districtId, (prev) => ({ ...prev, costPerKg: val }));
+    setPendingCosts((draft) => { draft[districtId] = { ...draft[districtId], costPerKg: val }; });
   };
 
   return (

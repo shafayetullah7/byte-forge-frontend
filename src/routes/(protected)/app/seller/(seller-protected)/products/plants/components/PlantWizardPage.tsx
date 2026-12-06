@@ -1,6 +1,6 @@
 import { normalizeBoundaryError } from "~/components/errors";
 import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createStore } from "solid-js";
 import { action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
@@ -218,9 +218,9 @@ export function PlantWizardPage() {
     maxSizeMB: 3,
     deleteReplacedMedia: false,
     deleteFromServer: false,
-    onSuccess: (id, url) => setForm("thumbnail", { id, url }),
-    onError: () => setForm("thumbnail", { id: null, url: null }),
-    onClear: () => setForm("thumbnail", { id: null, url: null }),
+    onSuccess: (id, url) => setForm((draft) => { draft.thumbnail = { id, url }; }),
+    onError: () => setForm((draft) => { draft.thumbnail = { id: null, url: null }; }),
+    onClear: () => setForm((draft) => { draft.thumbnail = { id: null, url: null }; }),
   });
 
   const effectiveThumbnailPreview = createMemo(
@@ -274,19 +274,19 @@ export function PlantWizardPage() {
       const draft = await generatePlantDraft(request);
       const merged = mergePlantAiDraftIntoForm(form, draft);
 
-      setForm("translations", merged.translations);
-      setForm("plantDetails", merged.plantDetails);
-      setForm("careGuide", merged.careGuide);
-      setForm("variants", merged.variants);
+      setForm((draft) => { draft["translations"] = merged.translations; });
+      setForm((draft) => { draft["plantDetails"] = merged.plantDetails; });
+      setForm((draft) => { draft["careGuide"] = merged.careGuide; });
+      setForm((draft) => { draft["variants"] = merged.variants; });
       if (!isSlugManual()) {
-        setForm("slug", merged.slug);
+        setForm((draft) => { draft["slug"] = merged.slug; });
       }
 
       if (request.thumbnailMediaId) {
-        setForm("thumbnail", {
+        setForm((draft) => { draft.thumbnail = {
           id: form.thumbnail.id ?? request.thumbnailMediaId,
           url: form.thumbnail.url ?? thumbnailUpload.preview(),
-        });
+        }; });
       }
 
       setAiVariantFilled(Boolean(draft.defaultVariant));
@@ -374,12 +374,12 @@ export function PlantWizardPage() {
 
   // ---- Variant helpers ----
   function addVariant() {
-    setForm("variants", (v) => [...v, createEmptyVariant()]);
+    setForm((draft) => { draft.variants.push(createEmptyVariant()); });
   }
 
   function removeVariant(index: number) {
     if (form.variants.length <= 1) return;
-    setForm("variants", (v) => v.filter((_, i) => i !== index));
+    setForm((draft) => { draft.variants.splice(index, 1); });
   }
 
   function duplicateVariant(index: number) {
@@ -396,11 +396,7 @@ export function PlantWizardPage() {
         bn: { ...source.translations.bn },
       },
     };
-    setForm("variants", (v) => {
-      const newArr = [...v];
-      newArr.splice(index + 1, 0, copy);
-      return newArr;
-    });
+    setForm((draft) => { draft.variants.splice(index + 1, 0, copy); });
   }
 
   // ---- Step Indicator Data ----
@@ -442,7 +438,7 @@ export function PlantWizardPage() {
     const callbacks: Record<number, (hasWarning: boolean, missingFields: string[]) => void> = {};
     for (let i = 1; i <= totalSteps; i++) {
       callbacks[i] = (hasWarning, missingFields) => {
-        setStepWarnings(i, { hasWarning, missing: missingFields });
+        setStepWarnings((draft) => { draft[i] = { hasWarning, missing: missingFields }; });
       };
     }
     return callbacks;
@@ -532,7 +528,7 @@ export function PlantWizardPage() {
 
   createEffect(validationErrorKeys, (keys) => {
     for (let i = 1; i <= 6; i++) {
-      setStepWarnings(i, { hasWarning: stepHasValidationErrors(i, keys), missing: [] });
+      setStepWarnings((draft) => { draft[i] = { hasWarning: stepHasValidationErrors(i, keys), missing: [] }; });
     }
   });
 
@@ -751,23 +747,23 @@ export function PlantWizardPage() {
                     allowThumbnailDelete
                     hideArchivedStatus
                     status={form.status}
-                    onStatusChange={(v) => setForm("status", v as PlantStatus)}
+                    onStatusChange={(v) => setForm((draft) => { draft["status"] = v as PlantStatus; })}
                     slug={effectiveSlug()}
-                    onSlugChange={(v) => { setForm("slug", v); setIsSlugManual(true); }}
+                    onSlugChange={(v) => { setForm((draft) => { draft["slug"] = v; }); setIsSlugManual(true); }}
                     enName={form.translations.en.name}
-                    onEnNameChange={(v) => setForm("translations", "en", "name", v)}
+                    onEnNameChange={(v) => setForm((draft) => { draft["translations"]["en"]["name"] = v; })}
                     enShortDesc={form.translations.en.shortDescription}
-                    onEnShortDescChange={(v) => setForm("translations", "en", "shortDescription", v)}
+                    onEnShortDescChange={(v) => setForm((draft) => { draft["translations"]["en"]["shortDescription"] = v; })}
                     enDescription={form.translations.en.description}
-                    onEnDescriptionChange={(v) => setForm("translations", "en", "description", v)}
+                    onEnDescriptionChange={(v) => setForm((draft) => { draft["translations"]["en"]["description"] = v; })}
                     bnName={form.translations.bn.name}
-                    onBnNameChange={(v) => setForm("translations", "bn", "name", v)}
+                    onBnNameChange={(v) => setForm((draft) => { draft["translations"]["bn"]["name"] = v; })}
                     bnShortDesc={form.translations.bn.shortDescription}
-                    onBnShortDescChange={(v) => setForm("translations", "bn", "shortDescription", v)}
+                    onBnShortDescChange={(v) => setForm((draft) => { draft["translations"]["bn"]["shortDescription"] = v; })}
                     bnDescription={form.translations.bn.description}
-                    onBnDescriptionChange={(v) => setForm("translations", "bn", "description", v)}
+                    onBnDescriptionChange={(v) => setForm((draft) => { draft["translations"]["bn"]["description"] = v; })}
                     scientificName={form.plantDetails.scientificName}
-                    onScientificNameChange={(v) => setForm("plantDetails", "scientificName", v)}
+                    onScientificNameChange={(v) => setForm((draft) => { draft["plantDetails"]["scientificName"] = v; })}
                     errors={errors()}
                     t={t}
                     onWarningChange={warningCallbacks()[1]}
@@ -778,15 +774,15 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 2}>
                   <Step2CategoryTags
                     categoryId={form.plantDetails.categoryId}
-                    onCategoryIdChange={(v) => setForm("plantDetails", "categoryId", v)}
+                    onCategoryIdChange={(v) => setForm((draft) => { draft["plantDetails"]["categoryId"] = v; })}
                     tagIds={() => form.plantDetails.tagIds}
                     onTagToggle={(tagId) => {
                       const current = [...form.plantDetails.tagIds];
                       const idx = current.indexOf(tagId);
                       if (idx >= 0) {
-                        setForm("plantDetails", "tagIds", current.filter((id) => id !== tagId));
+                        setForm((draft) => { draft.plantDetails.tagIds = current.filter((id) => id !== tagId); });
                       } else if (current.length < 20) {
-                        setForm("plantDetails", "tagIds", [...current, tagId]);
+                        setForm((draft) => { draft["plantDetails"]["tagIds"] = [...current, tagId]; });
                       }
                     }}
                     errors={errors()}
@@ -801,21 +797,21 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 3}>
                   <Step3Classification
                     enCommonNames={form.plantDetails.translations.en.commonNames}
-                    onEnCommonNamesChange={(v) => setForm("plantDetails", "translations", "en", "commonNames", v)}
+                    onEnCommonNamesChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["commonNames"] = v; })}
                     enOrigin={form.plantDetails.translations.en.origin}
-                    onEnOriginChange={(v) => setForm("plantDetails", "translations", "en", "origin", v)}
+                    onEnOriginChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["origin"] = v; })}
                     enSoilType={form.plantDetails.translations.en.soilType}
-                    onEnSoilTypeChange={(v) => setForm("plantDetails", "translations", "en", "soilType", v)}
+                    onEnSoilTypeChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["soilType"] = v; })}
                     enToxicityInfo={form.plantDetails.translations.en.toxicityInfo}
-                    onEnToxicityInfoChange={(v) => setForm("plantDetails", "translations", "en", "toxicityInfo", v)}
+                    onEnToxicityInfoChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["toxicityInfo"] = v; })}
                     bnCommonNames={form.plantDetails.translations.bn.commonNames}
-                    onBnCommonNamesChange={(v) => setForm("plantDetails", "translations", "bn", "commonNames", v)}
+                    onBnCommonNamesChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["commonNames"] = v; })}
                     bnOrigin={form.plantDetails.translations.bn.origin}
-                    onBnOriginChange={(v) => setForm("plantDetails", "translations", "bn", "origin", v)}
+                    onBnOriginChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["origin"] = v; })}
                     bnSoilType={form.plantDetails.translations.bn.soilType}
-                    onBnSoilTypeChange={(v) => setForm("plantDetails", "translations", "bn", "soilType", v)}
+                    onBnSoilTypeChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["soilType"] = v; })}
                     bnToxicityInfo={form.plantDetails.translations.bn.toxicityInfo}
-                    onBnToxicityInfoChange={(v) => setForm("plantDetails", "translations", "bn", "toxicityInfo", v)}
+                    onBnToxicityInfoChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["toxicityInfo"] = v; })}
                     t={t}
                     onWarningChange={warningCallbacks()[3]}
                   />
@@ -825,7 +821,7 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 4}>
                   <Step4Variants
                     variants={form.variants}
-                    setVariants={(fn: (v: VariantStore[]) => VariantStore[]) => setForm("variants", fn)}
+                    setVariants={(fn: (v: VariantStore[]) => VariantStore[]) => setForm((draft) => { draft.variants = fn(draft.variants); })}
                     addVariant={addVariant}
                     duplicateVariant={duplicateVariant}
                     removeVariant={removeVariant}
@@ -845,21 +841,21 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 5}>
                   <Step5CareProfile
                     lightRequirement={form.plantDetails.lightRequirement}
-                    onLightChange={(v) => setForm("plantDetails", "lightRequirement", v)}
+                    onLightChange={(v) => setForm((draft) => { draft["plantDetails"]["lightRequirement"] = v; })}
                     wateringFrequency={form.plantDetails.wateringFrequency}
-                    onWateringChange={(v) => setForm("plantDetails", "wateringFrequency", v)}
+                    onWateringChange={(v) => setForm((draft) => { draft["plantDetails"]["wateringFrequency"] = v; })}
                     humidityLevel={form.plantDetails.humidityLevel}
-                    onHumidityChange={(v) => setForm("plantDetails", "humidityLevel", v)}
+                    onHumidityChange={(v) => setForm((draft) => { draft["plantDetails"]["humidityLevel"] = v; })}
                     careDifficulty={form.plantDetails.careDifficulty}
-                    onCareDifficultyChange={(v) => setForm("plantDetails", "careDifficulty", v)}
+                    onCareDifficultyChange={(v) => setForm((draft) => { draft["plantDetails"]["careDifficulty"] = v; })}
                     growthRate={form.plantDetails.growthRate}
-                    onGrowthRateChange={(v) => setForm("plantDetails", "growthRate", v)}
+                    onGrowthRateChange={(v) => setForm((draft) => { draft["plantDetails"]["growthRate"] = v; })}
                     temperatureRange={form.plantDetails.temperatureRange}
-                    onTemperatureChange={(v) => setForm("plantDetails", "temperatureRange", v)}
+                    onTemperatureChange={(v) => setForm((draft) => { draft["plantDetails"]["temperatureRange"] = v; })}
                     matureHeight={form.plantDetails.matureHeight}
-                    onMatureHeightChange={(v) => setForm("plantDetails", "matureHeight", v)}
+                    onMatureHeightChange={(v) => setForm((draft) => { draft["plantDetails"]["matureHeight"] = v; })}
                     matureSpread={form.plantDetails.matureSpread}
-                    onMatureSpreadChange={(v) => setForm("plantDetails", "matureSpread", v)}
+                    onMatureSpreadChange={(v) => setForm((draft) => { draft["plantDetails"]["matureSpread"] = v; })}
                     errors={errors()}
                     lightOptions={lightOptions()}
                     wateringOptions={wateringOptions()}
@@ -875,8 +871,8 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 6}>
                   <Step6Care
                     careGuide={form.careGuide}
-                    onEnChange={(key, v) => setForm("careGuide", "en", key, v)}
-                    onBnChange={(key, v) => setForm("careGuide", "bn", key, v)}
+                    onEnChange={(key, v) => setForm((draft) => { draft["careGuide"]["en"][key] = v; })}
+                    onBnChange={(key, v) => setForm((draft) => { draft["careGuide"]["bn"][key] = v; })}
                     t={t}
                     onWarningChange={warningCallbacks()[6]}
                   />

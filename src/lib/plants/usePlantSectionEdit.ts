@@ -1,5 +1,5 @@
 import { createSignal, type Accessor } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createStore, reconcile } from "solid-js";
 import { useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
@@ -33,7 +33,7 @@ export function usePlantSectionEdit(
     if (editingSectionId() && editingSectionId() !== sectionId) {
       cancelEdit();
     }
-    setDraftForm(cloneForm(fromPlantDetailToForm(data)));
+    setDraftForm(reconcile(cloneForm(fromPlantDetailToForm(data))));
     setHasDraft(true);
     setEditingSectionId(sectionId);
     setErrors({});
