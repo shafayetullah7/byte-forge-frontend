@@ -1,4 +1,5 @@
-import { createAsync, Navigate } from "@solidjs/router";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+import { createAsync } from "@solidjs/router";
 import { Suspense, Show, ErrorBoundary, ParentComponent } from "solid-js";
 import { InlineErrorFallback } from "~/components/errors";
 import { SubscribeNagModal } from "~/components/seller/SubscribeNagModal";
@@ -36,7 +37,7 @@ const SellerProtectedLayout: ParentComponent = (props) => {
                 >
                     <Show
                         when={shopStatus() !== null}
-                        fallback={<Navigate href="/app/seller/setup-shop" />}
+                        fallback={<RouteRedirect href="/app/seller/setup-shop" />}
                     >
                         <SubscribeNagModal
                             shopStatus={shopStatus()}

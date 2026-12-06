@@ -1,5 +1,6 @@
+import RouteRedirect from "~/components/layout/RouteRedirect";
 import { For, Show } from "solid-js";
-import { createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
+import { createAsync, useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -25,7 +26,7 @@ export default function ShopCampaignDetailPage() {
     return (
       <>
         <Meta name="robots" content="noindex, nofollow" />
-        <Navigate href={`/shops/${params.slug}`} />
+        <RouteRedirect href={`/shops/${params.slug}`} />
       </>
     );
   }

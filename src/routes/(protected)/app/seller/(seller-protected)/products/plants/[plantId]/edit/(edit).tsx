@@ -1,6 +1,7 @@
-import { useParams, Navigate } from "@solidjs/router";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+import { useParams } from "@solidjs/router";
 
 export default function EditPlantPage() {
   const params = useParams();
-  return <Navigate href={`/app/seller/products/plants/${params.plantId}`} />;
+  return <RouteRedirect href={`/app/seller/products/plants/${params.plantId}`} />;
 }

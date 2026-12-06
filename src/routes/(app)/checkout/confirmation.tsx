@@ -1,5 +1,6 @@
+import RouteRedirect from "~/components/layout/RouteRedirect";
 import { ErrorBoundary, Suspense, Show, createMemo } from "solid-js";
-import { useNavigate, useSearchParams, Navigate, createAsync } from "@solidjs/router";
+import { useNavigate, useSearchParams, createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
@@ -49,7 +50,7 @@ export default function ConfirmationPage() {
   });
 
   if (!orderNumber()) {
-    return <Navigate href="/cart" />;
+    return <RouteRedirect href="/cart" />;
   }
 
   return (
