@@ -1,8 +1,7 @@
-import { createEffect, Show, untrack } from "solid-js";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Button from "~/components/ui/Button";
-import { createForm } from "@modular-forms/solid";
 import { useI18n } from "~/i18n";
 import type { ShopContact, UpdateContactDto } from "~/lib/api/endpoints/seller/shop-detail.api";
 import { contactSchema, type ContactFormData } from "~/schemas/contact.schema";
@@ -36,8 +35,7 @@ function ContactEditModalForm(props: ContactEditModalProps) {
   const { t } = useI18n();
   // Snapshot once per open; do not replace an active draft during revalidation.
   // Initialize form with existing contact data
-  const [, { Form, Field }] = createForm<ContactFormData>({
-    initialValues: untrack(() => ({
+  const [values, setValues] = createSignal<ContactFormData>(untrack(() => ({
       businessEmail: props.contact?.businessEmail || "",
       phone: props.contact?.phone || "",
       alternativePhone: props.contact?.alternativePhone || "",
@@ -46,24 +44,50 @@ function ContactEditModalForm(props: ContactEditModalProps) {
       facebook: props.contact?.facebook || "",
       instagram: props.contact?.instagram || "",
       x: props.contact?.x || "",
-    })),
-    validate: (values) => {
-      const result = contactSchema.safeParse(values);
-      if (result.success) {
-        return {};
-      }
-      const errors: Record<string, string> = {};
-      result.error.issues.forEach((issue) => {
-        if (issue.path.length > 0) {
-          const fieldPath = issue.path.join(".");
-          // Translate error messages using i18n
-          const message = issue.message;
-          errors[fieldPath] = message.includes(".") ? t(message) : message;
+    })));
+  const [errors, setErrors] = createSignal<Partial<Record<keyof ContactFormData, string>>>({});
+  const [submitted, setSubmitted] = createSignal(false);
+  const [saving, setSaving] = createSignal(false);
+
+  function validate(draft: ContactFormData) {
+    const result = contactSchema.safeParse(draft);
+    const next: Partial<Record<keyof ContactFormData, string>> = {};
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        const key = issue.path[0];
+        if (typeof key === "string" && Object.hasOwn(draft, key)) {
+          next[key as keyof ContactFormData] = issue.message;
         }
-      });
-      return errors;
-    },
-  });
+      }
+    }
+    setErrors(next);
+    return result.success;
+  }
+
+  function updateField(name: keyof ContactFormData, value: string) {
+    const next = { ...values(), [name]: value };
+    setValues(next);
+    if (submitted()) validate(next);
+  }
+
+  function fieldError(name: keyof ContactFormData) {
+    const message = errors()[name];
+    return message?.includes(".") ? t(message) : message;
+  }
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (saving() || props.isSaving) return;
+    setSubmitted(true);
+    const draft = values();
+    if (!validate(draft)) return;
+    setSaving(true);
+    try {
+      await handleSubmit(draft);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const handleSubmit = async (values: ContactFormData) => {
     
@@ -104,7 +128,7 @@ function ContactEditModalForm(props: ContactEditModalProps) {
       size="2xl"
     >
       <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
-        <Form onSubmit={handleSubmit} class="space-y-6">
+        <form noValidate onSubmit={submit} class="space-y-6">
           {/* Contact Information Section */}
           <div>
             <SectionHeader
@@ -113,69 +137,54 @@ function ContactEditModalForm(props: ContactEditModalProps) {
             />
 
             <div class="space-y-4">
-              <Field name="businessEmail">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="businessEmail"
+                    onInput={(event) => updateField("businessEmail", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.email")}
-                    value={field.value || ""}
+                    value={values().businessEmail || ""}
                     placeholder="shop@example.com"
                     type="email"
-                    error={field.error}
+                    error={fieldError("businessEmail")}
                   />
-                )}
-              </Field>
 
-              <Field name="phone">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="phone"
+                    onInput={(event) => updateField("phone", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.phone")}
-                    value={field.value || ""}
+                    value={values().phone || ""}
                     placeholder="+8801XXXXXXXXX"
                     type="tel"
-                    error={field.error}
+                    error={fieldError("phone")}
                   />
-                )}
-              </Field>
 
-              <Field name="alternativePhone">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="alternativePhone"
+                    onInput={(event) => updateField("alternativePhone", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.alternativePhone")}
-                    value={field.value || ""}
+                    value={values().alternativePhone || ""}
                     placeholder="+8801XXXXXXXXX"
                     type="tel"
-                    error={field.error}
+                    error={fieldError("alternativePhone")}
                   />
-                )}
-              </Field>
 
-              <Field name="whatsapp">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="whatsapp"
+                    onInput={(event) => updateField("whatsapp", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.whatsapp")}
-                    value={field.value || ""}
+                    value={values().whatsapp || ""}
                     placeholder="+8801XXXXXXXXX"
                     type="tel"
-                    error={field.error}
+                    error={fieldError("whatsapp")}
                   />
-                )}
-              </Field>
 
-              <Field name="telegram">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="telegram"
+                    onInput={(event) => updateField("telegram", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.telegram")}
-                    value={field.value || ""}
+                    value={values().telegram || ""}
                     placeholder="@username"
-                    error={field.error}
+                    error={fieldError("telegram")}
                   />
-                )}
-              </Field>
             </div>
           </div>
 
@@ -187,44 +196,35 @@ function ContactEditModalForm(props: ContactEditModalProps) {
             />
 
             <div class="space-y-4">
-              <Field name="facebook">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="facebook"
+                    onInput={(event) => updateField("facebook", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.facebook")}
-                    value={field.value || ""}
+                    value={values().facebook || ""}
                     placeholder="https://facebook.com/your-page"
                     type="url"
-                    error={field.error}
+                    error={fieldError("facebook")}
                   />
-                )}
-              </Field>
 
-              <Field name="instagram">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="instagram"
+                    onInput={(event) => updateField("instagram", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.instagram")}
-                    value={field.value || ""}
+                    value={values().instagram || ""}
                     placeholder="https://instagram.com/your-profile"
                     type="url"
-                    error={field.error}
+                    error={fieldError("instagram")}
                   />
-                )}
-              </Field>
 
-              <Field name="x">
-                {(field, props) => (
-                  <Input
-                    {...props}
+              <Input
+                    name="x"
+                    onInput={(event) => updateField("x", event.currentTarget.value)}
                     label={t("seller.shop.myShop.contactAndSocial.x")}
-                    value={field.value || ""}
+                    value={values().x || ""}
                     placeholder="https://twitter.com/your-profile"
                     type="url"
-                    error={field.error}
+                    error={fieldError("x")}
                   />
-                )}
-              </Field>
             </div>
           </div>
 
@@ -234,7 +234,7 @@ function ContactEditModalForm(props: ContactEditModalProps) {
               variant="outline"
               type="button"
               onClick={props.onClose}
-              disabled={props.isSaving}
+              disabled={props.isSaving || saving()}
               class="flex-1"
             >
               {t("common.cancel")}
@@ -242,13 +242,13 @@ function ContactEditModalForm(props: ContactEditModalProps) {
             <Button
               variant="primary"
               type="submit"
-              loading={props.isSaving}
+              loading={props.isSaving || saving()}
               class="flex-1"
             >
-              {props.isSaving ? t("common.saving") : t("common.save")}
+              {(props.isSaving || saving()) ? t("common.saving") : t("common.save")}
             </Button>
           </div>
-        </Form>
+        </form>
       </div>
     </Modal>
   );

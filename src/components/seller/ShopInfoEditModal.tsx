@@ -1,9 +1,8 @@
-import { createEffect, Show, untrack } from "solid-js";
+import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
 import Button from "~/components/ui/Button";
-import { createForm } from "@modular-forms/solid";
 import { useI18n } from "~/i18n";
 import type { Shop } from "~/lib/api/types/seller.types";
 import { shopInfoSchema, type ShopInfoFormData } from "~/schemas/shop-info.schema";
@@ -44,31 +43,57 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
   const enTranslation = () => props.shop?.translations?.find((tr) => tr.locale === "en");
   const bnTranslation = () => props.shop?.translations?.find((tr) => tr.locale === "bn");
 
-  const [, { Form, Field }] = createForm<ShopInfoFormData>({
-    initialValues: untrack(() => ({
+  const [values, setValues] = createSignal<ShopInfoFormData>(untrack(() => ({
       nameEn: enTranslation()?.name || "",
       descriptionEn: enTranslation()?.description || "",
       businessHoursEn: enTranslation()?.businessHours || "",
       nameBn: bnTranslation()?.name || "",
       descriptionBn: bnTranslation()?.description || "",
       businessHoursBn: bnTranslation()?.businessHours || "",
-    })),
-    validate: (values) => {
-      const result = shopInfoSchema.safeParse(values);
-      if (result.success) {
-        return {};
-      }
-      const errors: Record<string, string> = {};
-      result.error.issues.forEach((issue) => {
-        if (issue.path.length > 0) {
-          const fieldPath = issue.path.join(".");
-          const message = issue.message;
-          errors[fieldPath] = message.includes(".") ? t(message) : message;
+    })));
+  const [errors, setErrors] = createSignal<Partial<Record<keyof ShopInfoFormData, string>>>({});
+  const [submitted, setSubmitted] = createSignal(false);
+  const [saving, setSaving] = createSignal(false);
+
+  function validate(draft: ShopInfoFormData) {
+    const result = shopInfoSchema.safeParse(draft);
+    const next: Partial<Record<keyof ShopInfoFormData, string>> = {};
+    if (!result.success) {
+      for (const issue of result.error.issues) {
+        const key = issue.path[0];
+        if (typeof key === "string" && Object.hasOwn(draft, key)) {
+          next[key as keyof ShopInfoFormData] = issue.message;
         }
-      });
-      return errors;
-    },
-  });
+      }
+    }
+    setErrors(next);
+    return result.success;
+  }
+
+  function updateField(name: keyof ShopInfoFormData, value: string) {
+    const next = { ...values(), [name]: value };
+    setValues(next);
+    if (submitted()) validate(next);
+  }
+
+  function fieldError(name: keyof ShopInfoFormData) {
+    const message = errors()[name];
+    return message?.includes(".") ? t(message) : message;
+  }
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (saving() || props.isSaving) return;
+    setSubmitted(true);
+    const draft = values();
+    if (!validate(draft)) return;
+    setSaving(true);
+    try {
+      await handleSubmit(draft);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const handleSubmit = async (values: ShopInfoFormData) => {
     try {
@@ -99,7 +124,7 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
       size="2xl"
     >
       <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
-        <Form onSubmit={handleSubmit} class="space-y-6">
+        <form noValidate onSubmit={submit} class="space-y-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div class="space-y-4">
               <div class="flex items-center gap-2 mb-2">
@@ -110,38 +135,29 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
                   {t("seller.shop.myShop.shopInfo.english")}
                 </h6>
               </div>
-              <Field name="nameEn">
-                {(field, fieldProps) => (
-                  <Input
-                    {...fieldProps}
+              <Input
+                    name="nameEn"
+                    onInput={(event) => updateField("nameEn", event.currentTarget.value)}
                     label={t("seller.shop.myShop.shopInfo.name")}
-                    value={field.value || ""}
-                    error={field.error}
+                    value={values().nameEn || ""}
+                    error={fieldError("nameEn")}
                     required
                   />
-                )}
-              </Field>
-              <Field name="descriptionEn">
-                {(field, fieldProps) => (
-                  <Textarea
-                    {...fieldProps}
+              <Textarea
+                    name="descriptionEn"
+                    onInput={(event) => updateField("descriptionEn", event.currentTarget.value)}
                     label={t("seller.shop.myShop.shopInfo.description")}
-                    value={field.value || ""}
-                    error={field.error}
+                    value={values().descriptionEn || ""}
+                    error={fieldError("descriptionEn")}
                     rows={4}
                   />
-                )}
-              </Field>
-              <Field name="businessHoursEn">
-                {(field, fieldProps) => (
-                  <Input
-                    {...fieldProps}
+              <Input
+                    name="businessHoursEn"
+                    onInput={(event) => updateField("businessHoursEn", event.currentTarget.value)}
                     label={t("seller.shop.myShop.shopInfo.businessHours")}
-                    value={field.value || ""}
-                    error={field.error}
+                    value={values().businessHoursEn || ""}
+                    error={fieldError("businessHoursEn")}
                   />
-                )}
-              </Field>
             </div>
 
             <div class="space-y-4">
@@ -153,50 +169,41 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
                   {t("seller.shop.myShop.shopInfo.bengali")}
                 </h6>
               </div>
-              <Field name="nameBn">
-                {(field, fieldProps) => (
-                  <Input
-                    {...fieldProps}
+              <Input
+                    name="nameBn"
+                    onInput={(event) => updateField("nameBn", event.currentTarget.value)}
                     label={t("seller.shop.myShop.shopInfo.name")}
-                    value={field.value || ""}
-                    error={field.error}
+                    value={values().nameBn || ""}
+                    error={fieldError("nameBn")}
                     required
                   />
-                )}
-              </Field>
-              <Field name="descriptionBn">
-                {(field, fieldProps) => (
-                  <Textarea
-                    {...fieldProps}
+              <Textarea
+                    name="descriptionBn"
+                    onInput={(event) => updateField("descriptionBn", event.currentTarget.value)}
                     label={t("seller.shop.myShop.shopInfo.description")}
-                    value={field.value || ""}
-                    error={field.error}
+                    value={values().descriptionBn || ""}
+                    error={fieldError("descriptionBn")}
                     rows={4}
                   />
-                )}
-              </Field>
-              <Field name="businessHoursBn">
-                {(field, fieldProps) => (
-                  <Input
-                    {...fieldProps}
+              <Input
+                    name="businessHoursBn"
+                    onInput={(event) => updateField("businessHoursBn", event.currentTarget.value)}
                     label={t("seller.shop.myShop.shopInfo.businessHours")}
-                    value={field.value || ""}
-                    error={field.error}
+                    value={values().businessHoursBn || ""}
+                    error={fieldError("businessHoursBn")}
                   />
-                )}
-              </Field>
             </div>
           </div>
 
           <div class="flex gap-3 pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
-            <Button variant="outline" type="button" onClick={props.onClose} disabled={props.isSaving} class="flex-1">
+            <Button variant="outline" type="button" onClick={props.onClose} disabled={props.isSaving || saving()} class="flex-1">
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" type="submit" loading={props.isSaving} class="flex-1">
-              {props.isSaving ? t("common.saving") : t("common.save")}
+            <Button variant="primary" type="submit" loading={props.isSaving || saving()} class="flex-1">
+              {(props.isSaving || saving()) ? t("common.saving") : t("common.save")}
             </Button>
           </div>
-        </Form>
+        </form>
       </div>
     </Modal>
   );
