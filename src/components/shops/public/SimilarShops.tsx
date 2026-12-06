@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
 import type { PublicShopListItem } from "~/lib/types/public/shops.types";
 import { ShopDiscoveryCard, ShopDiscoveryCardLink } from "./ShopDiscoveryCard";

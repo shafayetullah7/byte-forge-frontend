@@ -48,7 +48,6 @@ const PlainNavItem: Component<{
     onClick: () => void;
     variant?: "default" | "child";
 }> = (props) => {
-    const isChild = props.variant === "child";
     const location = useLocation();
     const isActive = () =>
         linkMatchesCurrent(props.link.href, location.pathname, location.search);
@@ -84,9 +83,6 @@ const PlainNavItem: Component<{
 
     const iconClasses = createMemo(() => {
         const base = props.variant === "child" ? "mr-2.5 shrink-0 h-4 w-4" : "mr-3 shrink-0 h-5 w-5";
-        const active = props.variant === "child"
-            ? activeIconStyles()
-            : `transition-colors ${base}`;
 
         if (isActive()) {
             return `${base} transition-colors ${activeIconStyles()}`;

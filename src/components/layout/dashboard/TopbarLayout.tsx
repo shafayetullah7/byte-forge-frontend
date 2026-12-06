@@ -2,7 +2,7 @@ import { ParentComponent } from "solid-js";
 import { Topbar } from "./Topbar";
 import { LayoutProvider, useLayout } from "./LayoutContext";
 
-const TopbarContent: ParentComponent = (props) => {
+const TopbarContent: ParentComponent = () => {
     const { toggleSidebar } = useLayout();
     
     return (

@@ -1,11 +1,6 @@
-import { Component, ErrorBoundary, JSX } from "solid-js";
+import { ErrorBoundary, JSX } from "solid-js";
 
 type Reset = () => void;
-
-interface ErrorFallbackProps {
-  error: Error;
-  reset: Reset;
-}
 
 export interface SafeErrorBoundaryProps {
   fallback: (error: Error, reset: Reset) => JSX.Element;

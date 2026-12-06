@@ -1,4 +1,4 @@
-import { Component, createSignal, Show, onMount, onCleanup } from "solid-js";
+import { Component, Show } from "solid-js";
 import {
     Bars3Icon,
     MagnifyingGlassIcon,
