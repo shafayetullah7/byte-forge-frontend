@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { A, createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getFeaturedPublicReviews } from "~/lib/api/endpoints/public/reviews.api";
-import type { FeaturedPublicReview } from "~/lib/api/types/props.review.types";
+import type { FeaturedPublicReview } from "~/lib/api/types/review.types";
 import {
   HOME_ANALYTICS_SECTIONS,
   homeClickAttrs,

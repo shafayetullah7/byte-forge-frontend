@@ -1,5 +1,5 @@
-import { Component, createMemo, createEffect, createSignal } from "solid-js";
-import { createStore } from "solid-js/store";
+import { Component, createMemo, createEffect, createRenderEffect, createSignal } from "solid-js";
+import { createStore, reconcile } from "solid-js/store";
 import { useNavigate, A, createAsync, action, useAction, useSubmission, useParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
@@ -96,11 +96,14 @@ const EditAddressPage: Component = () => {
         isDefault: false,
     });
 
-    const [initialized, setInitialized] = createSignal(false);
+    const [initializedId, setInitializedId] = createSignal<string>();
+    const initialized = () => initializedId() === params.address_id;
+    const [errors, setErrors] = createStore<Record<string, string | undefined>>({});
 
-    createMemo(() => {
+    // Initialize only for the requested record, not each background refresh.
+    createRenderEffect(() => {
         const addr = address();
-        if (addr && !initialized()) {
+        if (addr && addr.id === params.address_id && !initialized()) {
             setForm({
                 label: addr.label,
                 recipientName: addr.recipientName,
@@ -115,11 +118,10 @@ const EditAddressPage: Component = () => {
                 billingNotes: addr.billingNotes ?? "",
                 isDefault: addr.isDefault,
             });
-            setInitialized(true);
+            setErrors(reconcile({}));
+            setInitializedId(addr.id);
         }
     });
-
-    const [errors, setErrors] = createStore<Record<string, string | undefined>>({});
 
     const updateAddressTrigger = useAction(updateAddressAction);
     const addressSubmission = useSubmission(updateAddressAction);
@@ -224,6 +226,7 @@ const EditAddressPage: Component = () => {
 
     const handleSubmit = (e: Event) => {
         e.preventDefault();
+        if (!initialized()) return;
 
         const parsed = validate();
         if (!parsed) return;
@@ -264,8 +267,7 @@ const EditAddressPage: Component = () => {
 
                 {/* Loading State */}
                 {(() => {
-                    const addr = address();
-                    if (!addr && !initialized()) {
+                    if (!initialized()) {
                         return <AddressSkeleton />;
                     }
 

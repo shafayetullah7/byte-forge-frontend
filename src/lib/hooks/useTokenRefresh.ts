@@ -174,9 +174,9 @@ export function useTokenRefresh() {
 
   return {
     /** Whether a refresh is currently in progress */
-    isRefreshing: isRefreshing(),
+    get isRefreshing() { return isRefreshing(); },
     /** The timestamp of the last successful refresh */
-    lastRefreshTime: lastRefreshTime(),
+    get lastRefreshTime() { return lastRefreshTime(); },
     /** Start the automatic refresh cycle */
     startRefreshCycle,
     /** Stop the automatic refresh cycle */

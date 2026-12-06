@@ -1,4 +1,4 @@
-import { createSignal, createContext, useContext, Accessor, createMemo, Context } from "solid-js";
+import { createSignal, createContext, useContext, Accessor, createMemo, untrack, Context } from "solid-js";
 import * as en from "./en";
 import * as bn from "./bn";
 import { translator, resolveTemplate, Flatten, flatten } from "@solid-primitives/i18n";
@@ -47,9 +47,9 @@ export function createI18n(initialLocale: Locale = "en"): I18nContextInterface {
   // Memoize the flattened dictionary based on locale
   const dict = createMemo(() => flatten(dictionaries[locale()]));
   
-  // Create the translator function
+  // The translator retains the dictionary accessor and reads it on each translation.
   // @ts-ignore - types can be tricky with the potentially deep dictionary
-  const t = translator(dict, resolveTemplate);
+  const t = untrack(() => translator(dict, resolveTemplate));
 
   const toggleLocale = () => {
     setLocale((prev) => (prev === "en" ? "bn" : "en"));

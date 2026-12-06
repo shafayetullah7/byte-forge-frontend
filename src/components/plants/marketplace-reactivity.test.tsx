@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@solidjs/testing-library";
-import { createSignal } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import { describe, expect, it } from "vitest";
 import { StarRatingIcon } from "~/components/icons/StarRatingIcon";
 import { Pagination } from "~/components/plants/pagination";
@@ -24,11 +24,11 @@ describe("marketplace and checkout reactive presentation", () => {
     const next = screen.getByRole("button", { name: "public.plants.pagination.nextPage" });
     setTotal(3);
     fireEvent.click(next);
-    expect(page()).toBe(3);
+    expect(untrack(page)).toBe(3);
     expect(next).toBeDisabled();
     setTotal(4);
     fireEvent.click(next);
-    expect(page()).toBe(4);
+    expect(untrack(page)).toBe(4);
   });
 
   it("updates checkout progress without remounting", () => {
