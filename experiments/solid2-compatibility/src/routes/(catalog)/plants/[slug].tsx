@@ -8,7 +8,11 @@ const saveAction = formAction(saveNote);
 
 export default function Plant() {
   const params = useParams();
-  const plant = createMemo(() => plantQuery(params.slug), { deferStream: true });
+  const plant = createMemo(() => {
+    const slug = params.slug;
+    if (!slug) throw new Error("Missing required plant route parameter");
+    return plantQuery(slug);
+  }, { deferStream: true });
   return <main>
     <Title>Plant {plant().slug}</Title>
     <Meta name="description" content={"Fixture " + plant().slug} />

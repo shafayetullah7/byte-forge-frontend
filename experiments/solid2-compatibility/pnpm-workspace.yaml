@@ -1,2 +1,9 @@
-# Standalone fixture; no peer override and no blanket build-script approvals.
+# Standalone fixture. Exact release-age exceptions observed in the first CI run.
+# No broad peer overrides, build-script or skill approvals.
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - '@solidjs/diagnostics@2.0.5'
+  - '@solidjs/signals@2.0.5'
+  - '@solidjs/web@2.0.5'
+  - 'solid-js@2.0.5'
 allowBuilds: {}

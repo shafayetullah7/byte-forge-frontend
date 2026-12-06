@@ -33,8 +33,9 @@ jobs:
           test "$(node --version)" = v26.14.0
           test "$(pnpm --version)" = 12.27.0
           pnpm install --lockfile-only --strict-peer-dependencies
-          cp package.json pnpm-lock.yaml "$RUNNER_TEMP/solid2/"
-          sha256sum package.json pnpm-lock.yaml > "$RUNNER_TEMP/solid2/checksums.txt"
+          git diff --exit-code -- package.json pnpm-workspace.yaml
+          cp package.json pnpm-lock.yaml pnpm-workspace.yaml "$RUNNER_TEMP/solid2/"
+          sha256sum package.json pnpm-lock.yaml pnpm-workspace.yaml > "$RUNNER_TEMP/solid2/checksums.txt"
           pnpm install --frozen-lockfile --strict-peer-dependencies
           sha256sum -c "$RUNNER_TEMP/solid2/checksums.txt"
           pnpm list --depth Infinity --json > "$RUNNER_TEMP/solid2/dependencies.json"
@@ -52,12 +53,14 @@ jobs:
           walk(graph);
           if (solid.size !== 1 || !solid.has("2.0.5")) throw Error("Unexpected Solid runtime versions: " + [...solid]);
           JS
-      - name: Compile and build
+      - name: Generate routes and build
         run: |
           pnpm build
-          pnpm typecheck
-          pnpm lint
           test -f dist/server/node.js
+      - name: Typecheck fixture
+        run: pnpm typecheck
+      - name: Strict lint
+        run: pnpm lint
       - name: HTTP and hydrated browser acceptance
         run: |
           pnpm exec playwright install --with-deps chromium
