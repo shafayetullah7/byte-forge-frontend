@@ -9,7 +9,7 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
-    "test:run": "vitest run --passWithNoTests",
+    "test:run": "vitest run",
     "audit:defer-stream": "node scripts/audit-defer-stream.mjs",
     "audit:form-fields": "node scripts/audit-form-fields.mjs",
     "docker:dev": "NODE_ENV=development docker compose --env-file .env.development up",
@@ -19,7 +19,7 @@
     "docker:prod:build": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production build --no-cache",
     "docker:prod:down": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production down",
     "docker:logs:prod": "NODE_ENV=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production logs -f app",
-    "lint": "oxlint src app.config.ts vitest.config.ts scripts"
+    "lint": "oxlint --deny-warnings src app.config.ts vitest.config.ts scripts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",

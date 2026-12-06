@@ -52,8 +52,28 @@ jobs:
         if: matrix.check == 'lint'
         shell: bash
         run: |
-          pnpm lint --format json > "$RUNNER_TEMP/frontend-baseline/lint.json"
-          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/lint.json"); const counts={}; for(const d of r.diagnostics??[]) {const key=d.code??"unknown"; counts[key]=(counts[key]??0)+1;} console.log(JSON.stringify({diagnostics:r.diagnostics?.length,counts},null,2))'
+          status=0
+          pnpm lint --format json > "$RUNNER_TEMP/frontend-baseline/lint.json" || status=$?
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/lint.json"); if(!Array.isArray(r.diagnostics)) throw new Error("Invalid lint report"); const counts={}; for(const d of r.diagnostics) {const key=d.code??"unknown"; counts[key]=(counts[key]??0)+1;} console.log(JSON.stringify({diagnostics:r.diagnostics.length,counts},null,2)); if(r.diagnostics.length) process.exitCode=1'
+          exit "$status"
+      - name: Confirm strict lint rejects warnings
+        if: matrix.check == 'lint'
+        shell: bash
+        run: |
+          probe=$(mktemp -d "$PWD/.lint-probe.XXXXXX")
+          trap 'rm -rf "$probe"' EXIT
+          cat > "$probe/reactivity.tsx" <<'EOF'
+          import { createSignal } from "solid-js";
+          export function Probe() {
+            const [count] = createSignal(0);
+            const snapshot = count();
+            return <span>{snapshot}</span>;
+          }
+          EOF
+          status=0
+          pnpm exec oxlint --deny-warnings --format json "$probe/reactivity.tsx" > "$RUNNER_TEMP/frontend-baseline/lint-strict-probe.json" || status=$?
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/frontend-baseline/lint-strict-probe.json"); if(!r.diagnostics?.some(d=>d.code==="solid(reactivity)")) throw new Error("Expected Solid reactivity diagnostic"); console.log("Solid warning probe detected")'
+          test "$status" -ne 0
       - name: Existing production build
         if: matrix.check == 'build'
         run: |
