@@ -1,4 +1,4 @@
-import { createSignal, createMemo, createEffect, Show, ErrorBoundary, onCleanup } from "solid-js";
+import { createSignal, createMemo, createEffect, Show, Errored, onCleanup } from "solid-js";
 import { createAsync, useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
@@ -231,7 +231,7 @@ export default function PlantsPage() {
     <Meta property="og:description" content={t("seo.plants.description")} />
     <Link rel="canonical" href={absoluteUrl("/plants")} />
     <HreflangLinks path="/plants" />
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full text-center">
@@ -385,7 +385,7 @@ export default function PlantsPage() {
           </div>
         </div>
       </div>
-    </ErrorBoundary>
+    </Errored>
   </>
   );
 }

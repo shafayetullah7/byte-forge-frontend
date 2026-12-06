@@ -1,4 +1,4 @@
-import { Suspense, type Component } from "solid-js";
+import { Loading, type Component } from "solid-js";
 import { createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getPublicPlantReviews } from "~/lib/api/endpoints/public/reviews.api";
@@ -44,9 +44,9 @@ const PlantReviewsContent: Component<{ slug: string }> = (props) => {
 };
 
 const PlantReviews: Component<{ slug: string }> = (props) => (
-  <Suspense fallback={<ReviewsLoadingFallback />}>
+  <Loading fallback={<ReviewsLoadingFallback />}>
     <PlantReviewsContent slug={props.slug} />
-  </Suspense>
+  </Loading>
 );
 
 export default PlantReviews;

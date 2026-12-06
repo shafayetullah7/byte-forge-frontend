@@ -1,4 +1,4 @@
-import { ErrorBoundary, Suspense, Show, Switch, Match, createEffect } from "solid-js";
+import { Errored, Loading, Show, Switch, Match, createEffect } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
@@ -51,7 +51,7 @@ export default function CheckoutPage() {
   });
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => {
         if (error instanceof Response) throw error;
         if (error instanceof ApiError && error.statusCode === 401) {
@@ -80,7 +80,7 @@ export default function CheckoutPage() {
         );
       }}
     >
-      <Suspense fallback={<LoadingFallback />}>
+      <Loading fallback={<LoadingFallback />}>
         <Show when={checkout.cartLoaded() && checkout.cartItems().length > 0}>
           <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -173,7 +173,7 @@ export default function CheckoutPage() {
             </div>
           </div>
         </Show>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }

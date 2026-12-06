@@ -1,5 +1,5 @@
 import { useLocation } from "@solidjs/router";
-import { createEffect, ParentComponent, ErrorBoundary } from "solid-js";
+import { createEffect, ParentComponent, Errored } from "solid-js";
 import { Meta } from "@solidjs/meta";
 import { useSession, goToLoginFromLocation } from "~/lib/auth";
 import { requireAuth } from "~/lib/auth/guards";
@@ -29,7 +29,7 @@ const ProtectedLayout: ParentComponent = (props) => {
         }
     });
     return (
-        <ErrorBoundary
+        <Errored
             fallback={(error, reset) => {
                 // Log error for debugging
                 console.error("[ProtectedLayout ErrorBoundary] Caught error:", error);
@@ -81,7 +81,7 @@ const ProtectedLayout: ParentComponent = (props) => {
         >
             <Meta name="robots" content="noindex, nofollow" />
             {props.children}
-        </ErrorBoundary>
+        </Errored>
     );
 };
 

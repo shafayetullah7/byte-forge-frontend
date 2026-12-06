@@ -1,4 +1,4 @@
-import { Show, Suspense, type Component } from "solid-js";
+import { Show, Loading, type Component } from "solid-js";
 import { createAsync } from "@solidjs/router";
 import { getShopReviews } from "~/lib/public-shops/public-shop.service";
 import { ShopReviewsPreview } from "./ShopReviewsPreview";
@@ -43,7 +43,7 @@ export const ShopReviewsTab: Component<{
     verifiedPurchase: string;
   };
 }> = (props) => (
-  <Suspense fallback={<ReviewsTabLoading />}>
+  <Loading fallback={<ReviewsTabLoading />}>
     <ShopReviewsTabContent slug={props.slug} labels={props.labels} />
-  </Suspense>
+  </Loading>
 );

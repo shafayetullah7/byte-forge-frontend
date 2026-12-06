@@ -3,8 +3,8 @@ import {
   Show,
   createSignal,
   createMemo,
-  ErrorBoundary,
-  Suspense,
+  Errored,
+  Loading,
 } from "solid-js";
 import { createAsync, useAction } from "@solidjs/router";
 import { useI18n, type Translator } from "~/i18n";
@@ -95,7 +95,7 @@ export default function CartPage() {
   };
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full">
@@ -118,7 +118,7 @@ export default function CartPage() {
         </div>
       )}
     >
-      <Suspense fallback={<LoadingFallback />}>
+      <Loading fallback={<LoadingFallback />}>
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <CartBreadcrumb />
@@ -234,8 +234,8 @@ export default function CartPage() {
             </Show>
           </div>
         </div>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }
 

@@ -1,4 +1,4 @@
-import { For, Show, createSignal, Suspense, ErrorBoundary, createMemo, createEffect } from "solid-js";
+import { For, Show, createSignal, Loading, Errored, createMemo, createEffect } from "solid-js";
 import { createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
@@ -246,7 +246,7 @@ export default function PlantDetailPage() {
   });
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full text-center">
@@ -266,7 +266,7 @@ export default function PlantDetailPage() {
         </div>
       )}
     >
-      <Suspense fallback={
+      <Loading fallback={
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center">
           <div class="flex items-center gap-3">
             <svg class="animate-spin w-6 h-6 text-forest-600 dark:text-forest-400" viewBox="0 0 24 24" fill="none">
@@ -629,7 +629,7 @@ export default function PlantDetailPage() {
             </div>
           </div>
         </Show>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }

@@ -1,4 +1,5 @@
-import { ErrorBoundary, JSX } from "solid-js";
+import { Errored } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 type Reset = () => void;
 
@@ -12,9 +13,9 @@ export interface SafeErrorBoundaryProps {
  */
 export function SafeErrorBoundary(props: SafeErrorBoundaryProps) {
   return (
-    <ErrorBoundary fallback={props.fallback}>
+    <Errored fallback={props.fallback}>
       {props.children}
-    </ErrorBoundary>
+    </Errored>
   );
 }
 

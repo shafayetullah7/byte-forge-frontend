@@ -1,5 +1,5 @@
 import RouteRedirect from "~/components/layout/RouteRedirect";
-import { ErrorBoundary, Suspense, Show, createMemo } from "solid-js";
+import { Errored, Loading, Show, createMemo } from "solid-js";
 import { useNavigate, useSearchParams, createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
@@ -54,7 +54,7 @@ export default function ConfirmationPage() {
   }
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => {
         if (error instanceof Response) throw error;
         if (error instanceof ApiError && error.statusCode === 401) {
@@ -83,7 +83,7 @@ export default function ConfirmationPage() {
         );
       }}
     >
-      <Suspense fallback={<LoadingFallback />}>
+      <Loading fallback={<LoadingFallback />}>
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
           <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
             <nav class="flex items-center gap-2 text-sm mb-10">
@@ -170,7 +170,7 @@ export default function ConfirmationPage() {
             </div>
           </div>
         </div>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }
