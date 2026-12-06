@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 import type { ShopMedia } from "~/lib/api/endpoints/seller/shop-detail.api";
 import { getShopSlugPrefix } from "~/lib/seo/meta";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";

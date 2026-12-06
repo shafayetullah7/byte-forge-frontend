@@ -1,5 +1,4 @@
 import { For, createMemo, type Component } from "solid-js";
-import { A } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { StarRatingIcon, ChatBubbleLeftRightIcon } from "~/components/icons";
 import SectionHeader from "./SectionHeader";

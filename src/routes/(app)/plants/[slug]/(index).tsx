@@ -1,5 +1,5 @@
 import { For, Show, createSignal, Suspense, ErrorBoundary, createMemo, createEffect } from "solid-js";
-import { A, createAsync, useParams, action, useAction, useSubmission, useNavigate, type RouteDefinition } from "@solidjs/router";
+import { A, createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -66,7 +66,6 @@ const addToCartAction = action(async (data: { variantId: string; quantity: numbe
 export default function PlantDetailPage() {
   const { t } = useI18n();
   const params = useParams<{ slug: string }>();
-  const navigate = useNavigate();
   const session = useSession();
   const plant = createAsync(() => getPlantBySlug(params.slug), { deferStream: true });
   const [selectedVariant, setSelectedVariant] = createSignal<string | undefined>(undefined);

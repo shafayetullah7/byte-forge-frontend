@@ -87,7 +87,7 @@ export default function AddressEditModal(props: AddressEditModalProps) {
     try {
       await props.onSave(formData);
       // Modal will close only if parent's createEffect sees success
-    } catch (error) {
+    } catch {
       // Modal stays open on error
     }
   };

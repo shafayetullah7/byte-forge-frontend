@@ -76,7 +76,7 @@ const OrderSummary: Component<{
 
   const totalShipping = createMemo(() => {
     let sum = 0;
-    for (const [shopId, cost] of shippingRates()) {
+    for (const cost of shippingRates().values()) {
       sum += cost;
     }
     return sum;
