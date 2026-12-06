@@ -4,7 +4,7 @@ import {
   createMemo,
   createEffect,
   Show,
-  Suspense,
+  Loading,
   For,
 } from "solid-js";
 import { createStore, produce } from "solid-js/store";
@@ -231,7 +231,7 @@ export default function ShippingRatesPage() {
             </div>
           </div>
 
-          <Suspense fallback={
+          <Loading fallback={
             <div class="space-y-4">
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {Array.from({ length: 4 }).map(() => (
@@ -389,7 +389,7 @@ export default function ShippingRatesPage() {
                 </>
               );
             })()}
-          </Suspense>
+          </Loading>
         </div>
       </div>
     </SafeErrorBoundary>

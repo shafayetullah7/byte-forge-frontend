@@ -1,3 +1,4 @@
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { createMemo, createSignal, Show, Loading, Errored, createEffect } from "solid-js";
 import { createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
@@ -153,7 +154,7 @@ export default function ProductsPage() {
                   {t("seller.products.error.failedToLoad")}
                 </h3>
                 <p class="text-sm text-red-700 dark:text-red-400 mt-1">
-                  {error?.message || t("seller.products.error.unexpectedError")}
+                  {boundaryErrorMessage(error()) || t("seller.products.error.unexpectedError")}
                 </p>
                 <button
                   onClick={() => window.location.reload()}

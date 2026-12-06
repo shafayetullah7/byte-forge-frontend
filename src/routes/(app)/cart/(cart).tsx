@@ -1,3 +1,4 @@
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import {
   For,
   Show,
@@ -106,7 +107,7 @@ export default function CartPage() {
               </h2>
             </div>
             <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-              {error.message}
+              {boundaryErrorMessage(error())}
             </p>
             <button
               onClick={() => window.location.reload()}

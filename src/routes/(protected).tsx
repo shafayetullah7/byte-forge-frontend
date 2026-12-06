@@ -65,7 +65,7 @@ const ProtectedLayout: ParentComponent = (props) => {
                             </p>
                             <div class="mb-6 p-4 bg-gray-100 dark:bg-forest-800 rounded-lg text-left overflow-auto max-h-64">
                                 <p class="text-xs font-mono text-gray-700 dark:text-gray-300 break-all whitespace-pre-wrap">
-                                    {error?.stack || JSON.stringify(error, null, 2)}
+                                    {(error instanceof Error ? error.stack : undefined) || JSON.stringify(error, null, 2)}
                                 </p>
                             </div>
                             <button

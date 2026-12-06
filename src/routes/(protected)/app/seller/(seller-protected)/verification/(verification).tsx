@@ -1,4 +1,4 @@
-import { createSignal, Show, Suspense, createEffect, onMount } from 'solid-js';
+import { createSignal, Show, Loading, createEffect, onMount } from 'solid-js';
 import { createAsync, useNavigate, action, useSubmission, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
@@ -141,7 +141,7 @@ export default function VerificationPage() {
                     </div>
                 </div>
 
-                <Suspense fallback={
+                <Loading fallback={
                     <div class="flex items-center justify-center py-12">
                         <svg class="animate-spin h-8 w-8 text-sage-500" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" />
@@ -260,7 +260,7 @@ export default function VerificationPage() {
                             </div>
                         );
                     })()}
-                </Suspense>
+                </Loading>
             </div>
         </div>
     );

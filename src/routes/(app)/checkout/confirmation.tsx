@@ -1,3 +1,4 @@
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Errored, Loading, Show, createMemo } from "solid-js";
 import { useNavigate, useSearchParams, createAsync } from "@solidjs/router";
@@ -70,7 +71,7 @@ export default function ConfirmationPage() {
                 </h2>
               </div>
               <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-                {error.message}
+                {boundaryErrorMessage(error())}
               </p>
               <button
                 onClick={() => navigate("/cart", { replace: true })}

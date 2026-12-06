@@ -1,3 +1,4 @@
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { For, Show, createSignal, Loading, Errored, createMemo, createEffect } from "solid-js";
 import { createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
@@ -257,7 +258,7 @@ export default function PlantDetailPage() {
               {t("public.plants.error.title")}
             </h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-              {error?.message || t("public.plants.error.message")}
+              {boundaryErrorMessage(error()) || t("public.plants.error.message")}
             </p>
             <Button onClick={() => window.location.reload()} variant="primary">
               {t("public.plants.error.retry")}

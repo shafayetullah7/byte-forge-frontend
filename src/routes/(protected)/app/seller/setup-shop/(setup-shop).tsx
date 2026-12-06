@@ -1,4 +1,4 @@
-import { createSignal, createEffect, Show, Suspense } from "solid-js";
+import { createSignal, createEffect, Show, Loading } from "solid-js";
 import { createStore } from "solid-js/store";
 import { slugify } from "~/lib/utils/slugify";
 import { useNavigate, action, useSubmission, useAction, createAsync, type RouteDefinition } from "@solidjs/router";
@@ -210,7 +210,7 @@ export default function SetupShop() {
     };
 
     return (
-        <Suspense
+        <Loading
             fallback={
                 <div class="flex justify-center py-20">
                     <div
@@ -459,6 +459,6 @@ export default function SetupShop() {
                     </div>
                 </div>
             </div>
-        </Suspense>
+        </Loading>
     );
 }

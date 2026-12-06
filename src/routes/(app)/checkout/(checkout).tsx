@@ -1,3 +1,4 @@
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { Errored, Loading, Show, Switch, Match, createEffect } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
@@ -67,7 +68,7 @@ export default function CheckoutPage() {
                 </h2>
               </div>
               <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-                {error.message}
+                {boundaryErrorMessage(error())}
               </p>
               <button
                 onClick={() => window.location.reload()}

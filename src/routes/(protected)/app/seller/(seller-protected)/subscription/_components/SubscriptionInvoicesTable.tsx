@@ -1,5 +1,5 @@
 import { createAsync } from "@solidjs/router";
-import { createSignal, For, Show, Suspense } from "solid-js";
+import { createSignal, For, Show, Loading } from "solid-js";
 import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { ChevronRightIcon } from "~/components/icons";
@@ -52,7 +52,7 @@ export function SubscriptionInvoicesTable() {
       title={t("seller.subscription.invoices.title")}
       description={t("seller.subscription.invoices.subtitle")}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="h-32 rounded-xl bg-cream-100 dark:bg-forest-900/30 animate-pulse" />
         }
@@ -152,7 +152,7 @@ export function SubscriptionInvoicesTable() {
             </div>
           </Show>
         </Show>
-      </Suspense>
+      </Loading>
     </Card>
   );
 }

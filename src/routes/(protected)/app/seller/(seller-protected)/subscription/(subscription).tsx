@@ -1,5 +1,5 @@
 import { createAsync, type RouteDefinition } from "@solidjs/router";
-import { createSignal, createMemo, createEffect, Show, Suspense } from "solid-js";
+import { createSignal, createMemo, createEffect, Show, Loading } from "solid-js";
 import { BankIcon } from "~/components/icons";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { useI18n } from "~/i18n";
@@ -76,7 +76,7 @@ export default function SellerSubscriptionPage() {
           />
         )}
       >
-        <Suspense
+        <Loading
           fallback={
             <div class="space-y-6 animate-pulse">
               <div class="h-48 rounded-2xl bg-cream-100 dark:bg-forest-800" />
@@ -114,7 +114,7 @@ export default function SellerSubscriptionPage() {
               </div>
             )}
           </Show>
-        </Suspense>
+        </Loading>
       </SafeErrorBoundary>
     </div>
   );
