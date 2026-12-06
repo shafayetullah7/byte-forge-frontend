@@ -143,13 +143,13 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
 
     const fileIcon = () => getFileIcon(props.fileType ?? null);
 
-    const inputId = `file-upload-${props.label?.replace(/\s+/g, "-").toLowerCase() || "file"}`;
+    const inputId = () => `file-upload-${props.label?.replace(/\s+/g, "-").toLowerCase() || "file"}`;
 
     return (
         <div>
             {/* Label */}
             <Show when={props.label}>
-                <label for={inputId} class={fieldLabel}>
+                <label for={inputId()} class={fieldLabel}>
                     {props.label}
                     <Show when={props.required}>
                         <span class={fieldRequiredMark}>*</span>
@@ -224,8 +224,8 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                 <div class="relative">
                     <input
                         type="file"
-                        id={inputId}
-                        ref={fileInputRef}
+                        id={inputId()}
+                        ref={(element) => { fileInputRef = element; }}
                         accept={props.accept || "*/*"}
                         onChange={handleChange}
                         onClick={clearFileInput}

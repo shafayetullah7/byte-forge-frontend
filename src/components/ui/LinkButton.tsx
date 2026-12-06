@@ -23,14 +23,14 @@ export default function LinkButton(props: LinkButtonProps) {
         "children",
     ]);
 
-    const variant = local.variant || "primary";
-    const size = local.size || "md";
+    const variant = () => local.variant || "primary";
+    const size = () => local.size || "md";
 
-    const classes = `${buttonBase} ${buttonSizes[size]} ${buttonVariants[variant]} ${local.class || ""
+    const classes = () => `${buttonBase} ${buttonSizes[size()]} ${buttonVariants[variant()]} ${local.class || ""
         }`;
 
     return (
-        <A class={classes} {...others}>
+        <A class={classes()} {...others}>
             {local.children}
         </A>
     );

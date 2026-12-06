@@ -34,17 +34,17 @@ export function Select(props: SelectProps) {
     "required",
     "size",
   ]);
-  const labelId = local.label
+  const labelId = () => local.label
     ? local.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")
     : "select";
-  const id = local.id || `select-${labelId}`;
-  const errorId = `${id}-error`;
+  const id = () => local.id || `select-${labelId()}`;
+  const errorId = () => `${id()}-error`;
   const size = () => local.size ?? "md";
 
   return (
     <div class="w-full">
       <Show when={local.label}>
-        <label for={id} class={fieldLabelClass(size())}>
+        <label for={id()} class={fieldLabelClass(size())}>
           {local.label}
           <Show when={local.required}>
             <span class={fieldRequiredMark}>*</span>
@@ -53,7 +53,7 @@ export function Select(props: SelectProps) {
       </Show>
       <select
         {...rest}
-        id={id}
+        id={id()}
         value={local.value ?? ""}
         class={fieldControlClass({
           size: size(),
@@ -69,7 +69,7 @@ export function Select(props: SelectProps) {
         </For>
       </select>
       <Show when={local.error}>
-        <p id={errorId} class={fieldError}>
+        <p id={errorId()} class={fieldError}>
           {local.error}
         </p>
       </Show>

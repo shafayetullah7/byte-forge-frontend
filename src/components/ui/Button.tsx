@@ -21,18 +21,19 @@ export default function Button(props: ButtonProps) {
     "class",
     "children",
     "loading",
+    "disabled",
   ]);
 
-  const variant = local.variant || "primary";
-  const size = local.size || "md";
+  const variant = () => local.variant || "primary";
+  const size = () => local.size || "md";
 
-  const classes = `${buttonBase} ${buttonSizes[size]} ${buttonVariants[variant]} ${local.class || ""
+  const classes = () => `${buttonBase} ${buttonSizes[size()]} ${buttonVariants[variant()]} ${local.class || ""
     }`;
 
   return (
     <button 
-      class={classes} 
-      disabled={local.loading || props.disabled}
+      class={classes()} 
+      disabled={local.loading || local.disabled}
       {...others}
     >
       <Show when={local.loading}>

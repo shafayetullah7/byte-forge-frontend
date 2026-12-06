@@ -87,7 +87,7 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
   const size = () => props.size ?? "md";
 
   return (
-    <div class={`relative w-full ${props.class || ""}`} ref={containerRef}>
+    <div class={`relative w-full ${props.class || ""}`} ref={(element) => { containerRef = element; }}>
       <Show when={props.label}>
         <label class={fieldLabelClass(size())}>
           {props.label}
@@ -160,7 +160,7 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
                 </svg>
               </span>
               <input
-                ref={inputRef}
+                ref={(element) => { inputRef = element; }}
                 type="text"
                 class="w-full pl-9 pr-3 py-2 body-base bg-cream-50 dark:bg-forest-900/50 border-none rounded-lg focus:ring-2 focus:ring-forest-500 outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500 text-gray-900 dark:text-gray-100"
                 placeholder={props.searchPlaceholder || "Search..."}
