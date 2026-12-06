@@ -1,4 +1,5 @@
-import { JSX, splitProps } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "solid-js";
 import { A, type AnchorProps } from "@solidjs/router";
 import {
     buttonBase,

@@ -1,4 +1,5 @@
-import { JSX, splitProps, Show, createUniqueId, createMemo } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { splitProps, Show, createUniqueId, createMemo } from "solid-js";
 import {
   fieldControlClass,
   fieldCounter,

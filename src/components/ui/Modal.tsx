@@ -1,5 +1,6 @@
-import { JSX, Show, createEffect, onCleanup } from "solid-js";
-import { Portal } from "solid-js/web";
+import type { JSX } from "@solidjs/web";
+import { Show, createEffect, onCleanup } from "solid-js";
+import { Portal } from "@solidjs/web";
 
 interface ModalProps {
   isOpen: boolean;

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Portal } from "solid-js/web";
+import { Portal } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 

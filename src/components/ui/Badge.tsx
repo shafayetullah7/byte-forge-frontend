@@ -1,4 +1,5 @@
-import { JSX, splitProps } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { splitProps } from "solid-js";
 
 export interface BadgeProps extends JSX.HTMLAttributes<HTMLSpanElement> {
   variant?: "forest" | "sage" | "terracotta" | "cream" | "default";

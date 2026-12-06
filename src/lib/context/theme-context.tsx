@@ -1,12 +1,6 @@
-import {
-    createContext,
-    createEffect,
-    createSignal,
-    useContext,
-    JSX,
-    onMount,
-} from "solid-js";
-import { isServer } from "solid-js/web";
+import type { JSX } from "@solidjs/web";
+import { createContext, createEffect, createSignal, useContext, onMount } from "solid-js";
+import { isServer } from "@solidjs/web";
 
 export type Theme = "light" | "dark" | "system";
 

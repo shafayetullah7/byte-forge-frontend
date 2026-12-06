@@ -1,4 +1,5 @@
-import { For, JSX, Show, splitProps } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { For, Show, splitProps } from "solid-js";
 import {
   fieldControlClass,
   fieldError,

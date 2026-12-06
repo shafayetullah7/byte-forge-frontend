@@ -3,7 +3,7 @@ import { ApiError } from "./types";
 import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
 import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent } from "@solidjs/web";
 
 function resolveOidcLoginRedirectUrl(): string {
   if (import.meta.env.SSR) {
@@ -200,7 +200,7 @@ export async function fetcher<T>(
   // 1. SSR Context & Cookie Injection
   let event: any;
   if (import.meta.env.SSR) {
-    const { getRequestEvent } = await import("solid-js/web");
+    const { getRequestEvent } = await import("@solidjs/web");
     try {
       event = getRequestEvent();
       if (event && !headers.has("cookie")) {

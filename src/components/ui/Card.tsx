@@ -1,4 +1,5 @@
-import { JSX, splitProps, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { splitProps, Show } from "solid-js";
 
 export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
   variant?: "default" | "bordered" | "tinted";
