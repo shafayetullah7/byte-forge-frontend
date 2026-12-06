@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   fixture:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
       run:
@@ -54,6 +54,7 @@ jobs:
           if (solid.size !== 1 || !solid.has("2.0.5")) throw Error("Unexpected Solid runtime versions: " + [...solid]);
           JS
       - name: Generate routes and build
+        id: build
         run: |
           pnpm build
           test -f dist/server/node.js
@@ -61,20 +62,38 @@ jobs:
         run: pnpm typecheck
       - name: Strict lint
         run: pnpm lint
-      - name: HTTP and hydrated browser acceptance
+      - name: HTTP SSR and server contract acceptance
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm start > "$RUNNER_TEMP/solid2/server.log" 2>&1 &
+          set -euo pipefail
+          node dist/server/node.js > "$RUNNER_TEMP/solid2/server.log" 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          set -o pipefail
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
           pnpm smoke | tee "$RUNNER_TEMP/solid2/smoke.json"
+      - name: Install Chromium for hydrated browser tests
+        id: chromium
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Hydrated browser and server function acceptance
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.chromium.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          node dist/server/node.js > "$RUNNER_TEMP/solid2/browser-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:3177/ >/dev/null; then break; fi
+            if [ "$attempt" -eq 60 ]; then cat "$RUNNER_TEMP/solid2/browser-server.log"; exit 1; fi
+            sleep 0.5
+          done
           pnpm browser | tee "$RUNNER_TEMP/solid2/browser.json"
       - name: Alpine runtime without source or dev dependencies
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
+          set -euo pipefail
           docker build -t solid2-fixture:ci .
           docker run -d --name solid2-fixture -p 127.0.0.1:3177:3177 solid2-fixture:ci
-          trap 'docker logs solid2-fixture > "$RUNNER_TEMP/solid2/docker.log" 2>&1; docker rm -f solid2-fixture' EXIT
+          trap 'docker logs solid2-fixture > "$RUNNER_TEMP/solid2/docker.log" 2>&1 || true; docker rm -f solid2-fixture >/dev/null 2>&1 || true' EXIT
           pnpm smoke | tee "$RUNNER_TEMP/solid2/docker-smoke.json"
       - name: Preserve evidence
         if: always()
