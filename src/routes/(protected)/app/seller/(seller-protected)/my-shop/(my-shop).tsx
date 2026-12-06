@@ -84,9 +84,9 @@ export default function MyShopPage() {
   };
 
   // Handle address update error (only once, not duplicated)
-  createEffect(() => {
-    if (addressSubmission.result?.success === false && addressSubmission.result?.error) {
-      handleAddressError(addressSubmission.result.error);
+  createEffect(() => addressSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      handleAddressError(result.error);
     }
   });
 
@@ -128,15 +128,15 @@ export default function MyShopPage() {
   };
 
   // Handle contact error (only once, not duplicated)
-  createEffect(() => {
-    if (contactSubmission.result?.success === false && contactSubmission.result?.error) {
-      toaster.error(contactSubmission.result.error.message || t("seller.shop.myShop.contactAndSocial.saveFailed"));
+  createEffect(() => contactSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      toaster.error(result.error.message || t("seller.shop.myShop.contactAndSocial.saveFailed"));
     }
   });
 
   // Handle contact success
-  createEffect(() => {
-    if (contactSubmission.result?.success === true && !contactSubmission.pending) {
+  createEffect(() => [contactSubmission.result, contactSubmission.pending] as const, ([result, pending]) => {
+    if (result?.success === true && !pending) {
       toaster.success(t("seller.shop.myShop.contactAndSocial.saveSuccess"));
       setShouldCloseContactModal(true);
     }
@@ -163,15 +163,15 @@ export default function MyShopPage() {
   };
 
   // Handle branding error
-  createEffect(() => {
-    if (brandingSubmission.result?.success === false && brandingSubmission.result?.error) {
-      toaster.error(brandingSubmission.result.error.message || t("seller.shop.myShop.branding.saveFailed"));
+  createEffect(() => brandingSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      toaster.error(result.error.message || t("seller.shop.myShop.branding.saveFailed"));
     }
   });
 
   // Handle branding success
-  createEffect(() => {
-    if (brandingSubmission.result?.success === true && !brandingSubmission.pending) {
+  createEffect(() => [brandingSubmission.result, brandingSubmission.pending] as const, ([result, pending]) => {
+    if (result?.success === true && !pending) {
       toaster.success(t("seller.shop.myShop.branding.saveSuccess"));
       setShouldCloseBrandingModal(true);
     }
@@ -194,15 +194,15 @@ export default function MyShopPage() {
   };
 
   // Handle shop info error
-  createEffect(() => {
-    if (shopInfoSubmission.result?.success === false && shopInfoSubmission.result?.error) {
-      toaster.error(shopInfoSubmission.result.error.message || t("seller.shop.myShop.shopInfo.saveFailed"));
+  createEffect(() => shopInfoSubmission.result, (result) => {
+    if (result?.success === false && result.error) {
+      toaster.error(result.error.message || t("seller.shop.myShop.shopInfo.saveFailed"));
     }
   });
 
   // Handle shop info success
-  createEffect(() => {
-    if (shopInfoSubmission.result?.success === true && !shopInfoSubmission.pending) {
+  createEffect(() => [shopInfoSubmission.result, shopInfoSubmission.pending] as const, ([result, pending]) => {
+    if (result?.success === true && !pending) {
       toaster.success(t("seller.shop.myShop.shopInfo.saveSuccess"));
       setShouldCloseInfoModal(true);
     }

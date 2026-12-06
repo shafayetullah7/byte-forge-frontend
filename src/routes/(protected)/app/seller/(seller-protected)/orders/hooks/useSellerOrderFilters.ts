@@ -13,8 +13,7 @@ export function useSellerOrderFilters() {
   const [page, setPage] = createSignal(1);
   const limit = 10;
 
-  createEffect(() => {
-    const sidebarStatus = searchParams.status as string | undefined;
+  createEffect(() => searchParams.status as string | undefined, (sidebarStatus) => {
     if (sidebarStatus) {
       const mapped = mapSidebarStatusParam(sidebarStatus);
       if (mapped) setStatusFilter(mapped);

@@ -32,8 +32,7 @@ export default function EditShopPage() {
   const [contactEmail, setContactEmail] = createSignal("");
   const [contactPhone, setContactPhone] = createSignal("");
 
-  createEffect(() => {
-    const shop = shopData();
+  createEffect(shopData, (shop) => {
     if (!shop) return;
 
     const en = shop.translations?.find((row) => row.locale === "en");

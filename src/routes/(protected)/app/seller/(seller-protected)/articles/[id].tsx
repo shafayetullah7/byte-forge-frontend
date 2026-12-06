@@ -70,8 +70,7 @@ export default function SellerArticleEditorPage() {
     onClear: () => setCoverImageId(null),
   });
 
-  createEffect(() => {
-    const data = articleQuery()?.data;
+  createEffect(() => articleQuery()?.data, (data) => {
     if (!data) return;
     setCategory(data.category ?? "");
     setReadMinutes(String(data.readMinutes ?? 5));

@@ -89,8 +89,7 @@ export default function SellerCampaignEditorPage() {
     onClear: () => setBannerId(null),
   });
 
-  createEffect(() => {
-    const data = campaignQuery()?.data;
+  createEffect(() => campaignQuery()?.data, (data) => {
     if (!data) return;
     setType(data.type);
     setDiscountPercent(data.discountPercent != null ? String(data.discountPercent) : "");

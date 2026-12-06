@@ -120,16 +120,16 @@ const SellerOrderDetailPage: Component = () => {
     toaster.error(result.error?.message ?? t("seller.orders.actionFailed"));
   };
 
-  createEffect(() => {
-    handleMutationResult(updateStatusSubmission.result, t("seller.orders.toast.updated"));
+  createEffect(() => updateStatusSubmission.result, (result) => {
+    handleMutationResult(result, t("seller.orders.toast.updated"));
   });
 
-  createEffect(() => {
-    handleMutationResult(shipSubmission.result, t("seller.orders.toast.shipped"));
+  createEffect(() => shipSubmission.result, (result) => {
+    handleMutationResult(result, t("seller.orders.toast.shipped"));
   });
 
-  createEffect(() => {
-    handleMutationResult(cancelSubmission.result, t("seller.orders.toast.cancelled"));
+  createEffect(() => cancelSubmission.result, (result) => {
+    handleMutationResult(result, t("seller.orders.toast.cancelled"));
   });
 
   const runStatusAction = (action: SellerOrderActionDescriptor) => {
