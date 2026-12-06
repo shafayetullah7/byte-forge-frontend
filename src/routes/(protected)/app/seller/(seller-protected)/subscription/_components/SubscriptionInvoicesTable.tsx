@@ -1,5 +1,4 @@
-import { createAsync } from "@solidjs/router";
-import { createSignal, For, Show, Loading } from "solid-js";
+import { createSignal, For, Show, Loading, createMemo } from "solid-js";
 import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { ChevronRightIcon } from "~/components/icons";
@@ -16,7 +15,7 @@ export function SubscriptionInvoicesTable() {
   const { t, locale } = useI18n();
   const [page, setPage] = createSignal(1);
 
-  const invoicesResponse = createAsync(
+  const invoicesResponse = createMemo(
     () => getSellerSubscriptionInvoices({ page: page(), limit: PAGE_SIZE }),
     { deferStream: true },
   );

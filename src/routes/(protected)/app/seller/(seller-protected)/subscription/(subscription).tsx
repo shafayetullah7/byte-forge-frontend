@@ -1,4 +1,4 @@
-import { createAsync, type RouteDefinition } from "@solidjs/router";
+import { type RouteDefinition } from "@solidjs/router";
 import { createSignal, createMemo, createEffect, Show, Loading } from "solid-js";
 import { BankIcon } from "~/components/icons";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
@@ -24,7 +24,7 @@ export const route = {
 
 export default function SellerSubscriptionPage() {
   const { t } = useI18n();
-  const subscriptionQuery = createAsync(() => getSellerSubscription(), { deferStream: true });
+  const subscriptionQuery = createMemo(() => getSellerSubscription(), { deferStream: true });
   const [subscriptionOverride, setSubscriptionOverride] = createSignal<SellerSubscription | null>(
     null,
   );

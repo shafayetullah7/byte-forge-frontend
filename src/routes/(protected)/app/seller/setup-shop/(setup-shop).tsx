@@ -1,7 +1,7 @@
-import { createSignal, createEffect, Show, Loading } from "solid-js";
+import { createSignal, createEffect, Show, Loading, createMemo } from "solid-js";
 import { createStore } from "solid-js/store";
 import { slugify } from "~/lib/utils/slugify";
-import { useNavigate, action, useSubmission, useAction, createAsync, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, action, useSubmission, useAction, type RouteDefinition } from "@solidjs/router";
 import { redirect } from "@solidjs/web";
 import { Button, FieldGroup, ImageUpload, Input, Textarea, fieldControlClass } from "~/components/ui";
 import { getShop } from "~/lib/context/shop-context";
@@ -39,7 +39,7 @@ const AVAILABLE_LOCALES: Locale[] = ["en", "bn"];
 export default function SetupShop() {
     const navigate = useNavigate();
     const { t } = useI18n();
-    const shop = createAsync(() => getShop(), { deferStream: true });
+    const shop = createMemo(() => getShop(), { deferStream: true });
     const applyTrigger = useAction(applyAsSellerAction);
     const submission = useSubmission(applyAsSellerAction);
 

@@ -1,5 +1,5 @@
-import { createSignal, Show, Loading, createEffect, onMount } from 'solid-js';
-import { createAsync, useNavigate, action, useSubmission, useAction, revalidate } from '@solidjs/router';
+import { createSignal, Show, Loading, createEffect, onMount, createMemo } from 'solid-js';
+import { useNavigate, action, useSubmission, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
 import { sellerShopApi } from '~/lib/api/endpoints/seller/shop-detail.api';
@@ -51,10 +51,10 @@ export default function VerificationPage() {
     const submission = useSubmission(submitVerificationAction);
     
     // Fetch shop data to check if shop exists
-    const shopData = createAsync(() => getShop(), { deferStream: true });
+    const shopData = createMemo(() => getShop(), { deferStream: true });
 
     // Fetch verification status - automatically refreshes when action completes
-    const verificationData = createAsync(
+    const verificationData = createMemo(
         () => sellerShopApi.getVerificationStatus().catch(() => null),
         { deferStream: true },
     );

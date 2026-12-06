@@ -1,4 +1,4 @@
-import { createAsync, action, useAction, useSubmission, revalidate } from "@solidjs/router";
+import { action, useAction, useSubmission, revalidate } from "@solidjs/router";
 import {
   createSignal,
   createMemo,
@@ -63,7 +63,7 @@ const isEmptyOrZero = (val: string | undefined): boolean => {
 
 export default function ShippingRatesPage() {
   const { t } = useI18n();
-  const ratesData = createAsync(() => getShippingRates(), { deferStream: true });
+  const ratesData = createMemo(() => getShippingRates(), { deferStream: true });
   const [searchQuery, setSearchQuery] = createSignal("");
   const [setAllCost, setSetAllCost] = createSignal("");
   const [setAllCostPerKg, setSetAllCostPerKg] = createSignal("");
