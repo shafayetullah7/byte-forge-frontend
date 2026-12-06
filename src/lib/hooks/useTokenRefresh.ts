@@ -56,6 +56,7 @@ export function useTokenRefresh() {
   );
   const session = useSession();
   let refreshTimer: number | null = null;
+  let refreshGeneration = 0;
 
   // Configuration
   const REFRESH_LEEWAY = 5 * 60 * 1000; // 5 minutes before expiry
@@ -128,11 +129,14 @@ export function useTokenRefresh() {
       } minutes`
     );
 
+    const generation = ++refreshGeneration;
     refreshTimer = window.setTimeout(async () => {
+      refreshTimer = null;
+      if (generation !== refreshGeneration) return;
       await performRefresh();
       // Schedule the next refresh only if session still exists
       // This prevents continuing refresh attempts after logout or session expiry
-      if (session()) {
+      if (generation === refreshGeneration && session()) {
         scheduleRefresh();
       }
     }, timeUntilRefresh);
@@ -142,6 +146,7 @@ export function useTokenRefresh() {
    * Cancel any scheduled refresh
    */
   const cancelRefresh = () => {
+    refreshGeneration++;
     if (refreshTimer) {
       window.clearTimeout(refreshTimer);
       refreshTimer = null;
@@ -202,13 +207,13 @@ export function useAutoTokenRefresh() {
   const session = useSession();
   const { startRefreshCycle, stopRefreshCycle } = useTokenRefresh();
 
-  createEffect(() => {
-    const user = session();
-    if (user) {
+  createEffect(() => Boolean(session()), (authenticated) => {
+    if (typeof window === "undefined") return;
+    if (authenticated) {
       startRefreshCycle();
-    } else {
-      stopRefreshCycle();
+      return stopRefreshCycle;
     }
+    stopRefreshCycle();
   });
 }
 

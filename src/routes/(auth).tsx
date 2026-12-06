@@ -9,11 +9,8 @@ export default function AuthLayout(props: RouteSectionProps) {
   const user = useSession();
   const { t } = useI18n();
 
-  createEffect(() => {
-    const currentUser = user();
+  createEffect(() => [user(), location.query.returnTo] as const, ([currentUser, returnTo]) => {
     if (!currentUser) return;
-
-    const returnTo = location.query.returnTo;
     navigate(safeReturnTo(returnTo), { replace: true });
   });
 

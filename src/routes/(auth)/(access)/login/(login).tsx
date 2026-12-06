@@ -1,6 +1,6 @@
-import { Show, onMount } from "solid-js";
+import { Show, onSettled } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent } from "@solidjs/web";
 import { parseReturnToParam, safeReturnTo } from "~/lib/auth/return-to";
 import { goToLogin, loginRedirect, getOidcLoginUrl } from "~/lib/auth/login-redirect";
 import {
@@ -46,7 +46,8 @@ export default function LoginRedirect() {
   const { t } = useI18n();
   const errorCode = () => parseOidcErrorParam(searchParams.oidc_error);
 
-  onMount(() => {
+  onSettled(() => {
+    if (typeof window === "undefined") return;
     if (shouldAutoRedirectToOidcLogin(searchParams.oidc_error)) {
       goToLogin(resolveLoginReturnTo(searchParams.returnTo));
     }

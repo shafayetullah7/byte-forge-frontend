@@ -1,4 +1,5 @@
-import { For, Show, type JSX } from "solid-js";
+import { For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { useI18n } from "~/i18n";
 import type { SearchSuggestItem } from "~/lib/api/types/public/search.types";
 import type { NavbarSearchSuggestStatus } from "~/lib/hooks/useNavbarSearchSuggest";
@@ -45,7 +46,7 @@ function SuggestRow(props: {
         type="button"
         role="option"
         id={`${props.item.type}-${props.item.slug}-suggest`}
-        aria-selected={props.active}
+        aria-selected={props.active ? "true" : "false"}
         class={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-standard ${
           props.active
             ? "bg-forest-50 dark:bg-forest-700/60"
