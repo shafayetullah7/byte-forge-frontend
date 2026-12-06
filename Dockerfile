@@ -1,10 +1,12 @@
-FROM node:22-alpine AS base
+FROM node:26.14.0-alpine AS base
 
-RUN corepack enable && corepack prepare pnpm@10.24.0 --activate
+# Use the same native pnpm release as CI, without Corepack.
+RUN npm install --global --allow-scripts=pnpm pnpm@12.27.0 && \
+    test "$(node --version)" = v26.14.0 && test "$(pnpm --version)" = 12.27.0
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 FROM base AS development
 

@@ -90,3 +90,13 @@ These are narrowly scoped correctness fixes; no changes to API contracts, refres
 | 14 | Final consolidation and merge review |
 
 Do not merge, deploy or change other repositories as part of this work. Keep changes staged and reviewable. Phase 0 exit: capture results and explain all baseline failures; do not require a false green baseline before documenting them.
+
+## Phase 1 — Runtime and development tooling
+
+### 1.1 Pin Node.js and pnpm
+
+Corrected Phase 0 run [47634017179](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47634017179) completed five of six gates successfully, including typecheck, 102 unit tests, conventions, production build and inventory. Production audit remains red; no suppression or risk acceptance.
+
+Align with the verified backend toolchain (Node 26.14.0 and pnpm 12.27.0) in .nvmrc, package engines and packageManager, both workflows and Alpine Docker base. Share host setup via the local composite action with pinned upstream SHA, exact runtime checks and frozen install. The historical baseline ran on Node 22.23.5/pnpm 10.24.0; it is preserved in the evidence above. Use pnpm's explicit build policy for the two packages identified in the baseline ignored-script warning: native esbuild and @parcel/watcher. Approve only the currently locked versions; other unreviewed scripts are not authorized. No application dependency versions or lockfile edits. The lockfile format compatibility and native tools must pass clean CI, not be assumed. If frozen install rejects the old format, regenerate in a separate CI candidate, inspect the diff and retain existing resolutions before committing. Add a container toolchain gate for both existing build targets, checking runtime versions and the expected Nitro server output. Full container runtime hardening is Phase 12. PR build smoke uses dummy local origins rather than the old production URL ending in /api.
+
+No framework migration, visual changes, feature work or live provider access. The next step is verify the runtime matrix and dependency build policy, then introduce a compatible lint/typecheck workflow on the installed Solid 1 stack. Advisory remediation remains a release blocker and is addressed in the dependency/framework phases.

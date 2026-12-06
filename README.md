@@ -11,11 +11,16 @@ A modern web application built with **SolidJS**, **SolidStart**, and **TailwindC
 
 ## Getting Started
 
-Install dependencies:
+Use Node.js 26.14.0 and pnpm 12.27.0 (also pinned in CI and Docker):
 
 ```bash
-pnpm install
+nvm install
+nvm use
+npm install --global --allow-scripts=pnpm pnpm@12.27.0
+pnpm install --frozen-lockfile
 ```
+
+The existing SolidStart/Vinxi framework remains in use. See [the modernization plan](docs/frontend-modernization-plan.md) for the baseline, outstanding advisory findings and migration decisions.
 
 Run the development server:
 
