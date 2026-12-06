@@ -1,5 +1,5 @@
 import { createSignal, Show, createMemo } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore } from 'solid-js';
 import { DocumentUploader } from './DocumentUploader';
 import Input from '~/components/ui/Input';
 import Button from '~/components/ui/Button';
@@ -161,7 +161,7 @@ export function VerificationForm(props: VerificationFormProps) {
                 <Input
                     label={t('seller.verification.tradeLicenseNumber')}
                     value={formState.tradeLicenseNumber}
-                    onInput={(e) => setFormState('tradeLicenseNumber', e.currentTarget.value)}
+                    onInput={(e) => setFormState((draft) => { draft['tradeLicenseNumber'] = e.currentTarget.value; })}
                     placeholder={t('seller.verification.tradeLicenseNumberDesc')}
                     error={errors().tradeLicenseNumber}
                     required
@@ -171,7 +171,7 @@ export function VerificationForm(props: VerificationFormProps) {
                     label={t('seller.verification.tradeLicenseDocument')}
                     accept="image/*,.pdf"
                     uploadedMediaId={formState.tradeLicenseDocumentId || undefined}
-                    onMediaChange={(id) => setFormState('tradeLicenseDocumentId', id || null)}
+                    onMediaChange={(id) => setFormState((draft) => { draft['tradeLicenseDocumentId'] = id || null; })}
                     description="PDF or Image (JPG, PNG), max 10MB"
                     required
                 />
@@ -197,7 +197,7 @@ export function VerificationForm(props: VerificationFormProps) {
                 <Input
                     label={t('seller.verification.tinNumber')}
                     value={formState.tinNumber}
-                    onInput={(e) => setFormState('tinNumber', e.currentTarget.value)}
+                    onInput={(e) => setFormState((draft) => { draft['tinNumber'] = e.currentTarget.value; })}
                     placeholder={t('seller.verification.optional')}
                 />
 
@@ -205,7 +205,7 @@ export function VerificationForm(props: VerificationFormProps) {
                     label={t('seller.verification.tinDocument')}
                     accept="image/*,.pdf"
                     uploadedMediaId={formState.tinDocumentId || undefined}
-                    onMediaChange={(id) => setFormState('tinDocumentId', id || null)}
+                    onMediaChange={(id) => setFormState((draft) => { draft['tinDocumentId'] = id || null; })}
                     description="TIN Certificate - PDF or Image, max 10MB"
                 />
             </div>
@@ -228,7 +228,7 @@ export function VerificationForm(props: VerificationFormProps) {
                     label={t('seller.verification.utilityBillDocument')}
                     accept="image/*,.pdf"
                     uploadedMediaId={formState.utilityBillDocumentId || undefined}
-                    onMediaChange={(id) => setFormState('utilityBillDocumentId', id || null)}
+                    onMediaChange={(id) => setFormState((draft) => { draft['utilityBillDocumentId'] = id || null; })}
                     description="Electricity/Water/Gas bill - PDF or Image, max 10MB"
                 />
             </div>

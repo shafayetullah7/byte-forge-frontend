@@ -3,7 +3,7 @@ import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Button from "~/components/ui/Button";
 import { FieldGroup, Select, fieldControlClass } from "~/components/ui";
-import { createStore } from "solid-js/store";
+import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { ShopAddress, UpdateAddressDto } from "~/lib/api/endpoints/seller/shop-detail.api";
 import { AddressFormData, addressSchema } from "~/schemas/address.schema";
@@ -148,10 +148,10 @@ function AddressEditForm(props: AddressEditModalProps) {
                     const selectedEn = e.currentTarget.value;
                     const division = BANGLADESH.divisions.find((d) => d.en === selectedEn);
                     if (division) {
-                      setFormData("translations", "en", "division", division.en);
-                      setFormData("translations", "bn", "division", division.bn);
-                      setFormData("translations", "en", "district", "");
-                      setFormData("translations", "bn", "district", "");
+                      setFormData((draft) => { draft["translations"]["en"]["division"] = division.en; });
+                      setFormData((draft) => { draft["translations"]["bn"]["division"] = division.bn; });
+                      setFormData((draft) => { draft["translations"]["en"]["district"] = ""; });
+                      setFormData((draft) => { draft["translations"]["bn"]["district"] = ""; });
                     }
                   }}
               />
@@ -170,8 +170,8 @@ function AddressEditForm(props: AddressEditModalProps) {
                     const division = BANGLADESH.divisions.find((d) => d.en === formData.translations.en.division);
                     const district = division?.districts.find((d) => d.en === selectedEn);
                     if (district) {
-                      setFormData("translations", "en", "district", district.en);
-                      setFormData("translations", "bn", "district", district.bn);
+                      setFormData((draft) => { draft["translations"]["en"]["district"] = district.en; });
+                      setFormData((draft) => { draft["translations"]["bn"]["district"] = district.bn; });
                     }
                   }}
               />
@@ -180,7 +180,7 @@ function AddressEditForm(props: AddressEditModalProps) {
               <Input
                 label="Street Address"
                 value={formData.translations.en.street || ""}
-                onInput={(e) => setFormData("translations", "en", "street", e.currentTarget.value)}
+                onInput={(e) => setFormData((draft) => { draft["translations"]["en"]["street"] = e.currentTarget.value; })}
                 placeholder="House 123, Road 45, Dhanmondi"
                 error={errors().enStreet}
                 required
@@ -218,10 +218,10 @@ function AddressEditForm(props: AddressEditModalProps) {
                     const selectedBn = e.currentTarget.value;
                     const division = BANGLADESH.divisions.find((d) => d.bn === selectedBn);
                     if (division) {
-                      setFormData("translations", "bn", "division", division.bn);
-                      setFormData("translations", "en", "division", division.en);
-                      setFormData("translations", "en", "district", "");
-                      setFormData("translations", "bn", "district", "");
+                      setFormData((draft) => { draft["translations"]["bn"]["division"] = division.bn; });
+                      setFormData((draft) => { draft["translations"]["en"]["division"] = division.en; });
+                      setFormData((draft) => { draft["translations"]["en"]["district"] = ""; });
+                      setFormData((draft) => { draft["translations"]["bn"]["district"] = ""; });
                     }
                   }}
               />
@@ -240,8 +240,8 @@ function AddressEditForm(props: AddressEditModalProps) {
                     const division = BANGLADESH.divisions.find((d) => d.en === formData.translations.en.division);
                     const district = division?.districts.find((d) => d.bn === selectedBn);
                     if (district) {
-                      setFormData("translations", "bn", "district", district.bn);
-                      setFormData("translations", "en", "district", district.en);
+                      setFormData((draft) => { draft["translations"]["bn"]["district"] = district.bn; });
+                      setFormData((draft) => { draft["translations"]["en"]["district"] = district.en; });
                     }
                   }}
               />
@@ -250,7 +250,7 @@ function AddressEditForm(props: AddressEditModalProps) {
               <Input
                 label="রাস্তার ঠিকানা"
                 value={formData.translations.bn.street}
-                onInput={(e) => setFormData("translations", "bn", "street", e.currentTarget.value)}
+                onInput={(e) => setFormData((draft) => { draft["translations"]["bn"]["street"] = e.currentTarget.value; })}
                 placeholder="বাড়ি ১২৩, রোড ৪৫, ধানমন্ডি"
                 error={errors().bnStreet}
                 required
@@ -274,20 +274,20 @@ function AddressEditForm(props: AddressEditModalProps) {
               <Input
                 label="Postal Code"
                 value={formData.postalCode}
-                onInput={(e) => setFormData("postalCode", e.currentTarget.value)}
+                onInput={(e) => setFormData((draft) => { draft["postalCode"] = e.currentTarget.value; })}
                 placeholder="1209"
               />
               <Input
                 label="Google Maps Link"
                 value={formData.googleMapsLink}
-                onInput={(e) => setFormData("googleMapsLink", e.currentTarget.value)}
+                onInput={(e) => setFormData((draft) => { draft["googleMapsLink"] = e.currentTarget.value; })}
                 placeholder="https://maps.google.com/..."
                 type="url"
               />
               <Input
                 label="Latitude"
                 value={formData.latitude}
-                onInput={(e) => setFormData("latitude", e.currentTarget.value)}
+                onInput={(e) => setFormData((draft) => { draft["latitude"] = e.currentTarget.value; })}
                 placeholder="23.8103"
                 type="number"
                 step="0.0000000001"
@@ -295,7 +295,7 @@ function AddressEditForm(props: AddressEditModalProps) {
               <Input
                 label="Longitude"
                 value={formData.longitude}
-                onInput={(e) => setFormData("longitude", e.currentTarget.value)}
+                onInput={(e) => setFormData((draft) => { draft["longitude"] = e.currentTarget.value; })}
                 placeholder="90.4125"
                 type="number"
                 step="0.0000000001"

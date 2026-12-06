@@ -1,5 +1,5 @@
 import { Component, createMemo, createEffect, Loading } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
 import { action, useAction, useSubmission } from "@solidjs/router";
 import { MapPinIcon, PlusIcon } from "~/components/icons";
@@ -156,7 +156,7 @@ const AddressesPage: Component = () => {
                                 {/* Tabs */}
                                 <AddressTabs
                                     activeTab={filters.tab}
-                                    onTabChange={(tab) => setFilters("tab", tab)}
+                                    onTabChange={(tab) => setFilters((draft) => { draft["tab"] = tab; })}
                                     counts={{
                                         all: list.length,
                                         shipping: shipping.length,

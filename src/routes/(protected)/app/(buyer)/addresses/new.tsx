@@ -1,5 +1,5 @@
 import { Component, createMemo, createEffect } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createStore, reconcile } from "solid-js";
 import { useNavigate, action, useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
@@ -105,9 +105,9 @@ const NewAddressPage: Component = () => {
     const handleInput = (field: keyof FormState) =>
         (e: InputEvent) => {
             const target = e.target as HTMLInputElement;
-            setForm(field, target.value);
+            setForm((draft) => { draft[field] = target.value; });
             if (errors[field]) {
-                setErrors(field, undefined);
+                setErrors((draft) => { draft[field] = undefined; });
             }
         };
 
@@ -127,8 +127,8 @@ const NewAddressPage: Component = () => {
     );
 
     const handleDivisionChange = (id: string) => {
-        setForm("divisionId", id);
-        setForm("districtId", "");
+        setForm((draft) => { draft["divisionId"] = id; });
+        setForm((draft) => { draft["districtId"] = ""; });
     };
 
     const validate = (): ReturnType<typeof buildDto> | null => {
@@ -153,7 +153,7 @@ const NewAddressPage: Component = () => {
             }
         }
 
-        setErrors(() => fieldErrors);
+        setErrors(reconcile(fieldErrors));
 
         if (Object.keys(fieldErrors).length > 0) {
             return null;
@@ -175,7 +175,7 @@ const NewAddressPage: Component = () => {
                 for (const ve of err.validationErrors) {
                     fieldErrors[ve.field] = ve.message;
                 }
-                setErrors(() => fieldErrors);
+                setErrors(reconcile(fieldErrors));
                 toaster.error(t("buyer.addresses.form.validationError"));
             } else if (err.statusCode === 401) {
                 toaster.error(t("buyer.addresses.form.unauthorized"));
@@ -309,7 +309,7 @@ const NewAddressPage: Component = () => {
                                     label={t("buyer.addresses.form.district.label")}
                                     placeholder={t("buyer.addresses.form.district.placeholder")}
                                     value={form.districtId || null}
-                                    onChange={(val) => setForm("districtId", val || "")}
+                                    onChange={(val) => setForm((draft) => { draft["districtId"] = val || ""; })}
                                     error={getErrorMessage(errors.district)}
                                     disabled={!form.divisionId}
                                     required
@@ -380,7 +380,7 @@ const NewAddressPage: Component = () => {
                                     <input
                                         type="checkbox"
                                         checked={form.isDefault}
-                                        onChange={(e) => setForm("isDefault", e.currentTarget.checked)}
+                                        onChange={(e) => setForm((draft) => { draft["isDefault"] = e.currentTarget.checked; })}
                                         class="w-5 h-5 rounded border-gray-300 dark:border-gray-600 text-forest-600 dark:text-sage-600 focus:ring-forest-500 dark:focus:ring-sage-500 cursor-pointer"
                                     />
                                     <span class="text-sm font-medium text-gray-700 dark:text-gray-300">

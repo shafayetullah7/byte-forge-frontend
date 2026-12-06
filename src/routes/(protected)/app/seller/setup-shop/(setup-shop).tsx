@@ -1,5 +1,5 @@
 import { createSignal, createEffect, Show, Loading, createMemo } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createStore } from "solid-js";
 import { slugify } from "~/lib/utils/slugify";
 import { useNavigate, action, useSubmission, useAction, type RouteDefinition } from "@solidjs/router";
 import { redirect } from "@solidjs/web";
@@ -266,7 +266,7 @@ export default function SetupShop() {
                                                         label={t("seller.shop.nameLabel")}
                                                         required
                                                         value={translations.en.name}
-                                                        onInput={(e) => setTranslations("en", "name", e.currentTarget.value)}
+                                                        onInput={(e) => setTranslations((draft) => { draft["en"]["name"] = e.currentTarget.value; })}
                                                         placeholder={t("seller.shop.namePlaceholder")}
                                                         error={errors().name}
                                                     />
@@ -275,7 +275,7 @@ export default function SetupShop() {
                                                         label={t("seller.shop.aboutLabel")}
                                                         required
                                                         value={translations.en.description}
-                                                        onInput={(e) => setTranslations("en", "description", e.currentTarget.value)}
+                                                        onInput={(e) => setTranslations((draft) => { draft["en"]["description"] = e.currentTarget.value; })}
                                                         placeholder={t("seller.shop.aboutPlaceholder")}
                                                         rows={4}
                                                         error={errors().description}
@@ -311,7 +311,7 @@ export default function SetupShop() {
                                                         required
                                                         dir="auto"
                                                         value={translations.bn.name}
-                                                        onInput={(e) => setTranslations("bn", "name", e.currentTarget.value)}
+                                                        onInput={(e) => setTranslations((draft) => { draft["bn"]["name"] = e.currentTarget.value; })}
                                                         placeholder={t("seller.shop.namePlaceholder")}
                                                         error={errors().name}
                                                     />
@@ -321,7 +321,7 @@ export default function SetupShop() {
                                                         required
                                                         dir="auto"
                                                         value={translations.bn.description}
-                                                        onInput={(e) => setTranslations("bn", "description", e.currentTarget.value)}
+                                                        onInput={(e) => setTranslations((draft) => { draft["bn"]["description"] = e.currentTarget.value; })}
                                                         placeholder={t("seller.shop.aboutPlaceholder")}
                                                         rows={4}
                                                         error={errors().description}
@@ -336,7 +336,7 @@ export default function SetupShop() {
                                             >
                                                 <Textarea
                                                     value={translations.en.businessHours}
-                                                    onInput={(e) => setTranslations("en", "businessHours", e.currentTarget.value)}
+                                                    onInput={(e) => setTranslations((draft) => { draft["en"]["businessHours"] = e.currentTarget.value; })}
                                                     placeholder={t("seller.shop.brandStoryPlaceholder")}
                                                     rows={3}
                                                 />
@@ -349,7 +349,7 @@ export default function SetupShop() {
                                                 <Textarea
                                                     dir="auto"
                                                     value={translations.bn.businessHours}
-                                                    onInput={(e) => setTranslations("bn", "businessHours", e.currentTarget.value)}
+                                                    onInput={(e) => setTranslations((draft) => { draft["bn"]["businessHours"] = e.currentTarget.value; })}
                                                     placeholder={t("seller.shop.brandStoryPlaceholder")}
                                                     rows={3}
                                                 />
