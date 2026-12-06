@@ -15,11 +15,10 @@ interface AddressCardProps {
 export default function AddressCard(props: AddressCardProps) {
   const { t } = useI18n();
   const [isModalOpen, setIsModalOpen] = createSignal(false);
-  const address = props.address;
-  const enTranslation = address?.translations?.find((t) => t.locale === "en");
-  const bnTranslation = address?.translations?.find((t) => t.locale === "bn");
+  const enTranslation = () => props.address?.translations?.find((t) => t.locale === "en");
+  const bnTranslation = () => props.address?.translations?.find((t) => t.locale === "bn");
 
-  const hasAddress = enTranslation || bnTranslation;
+  const hasAddress = () => enTranslation() || bnTranslation();
 
   // Close modal when parent signals (success)
   createEffect(() => {
@@ -82,7 +81,7 @@ export default function AddressCard(props: AddressCardProps) {
           </button>
         </div>
 
-        <Show when={hasAddress} fallback={
+        <Show when={hasAddress()} fallback={
           <div class="flex flex-col items-center justify-center py-12 px-4 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50/50 dark:bg-gray-800/30">
             <div class="w-14 h-14 mb-4 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
               <MapPinIcon class="w-7 h-7 text-gray-400 dark:text-gray-500" />
@@ -104,40 +103,40 @@ export default function AddressCard(props: AddressCardProps) {
                 </h4>
               </div>
 
-              <Show when={enTranslation} fallback={
+              <Show when={enTranslation()} fallback={
                 <p class="text-gray-400 dark:text-gray-500 text-sm italic">
                   {t("seller.shop.myShop.shopAddress.noEnglishAddress")}
                 </p>
               }>
                 <div class="space-y-3">
-                  <Show when={enTranslation?.street}>
+                  <Show when={enTranslation()?.street}>
                     <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed">
-                      {enTranslation?.street}
+                      {enTranslation()?.street}
                     </p>
                   </Show>
-                  <Show when={enTranslation?.district && enTranslation?.division}>
+                  <Show when={enTranslation()?.district && enTranslation()?.division}>
                     <p class="text-gray-700 dark:text-gray-300 text-sm">
-                      {enTranslation?.district}, {enTranslation?.division}
+                      {enTranslation()?.district}, {enTranslation()?.division}
                     </p>
                   </Show>
-                  <Show when={enTranslation?.country}>
+                  <Show when={enTranslation()?.country}>
                     <p class="text-gray-900 dark:text-gray-100 font-semibold text-sm">
-                      {enTranslation?.country}
+                      {enTranslation()?.country}
                     </p>
                   </Show>
-                  <Show when={address?.postalCode}>
+                  <Show when={props.address?.postalCode}>
                     <div class="flex items-center gap-2 pt-2">
                       <HashIcon class="w-4 h-4 text-gray-400" />
                       <span class="text-gray-600 dark:text-gray-400 text-xs font-medium">
-                        {t("seller.shop.myShop.shopAddress.postalCode")}: {address?.postalCode}
+                        {t("seller.shop.myShop.shopAddress.postalCode")}: {props.address?.postalCode}
                       </span>
                     </div>
                   </Show>
 
                   {/* Map Link */}
-                  <Show when={address?.googleMapsLink}>
+                  <Show when={props.address?.googleMapsLink}>
                     <a
-                      href={address!.googleMapsLink!}
+                      href={props.address!.googleMapsLink!}
                       target="_blank"
                       rel="noopener noreferrer"
                       class="inline-flex items-center gap-2 text-terracotta-600 dark:text-terracotta-400 hover:text-terracotta-700 dark:hover:text-terracotta-300 transition-colors text-sm mt-3"
@@ -148,9 +147,9 @@ export default function AddressCard(props: AddressCardProps) {
                   </Show>
 
                   {/* GPS Coordinates */}
-                  <Show when={address?.latitude && address?.longitude}>
+                  <Show when={props.address?.latitude && props.address?.longitude}>
                     <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-2">
-                      {address?.latitude}, {address?.longitude}
+                      {props.address?.latitude}, {props.address?.longitude}
                     </p>
                   </Show>
                 </div>
@@ -168,32 +167,32 @@ export default function AddressCard(props: AddressCardProps) {
                 </h4>
               </div>
 
-              <Show when={bnTranslation} fallback={
+              <Show when={bnTranslation()} fallback={
                 <p class="text-gray-400 dark:text-gray-500 text-sm italic">
                   {t("seller.shop.myShop.shopAddress.noBengaliAddress")}
                 </p>
               }>
                 <div class="space-y-3" dir="auto">
-                  <Show when={bnTranslation?.street}>
+                  <Show when={bnTranslation()?.street}>
                     <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed">
-                      {bnTranslation?.street}
+                      {bnTranslation()?.street}
                     </p>
                   </Show>
-                  <Show when={bnTranslation?.district && bnTranslation?.division}>
+                  <Show when={bnTranslation()?.district && bnTranslation()?.division}>
                     <p class="text-gray-700 dark:text-gray-300 text-sm">
-                      {bnTranslation?.district}, {bnTranslation?.division}
+                      {bnTranslation()?.district}, {bnTranslation()?.division}
                     </p>
                   </Show>
-                  <Show when={bnTranslation?.country}>
+                  <Show when={bnTranslation()?.country}>
                     <p class="text-gray-900 dark:text-gray-100 font-semibold text-sm">
-                      {bnTranslation?.country}
+                      {bnTranslation()?.country}
                     </p>
                   </Show>
                 </div>
               </Show>
 
               {/* Verification Badge */}
-              <Show when={address?.isVerified}>
+              <Show when={props.address?.isVerified}>
                 <div class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700/50">
                   <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-forest-100 dark:bg-forest-900/30 text-forest-700 dark:text-forest-400 shadow-sm">
                     <CheckIcon class="w-3.5 h-3.5" />
@@ -214,7 +213,7 @@ export default function AddressCard(props: AddressCardProps) {
           props.onClose?.();
         }}
         onSave={handleSave}
-        address={address}
+        address={props.address}
         isSaving={props.isSaving || false}
       />
     </>

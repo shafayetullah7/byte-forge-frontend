@@ -116,8 +116,8 @@ function LanguageSection(props: LanguageSectionProps) {
 
 export default function BilingualInfoCard(props: BilingualInfoCardProps) {
   const { t } = useI18n();
-  const hasEnglish = !!(props.enData.name || props.enData.description);
-  const hasBengali = !!(props.bnData.name || props.bnData.description);
+  const hasEnglish = () => !!(props.enData.name || props.enData.description);
+  const hasBengali = () => !!(props.bnData.name || props.bnData.description);
 
   return (
     <div class="bg-white dark:bg-forest-800 rounded-2xl p-6 sm:p-8 mb-8 border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -156,7 +156,7 @@ export default function BilingualInfoCard(props: BilingualInfoCardProps) {
           title={t("seller.shop.myShop.shopInformation.english")}
           badge={t("seller.shop.myShop.shopInformation.primary")}
           badgeColor="gray"
-          hasContent={hasEnglish}
+          hasContent={hasEnglish()}
           emptyMessage={t("seller.shop.myShop.shopInformation.noEnglishContent")}
           emptyHint={t("seller.shop.myShop.shopInformation.noEnglishContentHint")}
           name={props.enData.name}
@@ -169,7 +169,7 @@ export default function BilingualInfoCard(props: BilingualInfoCardProps) {
           title={t("seller.shop.myShop.shopInformation.bengali")}
           badge={t("seller.shop.myShop.shopInformation.required")}
           badgeColor="terracotta"
-          hasContent={hasBengali}
+          hasContent={hasBengali()}
           emptyMessage={t("seller.shop.myShop.shopInformation.noBengaliContent")}
           emptyHint={t("seller.shop.myShop.shopInformation.noBengaliContentHint")}
           name={props.bnData.name}

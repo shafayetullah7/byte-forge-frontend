@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Button from "~/components/ui/Button";
@@ -18,6 +18,14 @@ export interface AddressEditModalProps {
 }
 
 export default function AddressEditModal(props: AddressEditModalProps) {
+  return (
+    <Show when={props.isOpen}>
+      <AddressEditForm {...props} />
+    </Show>
+  );
+}
+
+function AddressEditForm(props: AddressEditModalProps) {
   const { t } = useI18n();
   const [errors, setErrors] = createSignal<Record<string, string>>({});
 
@@ -25,8 +33,8 @@ export default function AddressEditModal(props: AddressEditModalProps) {
   const enTranslation = () => props.address?.translations?.find(t => t.locale === "en");
   const bnTranslation = () => props.address?.translations?.find(t => t.locale === "bn");
 
-  // Form state using createStore for nested reactivity (like setup-shop)
-  const [formData, setFormData] = createStore<AddressFormData>({
+  // Snapshot once per open; background refresh must not overwrite in-progress edits.
+  const [formData, setFormData] = createStore<AddressFormData>(untrack(() => ({
     postalCode: props.address?.postalCode || "",
     latitude: props.address?.latitude || "",
     longitude: props.address?.longitude || "",
@@ -45,7 +53,7 @@ export default function AddressEditModal(props: AddressEditModalProps) {
         street: bnTranslation()?.street || "",
       },
     },
-  });
+  })));
 
   const validateForm = (): boolean => {
     const result = addressSchema.safeParse(formData);

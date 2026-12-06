@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js";
+import { createEffect, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -24,7 +24,6 @@ export interface ShopInfoEditModalProps {
 }
 
 export default function ShopInfoEditModal(props: ShopInfoEditModalProps) {
-  const { t } = useI18n();
 
   createEffect(() => {
     if (props.shouldClose) {
@@ -32,18 +31,28 @@ export default function ShopInfoEditModal(props: ShopInfoEditModalProps) {
     }
   });
 
+  return (
+    <Show when={props.isOpen}>
+      <ShopInfoEditModalForm {...props} />
+    </Show>
+  );
+}
+
+function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
+  const { t } = useI18n();
+  // Snapshot once per open; do not replace an active draft during revalidation.
   const enTranslation = () => props.shop?.translations?.find((tr) => tr.locale === "en");
   const bnTranslation = () => props.shop?.translations?.find((tr) => tr.locale === "bn");
 
   const [, { Form, Field }] = createForm<ShopInfoFormData>({
-    initialValues: {
+    initialValues: untrack(() => ({
       nameEn: enTranslation()?.name || "",
       descriptionEn: enTranslation()?.description || "",
       businessHoursEn: enTranslation()?.businessHours || "",
       nameBn: bnTranslation()?.name || "",
       descriptionBn: bnTranslation()?.description || "",
       businessHoursBn: bnTranslation()?.businessHours || "",
-    },
+    })),
     validate: (values) => {
       const result = shopInfoSchema.safeParse(values);
       if (result.success) {

@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js";
+import { createEffect, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
 import Button from "~/components/ui/Button";
@@ -17,7 +17,6 @@ export interface ContactEditModalProps {
 }
 
 export default function ContactEditModal(props: ContactEditModalProps) {
-  const { t } = useI18n();
 
   // Close modal when parent signals success
   createEffect(() => {
@@ -26,9 +25,19 @@ export default function ContactEditModal(props: ContactEditModalProps) {
     }
   });
 
+  return (
+    <Show when={props.isOpen}>
+      <ContactEditModalForm {...props} />
+    </Show>
+  );
+}
+
+function ContactEditModalForm(props: ContactEditModalProps) {
+  const { t } = useI18n();
+  // Snapshot once per open; do not replace an active draft during revalidation.
   // Initialize form with existing contact data
   const [, { Form, Field }] = createForm<ContactFormData>({
-    initialValues: {
+    initialValues: untrack(() => ({
       businessEmail: props.contact?.businessEmail || "",
       phone: props.contact?.phone || "",
       alternativePhone: props.contact?.alternativePhone || "",
@@ -37,7 +46,7 @@ export default function ContactEditModal(props: ContactEditModalProps) {
       facebook: props.contact?.facebook || "",
       instagram: props.contact?.instagram || "",
       x: props.contact?.x || "",
-    },
+    })),
     validate: (values) => {
       const result = contactSchema.safeParse(values);
       if (result.success) {
