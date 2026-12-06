@@ -1,0 +1,28 @@
+name: Solid 2 application candidate
+on:
+  push:
+    branches: [refactor/solid2-app-migration]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.14.0
+      - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
+      - name: Resolve candidate lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile
+      - name: Verify frozen dependency resolution
+        run: pnpm install --frozen-lockfile
+      - name: Preserve resolved lockfile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: solid2-app-lockfile
+          path: pnpm-lock.yaml
+      - name: Capture application typecheck
+        run: pnpm typecheck
