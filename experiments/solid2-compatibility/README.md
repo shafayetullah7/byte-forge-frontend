@@ -1,0 +1,7 @@
+# Solid 2 compatibility fixture
+
+Disposable, isolated candidate. No production routes, credentials, API calls, or changes to Byte Forge's current runtime. Registry evidence from run 47640534821: Solid 2.0.5, router 2.0.1, meta 2.0.0, Vite plugin 3.0.1 and Vite 8.4.1. Modular Forms 0.25.1 only supports Solid 1 and is used in exactly two production components; do not force peers.
+
+The fixture probes real SSR, grouped dynamic routes, request-local cookies with Expires, concurrent identity isolation, no-store headers, redirects/errors, interactive hydration, server function rich arguments (FormData/File), action revalidation, and Alpine Node runtime. The generated lockfile is CI evidence, not a committed application lock. The strict peer install must succeed without broad overrides. Playwright 1.51.0 is a fixture-only test runner pin from prior project tooling; review its version before production browser infrastructure. The fixture never accepts production data. All gates must pass before promoting framework changes. Exact response/middleware and router APIs are being evaluated, not yet verified.
+
+References: https://docs.solidjs.com/reference/vite-plugin-solid/start/ ; https://docs.solidjs.com/reference/solid-router/data/ ; https://docs.solidjs.com/reference/solid-js/reactivity/create-memo/ ; https://docs.solidjs.com/reference/solid-web/request-response/get-request-event/ ; https://docs.solidjs.com/reference/solid-web/server-functions/rich-arguments/ ; https://docs.solidjs.com/reference/filesystem-routing/

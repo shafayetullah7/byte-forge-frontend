@@ -1,0 +1,2 @@
+# Standalone fixture; no peer override and no blanket build-script approvals.
+allowBuilds: {}

@@ -1,0 +1,20 @@
+import { createMemo } from "solid-js";
+import { query, formAction, useParams } from "@solidjs/router";
+import { Title, Meta } from "@solidjs/meta";
+import { readPlant, saveNote } from "../../../fixture.server";
+
+const plantQuery = query(readPlant, "fixture-plant");
+const saveAction = formAction(saveNote);
+
+export default function Plant() {
+  const params = useParams();
+  const plant = createMemo(() => plantQuery(params.slug), { deferStream: true });
+  return <main>
+    <Title>Plant {plant().slug}</Title>
+    <Meta name="description" content={"Fixture " + plant().slug} />
+    <h1 id="plant">Plant {plant().slug}</h1>
+    <p id="identity">Identity {plant().identity}</p>
+    <p id="note">Note {plant().note}</p>
+    <form action={saveAction} method="post" enctype="multipart/form-data"><input type="hidden" name="note" value="updated" /><button id="save">Save note</button></form>
+  </main>;
+}
