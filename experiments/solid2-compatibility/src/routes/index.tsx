@@ -9,7 +9,9 @@ export default function Home() {
     <Title>Fixture home</Title>
     <h1>Fixture home</h1>
     <button id="counter" onClick={() => setCount(n => n + 1)}>Count {count()}</button>
-    <button id="redirect" onClick={() => void redirectToPlant()}>Redirect</button>
+    <button id="redirect" onClick={async () => {
+      await redirectToPlant();
+    }}>Redirect</button>
     <label>Fixture document<input id="document" type="file" onChange={async event => {
       const file = event.currentTarget.files?.[0];
       if (!file) return;

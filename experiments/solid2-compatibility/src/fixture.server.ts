@@ -1,4 +1,4 @@
-import { getRequestEvent, redirect } from "@solidjs/web";
+import { getRequestEvent, redirect, respond } from "@solidjs/web";
 
 function currentIdentity(): string {
   const cookie = getRequestEvent()?.request.headers.get("cookie") ?? "";
@@ -25,7 +25,7 @@ export async function saveNote(data: FormData) {
   if (!event?.response || event.response.committed) throw new Error("Response headers unavailable");
   if (data.get("note") !== "updated") return { ok: false };
   event.response.headers.append("Set-Cookie", "fixture-note=updated; Path=/; HttpOnly; SameSite=Lax");
-  return { ok: true };
+  return respond({ ok: true }, { revalidate: "fixture-plant" });
 }
 
 export async function uploadDocument(data: FormData) {
@@ -37,5 +37,5 @@ export async function uploadDocument(data: FormData) {
 
 export async function redirectToPlant() {
   "use server";
-  throw redirect("/plants/fern");
+  return redirect("/plants/fern", { revalidate: [] });
 }

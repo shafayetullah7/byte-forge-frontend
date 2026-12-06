@@ -20,13 +20,16 @@ try {
   await page.locator("#document").setInputFiles({ name: "fixture.txt", mimeType: "text/plain", buffer: Buffer.from("fixture") });
   await page.locator("#upload-result").filter({ hasText: "fixture.txt:7:fixture" }).waitFor();
   console.error("stage: redirect");
-  await page.locator("#redirect").click();
-  await page.waitForURL("**/plants/fern");
+  await Promise.all([
+    page.waitForURL("**/plants/fern"),
+    page.locator("#redirect").click(),
+  ]);
   await page.locator("#plant").filter({ hasText: "Plant fern" }).waitFor();
   await page.locator("#note").filter({ hasText: "Note original" }).waitFor();
   console.error("stage: mutation and revalidation");
   await page.locator("#save").click();
   await page.locator("#note").filter({ hasText: "Note updated" }).waitFor();
+  await page.waitForFunction(() => document.title === "Plant fern");
   const cookies = await context.cookies();
   assert.ok(cookies.some(c => c.name === "fixture-note" && c.value === "updated"));
   assert.deepEqual(errors, []);
