@@ -1,5 +1,5 @@
 import { Component, Show, For, createMemo, createEffect, createSignal, Suspense } from "solid-js";
-import { createAsync, useParams, A, useAction, useSubmission } from "@solidjs/router";
+import { createAsync, useParams, useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { OrderStatusBadge, ShipmentTrackingCard } from "~/components/orders";
@@ -298,20 +298,20 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
               </Show>
 
               <Show when={props.order.status === "COMPLETED"}>
-                <A
+                <a
                   href="/app/products"
                   class="block w-full text-center px-4 py-2.5 bg-forest-600 hover:bg-forest-700 text-white rounded-xl font-semibold text-sm transition-colors shadow-sm"
                 >
                   {t("buyer.orders.details.orderAgain")}
-                </A>
+                </a>
               </Show>
 
-              <A
+              <a
                 href="/app/products"
                 class="block w-full text-center px-4 py-2.5 border border-gray-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-forest-700 rounded-xl font-semibold text-sm transition-colors"
               >
                 {t("buyer.orders.details.continueShopping")}
-              </A>
+              </a>
             </div>
           </div>
         </div>
@@ -438,12 +438,12 @@ const OrderDetails: Component = () => {
               <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
                 {t("buyer.orders.details.notFoundDescription")}
               </p>
-              <A
+              <a
                 href="/app/orders"
                 class="inline-flex px-4 py-2 rounded-xl bg-forest-600 text-white text-sm font-semibold"
               >
                 {t("buyer.orders.details.backToOrders")}
-              </A>
+              </a>
             </div>
           }
         >

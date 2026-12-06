@@ -1,6 +1,6 @@
 import { Component, createMemo, createEffect } from "solid-js";
 import { createStore } from "solid-js/store";
-import { useNavigate, A, createAsync, action, useAction, useSubmission } from "@solidjs/router";
+import { useNavigate, createAsync, action, useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
 import Input from "~/components/ui/Input";
@@ -208,12 +208,12 @@ const NewAddressPage: Component = () => {
                 {/* Page Header */}
                 <div class="mb-8">
                     <div class="flex items-center gap-3">
-                        <A
+                        <a
                             href="/app/addresses"
                             class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                         >
                             <ChevronLeftIcon class="w-5 h-5 text-gray-600 dark:text-gray-400" />
-                        </A>
+                        </a>
                         <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-forest-500 to-forest-600 flex items-center justify-center shadow-md shadow-forest-500/20">
                             <MapPinIcon class="w-6 h-6 text-white" />
                         </div>
@@ -393,12 +393,12 @@ const NewAddressPage: Component = () => {
 
                         {/* Form Actions */}
                         <div class="flex items-center justify-end gap-3 px-6 py-5 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-forest-900/30 rounded-b-xl">
-                            <A
+                            <a
                                 href="/app/addresses"
                                 class="px-5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 font-semibold text-sm transition-colors"
                             >
                                 {t("common.cancel")}
-                            </A>
+                            </a>
                             <button
                                 type="submit"
                                 disabled={isSubmitting()}

@@ -1,6 +1,6 @@
 import { Component, For, Show, createEffect, createMemo } from "solid-js";
 import { Title } from "@solidjs/meta";
-import { A, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { formatPageTitle } from "~/lib/seo/meta";
@@ -81,13 +81,13 @@ const Favorites: Component = () => {
               fallback={<FavoritesEmptyState />}
             >
               <div class="mb-6 flex justify-end">
-                <A
+                <a
                   href="/plants"
                   class="inline-flex items-center gap-2 text-sm font-semibold text-forest-600 dark:text-forest-400 hover:underline w-fit"
                 >
                   <LeafIcon class="w-4 h-4" />
                   {t("buyer.favorites.browsePlants")}
-                </A>
+                </a>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

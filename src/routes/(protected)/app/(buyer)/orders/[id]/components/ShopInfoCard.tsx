@@ -1,5 +1,5 @@
 import { useI18n } from "~/i18n";
-import { A } from "@solidjs/router";
+
 import { ArrowTopRightOnSquareIcon } from "~/components/icons";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
@@ -41,13 +41,13 @@ export function ShopInfoCard(props: {
             <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
               {props.shopName || 'Unknown Shop'}
             </p>
-            <A
+            <a
               href={shopHref()}
               class="text-xs text-forest-600 dark:text-forest-400 hover:underline flex items-center gap-0.5"
             >
               {t("buyer.orders.details.viewShop")}
               <ArrowTopRightOnSquareIcon class="w-3 h-3" />
-            </A>
+            </a>
           </div>
         </div>
       </div>

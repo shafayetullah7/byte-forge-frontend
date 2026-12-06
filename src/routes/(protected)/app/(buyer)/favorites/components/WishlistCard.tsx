@@ -1,5 +1,5 @@
 import { Component, Show } from "solid-js";
-import { A, useNavigate } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import type { WishlistItem } from "~/lib/api/endpoints/buyer/wishlist.api";
@@ -132,9 +132,9 @@ const WishlistCard: Component<WishlistCardProps> = (props) => {
       fallback={<article class={cardClass}>{cardBody()}</article>}
     >
       {(href) => (
-        <A href={href()} class={cardClass}>
+        <a href={href()} class={cardClass}>
           {cardBody()}
-        </A>
+        </a>
       )}
     </Show>
   );

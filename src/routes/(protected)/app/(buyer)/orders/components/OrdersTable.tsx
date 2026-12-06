@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import type { OrderGroup } from "~/lib/api/types/order.types";
 import { PackageIcon } from "~/components/icons";
@@ -68,7 +68,7 @@ export function OrdersTable(props: {
               <div class="divide-y divide-gray-100 dark:divide-forest-700">
                 <For each={group.orders}>
                   {(order) => (
-                    <A
+                    <a
                       href={`/app/orders/${group.id}`}
                       class={`block px-5 py-3 border-l-4 ${getStatusColor(order.status)} hover:bg-gray-50 dark:hover:bg-forest-700/50 transition-colors`}
                     >
@@ -142,7 +142,7 @@ export function OrdersTable(props: {
                           {formatTotal(order.total)}
                         </span>
                       </div>
-                    </A>
+                    </a>
                   )}
                 </For>
               </div>
