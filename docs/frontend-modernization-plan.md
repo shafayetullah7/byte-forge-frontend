@@ -28,7 +28,37 @@ Manifest blob aaf10c423d4b749e1695a9f3e8045c50e2304760; lockfile blob 7aa9635806
 
 The branch-specific workflow runs six independent jobs with frozen installations and records the actual Node patch, dependency graph, inventory, typecheck, nonempty test run, production build and asset sizes, existing form/stream conventions and full production audit. A failed job must remain visible even if other jobs pass. No new lint tooling or lockfile changes yet. Local dummy API/identity/site origins avoid deliberately targeting production; no live integration or browser acceptance is performed by these gates. Audit contacts the package registry only. Static counts are evidence for investigation, not proof of unused code, route correctness, security or browser performance.
 
-Results pending initial CI. Record actual failures and plan remediation before updating dependencies. Retain original main PR workflow unchanged.
+Initial CI [47633839790](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47633839790) completed four of six jobs successfully; typecheck and production audit failed. Retain original main PR workflow unchanged.
+
+### Phase 0.5 — Measured baseline
+
+| Gate | Result |
+| --- | --- |
+| Runtime | Node 22.23.5, pnpm 10.24.0, Linux x64 |
+| Frozen installs | Passed in all jobs; manifest and lockfile unchanged |
+| Source inventory | 704 tracked files; 610 source files; 200 component files; 235 route-directory files (not unique routes); 161 lib files; zero unresolved local imports |
+| Unit tests | 102 passed in 19 files |
+| Existing conventions | Both form-field and defer-stream scripts passed |
+| Typecheck | 3 pre-existing errors (below) |
+| Production build | Passed; 1999 output files, 16,337,089 bytes (~15.58 MiB), including server, public assets, maps and precompressed duplicates; not page transfer size |
+| Production audit | Failed: severity metadata 6 critical, 83 high, 45 moderate, 11 low; 131 distinct advisory records and 145 severity-counted findings |
+
+Inventory artifact [15981350943](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47633839790/artifacts/15981350943); audit artifact [15980747594](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47633839790/artifacts/15980747594). The baseline source report records 127 use-server directives, 101 createAsync calls, 92 deferStream:true indicators, 78 query calls, 75 action calls, 51 revalidate calls and 26 console calls. Static indicators are not verified runtime counts. Largest non-translation source is the 1000-line PlantWizardPage; seller types 949 lines, seller plant list 915, VariantCatalogFields 666, public plant detail 637. Review responsibilities rather than mechanically splitting files.
+
+Production output includes 2,651,068 bytes of .js, 5,486,847 bytes of .mjs, 490,737 bytes CSS, 2,282,508 bytes font files, 2,792,256 bytes maps, and precompressed copies. Nitro server chunk is 1,783,613 bytes. These are whole-output sizes, not browser load measurements. Retain this baseline for equivalent future builds.
+
+### Dependency advisory triage
+
+The audit report's finding paths group predominantly under Vinxi (100), SolidStart (33), Solid (10), modular-forms (1) and Zod (1); these counts are path entries, not a unique advisory count. Common advisory packages include tar (26 distinct records), node-forge (26), seroval (11), minimatch (11), Vite (9) and h3 (5). The four distinct critical advisory records are tar GHSA-23hp-3jrh-7fpw (through Vinxi/Nitro/NFT), cross-spawn GHSA-ghv9-86vm-4v8m (through Vinxi/listhen), and seroval GHSA-mv8w-475r-vwqw / GHSA-p6vx-979v-rg4c (through Solid/SolidStart). The six critical severity-counted findings reflect overlapping dependency paths. Review actual installed versions, reachability and upstream compatibility. No advisory suppression, blanket override or production exposure claim. Re-run audit during tooling/framework migration; do not release with unreviewed high/critical advisories.
+
+### Phase 0.6 — Correct baseline type errors
+
+Fix exactly three reported compiler defects on the existing locked framework:
+- ShopOverviewReputation.tsx: keyed Solid Show callback receives a value, not an accessor. Pass the value directly to ShopReputationSection; avoids an actual runtime call of a nonfunction.
+- useTokenRefresh.ts: missing toaster.info method. Use the existing toaster.add with info type, preserving intended session expiry notice.
+- Favorites route: optional submission pending flag normalized with === true for required boolean prop; undefined means not pending.
+
+These are narrowly scoped correctness fixes; no changes to API contracts, refresh decisions, styling, framework versions, lockfile or runtime pin. The existing typecheck and test gates verify the changes; dedicated browser coverage for these interactions remains outstanding. Production audit remains a tracked blocker. Re-run all six checks on the corrected branch before proceeding to runtime/tooling modernization.
 
 ## Initial confirmed issues and invariants
 

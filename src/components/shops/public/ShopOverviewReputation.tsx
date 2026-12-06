@@ -27,7 +27,7 @@ const ShopOverviewReputationContent: Component<{
       {(value) => (
         <ShopReputationSection
           shop={props.shop}
-          summary={value()}
+          summary={value}
           labels={props.labels}
           t={props.t}
         />

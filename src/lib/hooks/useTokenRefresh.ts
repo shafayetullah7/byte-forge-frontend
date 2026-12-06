@@ -96,7 +96,7 @@ export function useTokenRefresh() {
         // Soft logout only — Aponika SSO may still be warm
         await performLogout();
         if (!import.meta.env.SSR) {
-          toaster.info(resolveClientAuthMessage("sessionExpiredSoft"));
+          toaster.add(resolveClientAuthMessage("sessionExpiredSoft"), "info");
         }
       }
       // For other errors (network issues, etc.), don't logout

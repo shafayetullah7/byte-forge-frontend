@@ -96,7 +96,7 @@ const Favorites: Component = () => {
                     <WishlistCard
                       item={item}
                       onRemove={handleRemove}
-                      removing={removeSubmission.pending}
+                      removing={removeSubmission.pending === true}
                     />
                   )}
                 </For>
