@@ -1,11 +1,12 @@
-import { render, screen, fireEvent } from "@solidjs/testing-library";
+import { render, screen, fireEvent, waitFor } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import AddressCard from "./AddressCard";
 import ContactInfoCard from "./ContactInfoCard";
 import BilingualInfoCard from "./BilingualInfoCard";
 import AddressEditModal from "./AddressEditModal";
 import ContactEditModal from "./ContactEditModal";
+import ShopInfoEditModal from "./ShopInfoEditModal";
 import type { ShopAddress, ShopContact } from "~/lib/api/endpoints/seller/shop-detail.api";
 
 function address(street: string): ShopAddress {
@@ -82,5 +83,82 @@ describe("seller shop data reactivity", () => {
     setOpen(false);
     setOpen(true);
     expect(screen.getByPlaceholderText("shop@example.com")).toHaveValue("refreshed@example.test");
+  });
+});
+
+describe("seller modal native form contracts", () => {
+  function field(name: string) {
+    const element = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+    if (!element) throw new Error("Missing field: " + name);
+    return element;
+  }
+
+  function submit(name: string) {
+    const form = field(name).closest("form");
+    if (!form) throw new Error("Missing form");
+    fireEvent.submit(form);
+  }
+
+  it("rejects invalid contact data and submits cleaned optional values after correction", async () => {
+    const onSave = vi.fn(async () => {});
+    render(() => <ContactEditModal isOpen contact={null} onClose={noop} onSave={onSave} />);
+    fireEvent.input(field("phone"), { target: { value: "123" } });
+    submit("phone");
+    expect(onSave).not.toHaveBeenCalled();
+    expect(field("phone")).toHaveAttribute("aria-invalid", "true");
+    fireEvent.input(field("phone"), { target: { value: "+8801712345678" } });
+    fireEvent.input(field("telegram"), { target: { value: "  @garden  " } });
+    expect(field("phone")).toHaveAttribute("aria-invalid", "false");
+    submit("phone");
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ phone: "+8801712345678", telegram: "@garden" }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks duplicate contact submissions and retains the draft after rejection", async () => {
+    let rejectSave: (reason: Error) => void = () => {};
+    const onSave = vi.fn(() => new Promise<void>((_, reject) => { rejectSave = reject; }));
+    const onClose = vi.fn();
+    render(() => <ContactEditModal isOpen contact={null} onClose={onClose} onSave={onSave} />);
+    fireEvent.input(field("telegram"), { target: { value: "@draft" } });
+    submit("telegram");
+    submit("telegram");
+    expect(onSave).toHaveBeenCalledTimes(1);
+    rejectSave(new Error("save failed"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    expect(field("telegram")).toHaveValue("@draft");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("validates both shop names and submits the existing bilingual payload", async () => {
+    const onSave = vi.fn(async () => {});
+    render(() => <ShopInfoEditModal isOpen shop={null} onClose={noop} onSave={onSave} />);
+    submit("nameEn");
+    expect(onSave).not.toHaveBeenCalled();
+    expect(field("nameEn")).toHaveAttribute("aria-invalid", "true");
+    expect(field("nameBn")).toHaveAttribute("aria-invalid", "true");
+    fireEvent.input(field("nameEn"), { target: { value: "  Garden  " } });
+    fireEvent.input(field("nameBn"), { target: { value: "Nursery BN" } });
+    fireEvent.input(field("descriptionEn"), { target: { value: "  Plants for every home  " } });
+    expect(field("nameEn")).toHaveAttribute("aria-invalid", "false");
+    expect(field("nameBn")).toHaveAttribute("aria-invalid", "false");
+    submit("nameEn");
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      translations: {
+        en: { name: "Garden", description: "Plants for every home", businessHours: undefined },
+        bn: { name: "Nursery BN", description: undefined, businessHours: undefined },
+      },
+    }));
+  });
+
+  it("resets shop draft and validation when reopened", () => {
+    const [open, setOpen] = createSignal(true);
+    render(() => <ShopInfoEditModal isOpen={open()} shop={null} onClose={noop} onSave={save} />);
+    fireEvent.input(field("nameEn"), { target: { value: "Draft" } });
+    submit("nameEn");
+    expect(field("nameBn")).toHaveAttribute("aria-invalid", "true");
+    setOpen(false);
+    setOpen(true);
+    expect(field("nameEn")).toHaveValue("");
+    expect(field("nameBn")).toHaveAttribute("aria-invalid", "false");
   });
 });
