@@ -45,7 +45,7 @@ export const Topbar: Component<TopbarProps> = (props) => {
 
                 {/* Mobile Menu Button */}
                 <button
-                    onClick={props.onMenuClick}
+                    onClick={() => props.onMenuClick()}
                     class="p-2 -ml-2 text-forest-700/70 dark:text-cream-100/70 hover:text-forest-600 dark:hover:text-cream-100 md:hidden rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-500/30 transition-standard"
                     aria-label="Open menu"
                 >

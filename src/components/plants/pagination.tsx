@@ -52,7 +52,10 @@ export function Pagination(props: {
               )}
             </For>
             <button
-              onClick={() => props.setCurrentPage((p: number) => Math.min(props.totalPages(), p + 1))}
+              onClick={() => {
+                const totalPages = props.totalPages();
+                props.setCurrentPage((p: number) => Math.min(totalPages, p + 1));
+              }}
               disabled={props.currentPage() === props.totalPages()}
               class="p-2 rounded-lg border border-cream-200 dark:border-forest-700 hover:bg-cream-50 dark:hover:bg-forest-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               aria-label={t("public.plants.pagination.nextPage")}

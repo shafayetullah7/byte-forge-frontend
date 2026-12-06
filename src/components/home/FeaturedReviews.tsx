@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { A, createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { getFeaturedPublicReviews } from "~/lib/api/endpoints/public/reviews.api";
-import type { FeaturedPublicReview } from "~/lib/api/types/review.types";
+import type { FeaturedPublicReview } from "~/lib/api/types/props.review.types";
 import {
   HOME_ANALYTICS_SECTIONS,
   homeClickAttrs,
@@ -11,16 +11,15 @@ import {
 
 function ReviewCard(props: { review: FeaturedPublicReview }) {
   const { t } = useI18n();
-  const review = props.review;
-  const title = () => review.title ?? t("landing.featuredReviews.fallbackTitle");
-  const comment = () => review.comment ?? t("landing.featuredReviews.fallbackComment");
-  const productSlug = () => review.product?.slug;
+  const title = () => props.review.title ?? t("landing.featuredReviews.fallbackTitle");
+  const comment = () => props.review.comment ?? t("landing.featuredReviews.fallbackComment");
+  const productSlug = () => props.review.product?.slug;
 
   const cardInner = (
     <>
       <div class="flex flex-wrap items-center gap-2">
         <p class="text-sm font-semibold text-forest-800 dark:text-cream-50">{title()}</p>
-        <Show when={review.isVerifiedPurchase}>
+        <Show when={props.review.isVerifiedPurchase}>
           <span
             class="text-[10px] uppercase tracking-wide font-semibold px-1.5 py-0.5 rounded bg-forest-100 dark:bg-forest-700 text-forest-700 dark:text-forest-200"
           >
@@ -31,8 +30,8 @@ function ReviewCard(props: { review: FeaturedPublicReview }) {
       <p class="text-sm text-gray-600 dark:text-gray-300 mt-2 line-clamp-3">{comment()}</p>
       <div class="mt-3 text-xs text-gray-500 dark:text-gray-400">
         {t("landing.featuredReviews.ratingMeta", {
-          rating: review.rating,
-          name: review.customerName,
+          rating: props.review.rating,
+          name: props.review.customerName,
         })}
       </div>
     </>

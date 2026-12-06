@@ -25,7 +25,7 @@ const VariantCard: Component<{
 
   return (
     <button
-      onClick={props.onSelect}
+      onClick={() => props.onSelect()}
       class={`w-full text-left rounded-xl border-2 transition-all ${
         props.isSelected
           ? "border-forest-500 dark:border-forest-400 bg-forest-50 dark:bg-forest-900/30 shadow-md"

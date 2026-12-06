@@ -58,7 +58,7 @@ export function FilterSection(props: {
     <div class="space-y-5">
       <Show when={props.hasActiveFilters()}>
         <button
-          onClick={props.clearFilters}
+          onClick={() => props.clearFilters()}
           class="w-full text-sm text-terracotta-600 dark:text-terracotta-400 hover:underline font-medium py-1"
         >
           {t("public.plants.filters.clearAll")}
@@ -230,7 +230,7 @@ function RadioOption(props: { label: string; value?: string; checked: boolean; o
   return (
     <label class="flex items-center gap-2 cursor-pointer group">
       <input
-        type="radio" value={props.value ?? ""} checked={props.checked} onChange={props.onChange}
+        type="radio" value={props.value ?? ""} checked={props.checked} onChange={() => props.onChange()}
         class="w-4 h-4 rounded-full border-gray-300 text-forest-600 focus:ring-forest-500"
       />
       <span class="text-sm text-gray-700 dark:text-gray-300 group-hover:text-forest-700 dark:group-hover:text-forest-300 transition-colors">{props.label}</span>
@@ -244,19 +244,19 @@ function CategoryNode(props: {
   selectedId: () => string;
   onSelect: (id: string) => void;
 }) {
-  const indent = props.depth * 16;
-  const hasChildren = (props.node.children?.length ?? 0) > 0;
+  const indent = () => props.depth * 16;
+  const hasChildren = () => (props.node.children?.length ?? 0) > 0;
 
   return (
     <>
-      <div style={{ "padding-left": `${indent}px` }}>
+      <div style={{ "padding-left": `${indent()}px` }}>
         <RadioOption
           label={props.node.name}
           checked={props.selectedId() === props.node.id}
           onChange={() => props.onSelect(props.node.id)}
         />
       </div>
-      <Show when={hasChildren}>
+      <Show when={hasChildren()}>
         <For each={props.node.children ?? []}>
           {(child) => (
             <CategoryNode

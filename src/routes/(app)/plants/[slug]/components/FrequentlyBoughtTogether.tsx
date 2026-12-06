@@ -1,4 +1,4 @@
-import { For, Show, createSignal, createMemo, type Component } from "solid-js";
+import { For, Show, createSignal, createMemo, untrack, type Component } from "solid-js";
 import { Button } from "~/components/ui";
 import { formatPrice } from "../../constants";
 import { BoltIcon, ShoppingBagIcon, PlusIcon } from "~/components/icons";
@@ -15,7 +15,8 @@ const FrequentlyBoughtTogether: Component<{
   bundleItems: BundleItem[];
 }> = (props) => {
   const [bundleSelections, setBundleSelections] = createSignal<Set<string>>(
-    new Set(props.bundleItems.map((item) => item.id))
+    // Initial selection is a user-editable snapshot, not a derived value.
+    untrack(() => new Set(props.bundleItems.map((item) => item.id)))
   );
 
   const bundleTotal = createMemo(() => {

@@ -1,13 +1,13 @@
 import { For, type Component } from "solid-js";
 
 export const StarRatingIcon: Component<{ rating: number; size?: string }> = (props) => {
-  const iconSize = props.size || "w-4 h-4";
+  const iconSize = () => props.size || "w-4 h-4";
   return (
     <div class="flex items-center gap-0.5">
       <For each={[1, 2, 3, 4, 5]}>
         {(star) => (
           <svg
-            class={`${iconSize} ${star <= props.rating ? "text-amber-400" : "text-gray-300 dark:text-gray-600"}`}
+            class={`${iconSize()} ${star <= props.rating ? "text-amber-400" : "text-gray-300 dark:text-gray-600"}`}
             viewBox="0 0 20 20"
             fill="currentColor"
           >

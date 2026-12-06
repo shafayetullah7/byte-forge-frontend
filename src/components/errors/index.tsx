@@ -53,7 +53,7 @@ export function InlineErrorFallback(props: {
             {props.error.message}
           </p>
           <button
-            onClick={props.reset}
+            onClick={() => props.reset()}
             class="mt-3 px-3 py-1.5 text-sm bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded-md hover:bg-red-200 dark:hover:bg-red-700 transition-colors"
           >
             Try Again

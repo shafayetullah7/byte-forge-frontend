@@ -243,7 +243,7 @@ export const Sidebar: Component<SidebarProps> = (props) => {
             <Show when={props.isOpen}>
                 <div
                     class="fixed inset-0 z-40 bg-forest-900/60 backdrop-blur-sm md:hidden"
-                    onClick={props.onClose}
+                    onClick={() => props.onClose()}
                     aria-hidden="true"
                 ></div>
             </Show>
