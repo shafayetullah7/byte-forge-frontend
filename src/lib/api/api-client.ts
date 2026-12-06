@@ -1,3 +1,4 @@
+import { getSetCookies } from "./response-cookies";
 import { ApiError } from "./types";
 import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
@@ -102,17 +103,6 @@ function getUserXsrfToken(headers?: Headers): string | undefined {
     getUniversalCookie("bf-xsrf-token", headers) ??
     getUniversalCookie("userXsrfToken", headers) ??
     getUniversalCookie("xsrf-token", headers)
-  );
-}
-
-function getSetCookies(response: Response): string[] {
-  const headersAny = response.headers as Headers & {
-    getSetCookie?: () => string[];
-  };
-  return (
-    headersAny.getSetCookie?.() ||
-    response.headers.get("set-cookie")?.split(", ") ||
-    []
   );
 }
 

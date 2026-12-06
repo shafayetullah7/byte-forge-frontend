@@ -1,3 +1,4 @@
+import { getSetCookies } from "./response-cookies";
 import { appendResponseHeader, type HTTPEvent } from "vinxi/http";
 
 type SsrRequestEvent = {
@@ -10,17 +11,6 @@ type SsrRequestEvent = {
     };
   };
 };
-
-function getSetCookies(response: Response): string[] {
-  const headersAny = response.headers as Headers & {
-    getSetCookie?: () => string[];
-  };
-  return (
-    headersAny.getSetCookie?.() ||
-    response.headers.get("set-cookie")?.split(", ") ||
-    []
-  );
-}
 
 /** Forward API Set-Cookie headers onto the SolidStart SSR response. */
 export async function propagateSetCookies(
