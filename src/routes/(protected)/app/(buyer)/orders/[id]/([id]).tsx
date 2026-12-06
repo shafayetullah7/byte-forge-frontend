@@ -1,5 +1,5 @@
 import { Component, Show, For, createMemo, createEffect, createSignal, Loading } from "solid-js";
-import { createAsync, useParams, useAction, useSubmission } from "@solidjs/router";
+import { useParams, useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { OrderStatusBadge, ShipmentTrackingCard } from "~/components/orders";
@@ -403,7 +403,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
 const OrderDetails: Component = () => {
   const params = useParams<{ id: string }>();
   const { t } = useI18n();
-  const group = createAsync(
+  const group = createMemo(
     () => getOrderGroup(params.id).then((res) => res.data),
     { deferStream: true },
   );

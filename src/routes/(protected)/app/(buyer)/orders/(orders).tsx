@@ -1,5 +1,5 @@
 import { Show, createMemo, createDeferred, Loading, createSignal, createEffect } from "solid-js";
-import { createAsync, useSearchParams } from "@solidjs/router";
+import { useSearchParams } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { useI18n } from "~/i18n";
 import { getOrders, getOrdersStats } from "~/lib/api/endpoints/buyer/orders.api";
@@ -40,7 +40,7 @@ export default function OrdersPage() {
   const deferredSearch = createDeferred(searchQuery, { timeoutMs: 300 });
 
   // Inline filter params - no separate memo needed
-  const ordersData = createAsync(
+  const ordersData = createMemo(
     () =>
       getOrders(
         buildFilterParams({
@@ -55,7 +55,7 @@ export default function OrdersPage() {
   );
 
   // Stats - no filter dependency, fetched once
-  const statsData = createAsync(() => getOrdersStats(), { deferStream: true });
+  const statsData = createMemo(() => getOrdersStats(), { deferStream: true });
 
   const [stableOrders, setStableOrders] = createSignal<
     Awaited<ReturnType<typeof getOrders>> | undefined

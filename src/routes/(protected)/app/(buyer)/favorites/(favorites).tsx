@@ -1,6 +1,6 @@
 import { Component, For, Show, createEffect, createMemo } from "solid-js";
 import { Title } from "@solidjs/meta";
-import { createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { formatPageTitle } from "~/lib/seo/meta";
@@ -20,7 +20,7 @@ export const route = {
 
 const Favorites: Component = () => {
   const { t } = useI18n();
-  const wishlist = createAsync(() => getWishlist(), { deferStream: true });
+  const wishlist = createMemo(() => getWishlist(), { deferStream: true });
   const items = () => wishlist()?.data ?? [];
   const itemCount = createMemo(() => items().length);
 

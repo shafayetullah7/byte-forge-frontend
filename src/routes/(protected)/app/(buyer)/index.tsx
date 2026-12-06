@@ -1,5 +1,5 @@
 import { Component, For, Show, Loading, createMemo } from "solid-js";
-import { createAsync } from "@solidjs/router";
+
 import { useSession } from "~/lib/auth";
 import { useI18n } from "~/i18n";
 
@@ -20,8 +20,8 @@ import {
 const BuyerDashboard: Component = () => {
     const user = useSession();
     const { t } = useI18n();
-    const stats = createAsync(() => getOrdersStats(), { deferStream: true });
-    const recentOrders = createAsync(
+    const stats = createMemo(() => getOrdersStats(), { deferStream: true });
+    const recentOrders = createMemo(
         () => getOrders({ limit: 3, sortBy: "createdAt", sortOrder: "desc" }).then((res) => res.data),
         { deferStream: true },
     );

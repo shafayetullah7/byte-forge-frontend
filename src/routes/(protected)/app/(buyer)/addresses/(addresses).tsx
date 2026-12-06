@@ -1,7 +1,7 @@
 import { Component, createMemo, createEffect, Loading } from "solid-js";
 import { createStore } from "solid-js/store";
 import { useI18n } from "~/i18n";
-import { createAsync, action, useAction, useSubmission } from "@solidjs/router";
+import { action, useAction, useSubmission } from "@solidjs/router";
 import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
@@ -75,7 +75,7 @@ const AddressesPage: Component = () => {
         filters.tab === "all" ? "both" : filters.tab
     );
 
-    const addresses = createAsync(
+    const addresses = createMemo(
         () => getAddresses({ type: apiType() }),
         { deferStream: true }
     );

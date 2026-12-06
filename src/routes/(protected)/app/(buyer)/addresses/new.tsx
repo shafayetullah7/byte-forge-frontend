@@ -1,6 +1,6 @@
 import { Component, createMemo, createEffect } from "solid-js";
 import { createStore } from "solid-js/store";
-import { useNavigate, createAsync, action, useAction, useSubmission } from "@solidjs/router";
+import { useNavigate, action, useAction, useSubmission } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
 import Input from "~/components/ui/Input";
@@ -111,7 +111,7 @@ const NewAddressPage: Component = () => {
             }
         };
 
-    const divisions = createAsync(() => getDivisions(), {
+    const divisions = createMemo(() => getDivisions(), {
         deferStream: true,
     });
 
