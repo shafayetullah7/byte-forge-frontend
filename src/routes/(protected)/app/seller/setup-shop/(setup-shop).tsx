@@ -1,7 +1,8 @@
 import { createSignal, createEffect, Show, Suspense } from "solid-js";
 import { createStore } from "solid-js/store";
 import { slugify } from "~/lib/utils/slugify";
-import { useNavigate, action, useSubmission, useAction, createAsync, type RouteDefinition, redirect } from "@solidjs/router";
+import { useNavigate, action, useSubmission, useAction, createAsync, type RouteDefinition } from "@solidjs/router";
+import { redirect } from "@solidjs/web";
 import { Button, FieldGroup, ImageUpload, Input, Textarea, fieldControlClass } from "~/components/ui";
 import { getShop } from "~/lib/context/shop-context";
 import { toaster } from "~/components/ui/Toast";

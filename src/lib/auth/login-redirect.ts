@@ -1,5 +1,4 @@
-import { redirect } from "@solidjs/router";
-import { getRequestEvent } from "solid-js/web";
+import { redirect, getRequestEvent } from "@solidjs/web";
 import { config } from "~/lib/config";
 import { appendReturnToQuery, parseReturnToParam } from "./return-to";
 

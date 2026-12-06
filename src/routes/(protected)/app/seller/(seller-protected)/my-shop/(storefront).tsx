@@ -1,4 +1,5 @@
-import { redirect, type RouteDefinition } from "@solidjs/router";
+import { redirect } from "@solidjs/web";
+import type { RouteDefinition } from "@solidjs/router";
 import { getShop } from "~/lib/context/shop-context";
 
 export const route = {

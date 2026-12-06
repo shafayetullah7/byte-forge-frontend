@@ -367,7 +367,7 @@ export async function fetcher<T>(
             const loginUrl = resolveOidcLoginRedirectUrl();
             if (import.meta.env.SSR) {
               try {
-                const { redirect } = await import("@solidjs/router");
+                const { redirect } = await import("@solidjs/web");
                 throw redirect(loginUrl);
               } catch (e) {
                 if (e instanceof Response) throw e;
