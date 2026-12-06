@@ -1,5 +1,5 @@
-import { createEffect, Show, createMemo } from "solid-js";
-import { useParams, useSearchParams, useNavigate, useAction, useSubmission, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
+import { createEffect, Show, createMemo , createSignal } from "solid-js";
+import { useParams, useSearchParams, useNavigate, useAction, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -38,19 +38,28 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
   const shop = createMemo(() => getShopBySlug(slug()), { deferStream: true });
   const session = useSession();
 
-  const followTrigger = useAction(toggleShopFollowAction);
-  const followSubmission = useSubmission(toggleShopFollowAction);
-
-  createEffect(() => followSubmission.result, (result) => {
-    if (!result) return;
-    if (result.success) {
-      toaster.success(
-        result.following ? t("public.shops.detail.followSuccess") : t("public.shops.detail.unfollowSuccess"),
-      );
-    } else if (result.error?.message) {
-      toaster.error(result.error.message);
+  const followTriggerAction = useAction(toggleShopFollowAction);
+  const [followPending, setFollowPending] = createSignal(false);
+  const followTrigger = async (...args: Parameters<typeof followTriggerAction>) => {
+    if (followPending()) return;
+    setFollowPending(true);
+    try {
+      const result = await followTriggerAction(...args);
+      if (!result) return;
+      if (result.success) {
+        toaster.success(
+          result.following ? t("public.shops.detail.followSuccess") : t("public.shops.detail.unfollowSuccess"),
+        );
+      } else if (result.error?.message) {
+        toaster.error(result.error.message);
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setFollowPending(false);
     }
-  });
+  };
+
 
   const handleFollow = () => {
     const current = shop();
@@ -162,7 +171,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
                 labels={heroLabels()}
                 followEnabled={config.followEnabled}
                 isFollowing={shopData().isFollowedByViewer ?? false}
-                isFollowPending={followSubmission.pending}
+                isFollowPending={followPending()}
                 onFollow={handleFollow}
                 onShare={handleShare}
               />

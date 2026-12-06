@@ -1,6 +1,6 @@
-import { Component, For, Show, createEffect, createMemo } from "solid-js";
+import { Component, For, Show, createMemo , createSignal } from "solid-js";
 import { Title } from "@solidjs/meta";
-import { useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useAction, type RouteDefinition } from "@solidjs/router";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { formatPageTitle } from "~/lib/seo/meta";
@@ -24,16 +24,25 @@ const Favorites: Component = () => {
   const items = () => wishlist()?.data ?? [];
   const itemCount = createMemo(() => items().length);
 
-  const removeTrigger = useAction(removeFromWishlistAction);
-  const removeSubmission = useSubmission(removeFromWishlistAction);
-
-  createEffect(() => removeSubmission.result, (result) => {
-    if (result?.success === true) {
-      toaster.success(t("buyer.favorites.removed"));
-    } else if (result?.success === false) {
-      toaster.error(result.error?.message ?? t("common.error"));
+  const removeTriggerAction = useAction(removeFromWishlistAction);
+  const [removePending, setRemovePending] = createSignal(false);
+  const removeTrigger = async (...args: Parameters<typeof removeTriggerAction>) => {
+    if (removePending()) return;
+    setRemovePending(true);
+    try {
+      const result = await removeTriggerAction(...args);
+      if (result?.success === true) {
+        toaster.success(t("buyer.favorites.removed"));
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setRemovePending(false);
     }
-  });
+  };
+
 
   const handleRemove = (variantId: string) => {
     removeTrigger({ variantId });
@@ -96,7 +105,7 @@ const Favorites: Component = () => {
                     <WishlistCard
                       item={item}
                       onRemove={handleRemove}
-                      removing={removeSubmission.pending === true}
+                      removing={removePending() === true}
                     />
                   )}
                 </For>

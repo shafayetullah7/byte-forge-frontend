@@ -1,6 +1,6 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
-import { For, Show, createSignal, Loading, Errored, createMemo, createEffect } from "solid-js";
-import { useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { For, Show, createSignal, Loading, Errored, createMemo } from "solid-js";
+import { useParams, action, useAction, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { HttpStatusCode } from "@solidjs/start";
 import { useI18n } from "~/i18n";
@@ -72,18 +72,44 @@ export default function PlantDetailPage() {
   const [selectedVariant, setSelectedVariant] = createSignal<string | undefined>(undefined);
   const [quantity, setQuantity] = createSignal(1);
 
-  const addToCartTrigger = useAction(addToCartAction);
-  const addToCartSubmission = useSubmission(addToCartAction);
-  const addToWishlistTrigger = useAction(addToWishlistAction);
-  const wishlistSubmission = useSubmission(addToWishlistAction);
-
-  createEffect(() => wishlistSubmission.result, (result) => {
-    if (result?.success === true) {
-      toaster.success(t("buyer.favorites.added"));
-    } else if (result?.success === false) {
-      toaster.error(result.error?.message ?? t("common.error"));
+  const addToCartTriggerAction = useAction(addToCartAction);
+  const [addToCartPending, setAddToCartPending] = createSignal(false);
+  const addToCartTrigger = async (...args: Parameters<typeof addToCartTriggerAction>) => {
+    if (addToCartPending()) return;
+    setAddToCartPending(true);
+    try {
+      const result = await addToCartTriggerAction(...args);
+      if (result?.success === true) {
+        toaster.success(t("public.plants.detail.addedToCart"));
+        invalidateAllCart();
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setAddToCartPending(false);
     }
-  });
+  };
+  const addToWishlistTriggerAction = useAction(addToWishlistAction);
+  const [wishlistPending, setWishlistPending] = createSignal(false);
+  const addToWishlistTrigger = async (...args: Parameters<typeof addToWishlistTriggerAction>) => {
+    if (wishlistPending()) return;
+    setWishlistPending(true);
+    try {
+      const result = await addToWishlistTriggerAction(...args);
+      if (result?.success === true) {
+        toaster.success(t("buyer.favorites.added"));
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setWishlistPending(false);
+    }
+  };
+
 
   const handleWishlist = () => {
     const variant = selectedVariantData();
@@ -95,14 +121,6 @@ export default function PlantDetailPage() {
     addToWishlistTrigger({ variantId: variant.id });
   };
 
-  createEffect(() => addToCartSubmission.result, (result) => {
-    if (result?.success === true) {
-      toaster.success(t("public.plants.detail.addedToCart"));
-      invalidateAllCart();
-    } else if (result?.success === false) {
-      toaster.error(result.error?.message ?? t("common.error"));
-    }
-  });
 
   const selectedVariantData = createMemo<PublicPlantVariant | null>(() => {
     const p = plant();
@@ -339,7 +357,7 @@ export default function PlantDetailPage() {
                             type="button"
                             class="p-2.5 rounded-xl border border-cream-200 dark:border-forest-700 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors disabled:opacity-50"
                             aria-label={t("buyer.favorites.addToWishlist")}
-                            disabled={wishlistSubmission.pending || !selectedVariantData()?.id}
+                            disabled={wishlistPending() || !selectedVariantData()?.id}
                             onClick={handleWishlist}
                           >
                             <HeartIcon class="w-5 h-5 text-gray-500 dark:text-gray-400" />
@@ -452,14 +470,14 @@ export default function PlantDetailPage() {
                         variant="primary"
                         size="lg"
                         class="flex-1"
-                        disabled={!plant().inStock || addToCartSubmission.pending}
+                        disabled={!plant().inStock || addToCartPending()}
                         onClick={() => {
                           const variantId = selectedVariantData()?.id;
                           if (!variantId) return;
                           addToCartTrigger({ variantId, quantity: quantity() });
                         }}
                       >
-                        {addToCartSubmission.pending
+                        {addToCartPending()
                           ? t("public.plants.detail.adding")
                           : plant().inStock
                             ? t("public.plants.detail.addToCart")
