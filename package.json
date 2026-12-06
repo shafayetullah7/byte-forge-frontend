@@ -18,7 +18,8 @@
     "docker:prod": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production up --remove-orphans",
     "docker:prod:build": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production build --no-cache",
     "docker:prod:down": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production down",
-    "docker:logs:prod": "NODE_ENV=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production logs -f app"
+    "docker:logs:prod": "NODE_ENV=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production logs -f app",
+    "lint": "oxlint src app.config.ts vitest.config.ts scripts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
@@ -40,7 +41,9 @@
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^26.0.0",
     "@vitest/coverage-v8": "^4.1.5",
+    "eslint-plugin-solid": "0.19.0",
     "jsdom": "^29.0.2",
+    "oxlint": "1.79.0",
     "tailwindcss": "^4.0.7",
     "typescript": "^6.0.3",
     "vite-plugin-solid": "^2.11.12",
