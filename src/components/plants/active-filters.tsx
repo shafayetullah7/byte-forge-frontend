@@ -49,7 +49,7 @@ export function ActiveFilters(props: {
 
   const getLabel = (options: { value: string; labelKey: string }[], value: string) => {
     const opt = options.find((o) => o.value === value);
-    return opt ? t(opt.labelKey as any) : "";
+    return opt ? t(opt.labelKey) : "";
   };
 
   return (

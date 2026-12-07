@@ -18,7 +18,7 @@ export const sellerVerificationApi = {
       return await fetcher<VerificationStatus>(
         "/api/v1/user/seller/shops/my-shop/verification"
       );
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }

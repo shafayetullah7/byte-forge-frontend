@@ -16,7 +16,7 @@ export const libraryApi = {
      */
     getAll: async (filter?: CategoryFilter): Promise<TreeCategory[]> => {
       return fetcher<TreeCategory[]>("/api/v1/tree-categories", {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
 
@@ -25,7 +25,7 @@ export const libraryApi = {
      */
     getTree: async (filter?: CategoryFilter): Promise<TreeCategoryNode[]> => {
       return fetcher<TreeCategoryNode[]>("/api/v1/tree-categories/tree", {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
 
@@ -34,7 +34,7 @@ export const libraryApi = {
      */
     getById: async (id: string, filter?: CategoryFilter): Promise<TreeCategory> => {
       return fetcher<TreeCategory>(`/api/v1/tree-categories/${id}`, {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
   },
@@ -48,7 +48,7 @@ export const libraryApi = {
      */
     getAll: async (filter?: TagFilter): Promise<PublicTagGroup[]> => {
       return fetcher<PublicTagGroup[]>("/api/v1/tags", {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
 
@@ -57,7 +57,7 @@ export const libraryApi = {
      */
     getById: async (id: string, filter?: TagFilter): Promise<PublicTag> => {
       return fetcher<PublicTag>(`/api/v1/tags/${id}`, {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
   },

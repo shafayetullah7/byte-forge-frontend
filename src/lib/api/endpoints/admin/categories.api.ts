@@ -31,7 +31,7 @@ export const adminApi = {
      */
     getAll: async (filter?: CategoryFilter): Promise<TreeCategory[]> => {
       return fetcher<TreeCategory[]>("/api/v1/admin/tree-categories", {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
 

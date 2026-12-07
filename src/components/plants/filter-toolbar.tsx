@@ -71,7 +71,7 @@ export function FilterToolbar(props: {
               })}
             >
               <For each={SORT_OPTIONS}>
-                {(opt) => <option value={opt.value}>{t(opt.labelKey as any)}</option>}
+                {(opt) => <option value={opt.value}>{t(opt.labelKey)}</option>}
               </For>
             </select>
             <ChevronDownIcon class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />

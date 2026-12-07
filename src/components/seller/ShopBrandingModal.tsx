@@ -9,7 +9,7 @@ import type { Shop } from "~/lib/api/types/seller.types";
 export interface ShopBrandingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (logoId: string | undefined, bannerId: string | undefined) => Promise<any>;
+  onSave: (logoId: string | undefined, bannerId: string | undefined) => Promise<unknown>;
   shop: Shop | null;
   isSaving?: boolean;
   shouldClose?: boolean;

@@ -17,7 +17,7 @@ export interface ShopInfoEditModalProps {
       en: ShopTranslationDto;
       bn: ShopTranslationDto;
     };
-  }) => Promise<any>;
+  }) => Promise<unknown>;
   shop: Shop | null;
   isSaving?: boolean;
   shouldClose?: boolean;

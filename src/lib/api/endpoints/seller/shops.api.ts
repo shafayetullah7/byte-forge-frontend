@@ -17,7 +17,7 @@ export const sellerShopsApi = {
   getMyShop: async (): Promise<Shop | null> => {
     try {
       return await fetcher<Shop>("/api/v1/user/seller/shops/my-shop");
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }
@@ -32,7 +32,7 @@ export const sellerShopsApi = {
   getMyShopStatus: async (): Promise<ShopStatus | null> => {
     try {
       return await fetcher<ShopStatus>("/api/v1/user/seller/shops/my-shop/status");
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }

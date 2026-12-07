@@ -10,7 +10,7 @@ import { contactSchema, type ContactFormData } from "~/schemas/contact.schema";
 export interface ContactEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: UpdateContactDto) => Promise<any>;
+  onSave: (data: UpdateContactDto) => Promise<unknown>;
   contact: ShopContact | null;
   isSaving?: boolean;
   shouldClose?: boolean;
