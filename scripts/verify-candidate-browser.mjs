@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
-export async function verifyBrowser({ origin, check }) {
+export async function verifyBrowser({ origin, check, requests, loginEndpoint }) {
   const { chromium } = await import(pathToFileURL(process.env.CANDIDATE_BROWSER_MODULE).href);
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   console.log("Browser version:", browser.version());
@@ -91,5 +91,41 @@ export async function verifyBrowser({ origin, check }) {
         assert.deepEqual(assetFailures, []);
       });
     } finally { await context.close(); }
+
+    await check("guest client navigation redirects to OIDC login", async () => {
+      const guest = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      try {
+        const page = await guest.newPage();
+        page.setDefaultTimeout(12000);
+        await page.goto(origin + "/about");
+        const favorites = page.locator('a[href="/app/favorites"]').and(page.locator(":visible")).first();
+        await Promise.all([page.waitForURL(url => url.origin + url.pathname === loginEndpoint), favorites.click()]);
+        assert.equal(new URL(page.url()).searchParams.get("returnTo"), "/app/favorites");
+        await page.getByRole("heading", { name: "Fixture OIDC login" }).waitFor();
+      } finally { await guest.close(); }
+    });
+
+    await check("authenticated browser federated logout uses CSRF POST", async () => {
+      const signedIn = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      try {
+        await signedIn.addCookies([
+          { name: "bfAccessToken", value: "fixture-alice", url: origin, httpOnly: true },
+          { name: "bf-xsrf-token", value: "candidate-xsrf", url: origin },
+        ]);
+        const page = await signedIn.newPage();
+        page.setDefaultTimeout(12000);
+        await page.goto(origin + "/about");
+        await page.getByRole("button", { name: "User menu", exact: true }).click();
+        const logout = page.getByRole("button", { name: /sign out|log out|logout/i }).first();
+        const submitted = page.waitForRequest(request => request.url().endsWith("/api/v1/user/auth/oidc/logout") && request.method() === "POST");
+        await logout.click();
+        const post = await submitted;
+        assert.equal(new URLSearchParams(post.postData() ?? "").get("xsrf"), "candidate-xsrf");
+        await page.getByRole("heading", { name: "About ByteForge" }).waitFor();
+        await page.getByRole("button", { name: "User menu", exact: true }).waitFor({ state: "detached" });
+        assert.ok(!(await signedIn.cookies()).some(cookie => cookie.name === "bfAccessToken"));
+        assert.ok(requests.some(r => r.path === "/api/v1/user/auth/oidc/logout" && r.method === "POST" && r.xsrf === "candidate-xsrf"));
+      } finally { await signedIn.close(); }
+    });
   } finally { await browser.close(); }
 }

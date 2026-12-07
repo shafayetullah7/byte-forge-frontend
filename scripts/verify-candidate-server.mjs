@@ -20,6 +20,23 @@ const mock = createServer((req, res) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
   };
+  if (url.pathname === "/api/v1/user/auth/oidc/login") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    return res.end("<h1>Fixture OIDC login</h1>");
+  }
+  if (url.pathname === "/api/v1/user/auth/oidc/logout") {
+    let body = "";
+    req.on("data", chunk => { body += chunk; });
+    req.on("end", () => {
+      const form = new URLSearchParams(body);
+      requests.push({ path: url.pathname, method: req.method, xsrf: form.get("xsrf"), allDevices: form.get("allDevices") });
+      if (req.method !== "POST" || form.get("xsrf") !== "candidate-xsrf") return send({ message: "Invalid fixture logout" }, 403);
+      res.writeHead(303, { Location: "http://127.0.0.1:" + appPort + "/about",
+        "Set-Cookie": ["bfAccessToken=; Path=/; Max-Age=0; HttpOnly", "bf-xsrf-token=; Path=/; Max-Age=0"] });
+      res.end();
+    });
+    return;
+  }
   if (url.pathname === "/api/v1/user/auth/oidc-check") {
     if (!identity) return send({ message: "Unauthenticated fixture request" }, 401);
     res.setHeader("Set-Cookie", [
@@ -111,9 +128,54 @@ try {
       assert.ok(matching.every(r => r.authorization === "Bearer " + identity && r.locale === locale), "Incorrect forwarded identity or locale");
     });
   }
+  const loginEndpoint = "http://127.0.0.1:" + apiPort + "/api/v1/user/auth/oidc/login";
+  const assertLoginRedirect = async (path, expectedReturn) => {
+    const response = await request(path);
+    const body = await response.text();
+    assert.ok([301, 302, 303, 307, 308].includes(response.status), "Expected HTTP redirect, got " + response.status + "; body: " + body.slice(0, 300));
+    const target = new URL(response.headers.get("location"), origin);
+    assert.equal(target.origin + target.pathname, loginEndpoint);
+    assert.equal(target.searchParams.get("returnTo"), expectedReturn);
+  };
+  await check("guest protected route redirects before rendering", async () => {
+    await assertLoginRedirect("/app/settings?tab=privacy", "/app/settings?tab=privacy");
+  });
+  await check("guest seller route redirects before rendering", async () => {
+    await assertLoginRedirect("/app/seller/setup-shop", "/app/seller/setup-shop");
+  });
+  await check("legacy login preserves safe return path", async () => {
+    await assertLoginRedirect("/login?returnTo=" + encodeURIComponent("/app/settings?tab=privacy"), "/app/settings?tab=privacy");
+  });
+  for (const unsafe of ["https://outside.example.invalid", "//outside.example.invalid", "/login", "/\\outside.example.invalid"]) {
+    await check("unsafe return path rejected: " + unsafe, async () => {
+      await assertLoginRedirect("/login?returnTo=" + encodeURIComponent(unsafe), "/");
+    });
+  }
+  await check("OIDC error page does not redirect", async () => {
+    const response = await request("/login?oidc_error=access_denied");
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /Could not sign you in/);
+    assert.match(html, /You cancelled sign in/);
+  });
+  await check("authenticated protected route renders private page", async () => {
+    const response = await request("/app/settings", { headers: { cookie: "bfAccessToken=fixture-alice; locale=en" } });
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /<h2[^>]*>\s*Settings\s*<\/h2>/i);
+    assert.match(html, /fixture-alice/);
+    assert.ok(!html.includes("fixture-bob"));
+    assert.match(html, /noindex, nofollow/);
+  });
+  await check("legacy dashboard redirects to app", async () => {
+    const response = await request("/dashboard");
+    assert.ok([301, 302, 303, 307, 308].includes(response.status), "Expected dashboard redirect, got " + response.status);
+    assert.equal(new URL(response.headers.get("location"), origin).pathname, "/app");
+    await response.arrayBuffer();
+  });
   if (process.env.CANDIDATE_BROWSER_MODULE) {
     const { verifyBrowser } = await import("./verify-candidate-browser.mjs");
-    await verifyBrowser({ origin, check });
+    await verifyBrowser({ origin, check, requests, loginEndpoint });
   }
 } finally {
   if (child && child.exitCode === null) {
