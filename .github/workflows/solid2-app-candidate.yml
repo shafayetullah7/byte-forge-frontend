@@ -463,6 +463,31 @@ jobs:
           p.devDependencies["@solidjs/diagnostics"] = "2.0.4";
           writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
           JS
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync, writeFileSync } from "node:fs";
+          const patches = {"@solidjs/diagnostics":["sha512-4p3qRFL5xZyIn/QP/qi5CDp2ZU7Bon7axf+fUg+j+/GIw9Oigwp4HR0Pw1Klh03jtCnrZypxWyD/8joBf6+Jvg==","sha512-nAUCcnIEaWuPwpL0vnA9IUhPRfLWUmkAD4Hh2B7vietzuP87aIxFTud+AFNS5HFJruC1cQMIAjxSwYR5s1AXZQ=="],"@solidjs/signals":["sha512-oiqlo1pQYs6YjXqmdHv7Iw8K8LPUeez0JHrLCViZg7JfPGyF+0yTjPLoI9tsW6GIla6dPwFuVX+1ChSWpuGugQ==","sha512-U/Z0DOsoJO18Wsw/5piSrJhtj85nMOOD/ldn8ZP+CCA5RVcu4GDheNTOECOZwxCS+l7BVIzIakToJC91Q6lMXQ=="],"@solidjs/web":["sha512-Ko6SGud0TeytNFpho1jw4O86cUjZkSUdOqY8OR150LSzqTu8e5CsA1fWZdcSwrH9hmqM3Ky9wRr/E+yG+LiDrg==","sha512-E7bEnI/+z5Lj8fthibMbud8zXbdn5fc0/QJpC4kruxmVIwj/FyrkgiMVqfBmILjaYtKXD3QNEZCKyTV3agbH5A=="],"solid-js":["sha512-NCckQA6aM+SJQqRJr8Cnb6l7xqKrwW1srq6Ebz09LH7cOFlj8lUxY9UmrnMjjzlPW2Ylq+hyyp+0f2hHyfN8lA==","sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w=="]};
+          for (const [name, [, integrity]] of Object.entries(patches)) {
+            const metadata = JSON.parse(execFileSync("npm", ["view", name + "@2.0.4", "dist.integrity", "--json"], { encoding: "utf8" }));
+            if (metadata !== integrity) throw Error("Registry integrity mismatch for " + name);
+          }
+          function seedLock(lock,patches){
+            for(const [name,[oldIntegrity,newIntegrity]] of Object.entries(patches)){
+              const key = name.startsWith("@") ? `  '${name}@2.0.5':` : `  ${name}@2.0.5:`;
+              const from = `${key}\n    resolution: {integrity: ${oldIntegrity}}`;
+              if(lock.split(from).length!==2) throw Error("Unexpected package metadata: "+name);
+              lock=lock.replace(from,`${key}\n    resolution: {integrity: ${newIntegrity}}`);
+            }
+            const lines=lock.split("\n");
+            const refs=lines.filter(line=>line.includes("2.0.5")&&!line.includes("@nodelib/fs.stat"));
+            if(refs.length!==42) throw Error("Unexpected patch references: "+refs.length);
+            for(const line of refs){
+              if(!/(?:solid-js|@solidjs\/(?:web|signals|diagnostics))|^\s+(?:specifier|version): 2\.0\.5(?:\(|$)/.test(line)) throw Error("Unexpected version reference: "+line);
+            }
+            return lines.map(line=>line.includes("@nodelib/fs.stat")?line:line.replaceAll("2.0.5","2.0.4")).join("\n");
+          }
+          writeFileSync("pnpm-lock.yaml", seedLock(readFileSync("pnpm-lock.yaml", "utf8"), patches));
+          JS
           pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- pnpm-workspace.yaml
           if grep -E '(@solidjs/(signals|web|diagnostics)|solid-js)@2\.0\.5' pnpm-lock.yaml; then
