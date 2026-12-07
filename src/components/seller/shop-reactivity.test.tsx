@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
+import { VerificationStatusCard, type VerificationStatusCardProps } from "~/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationStatusCard";
 import AddressCard from "./AddressCard";
 import ContactInfoCard from "./ContactInfoCard";
 import BilingualInfoCard from "./BilingualInfoCard";
@@ -20,6 +21,26 @@ const noop = () => {};
 const save = async () => {};
 
 describe("seller shop data reactivity", () => {
+  it("updates verification document details and removes stale links", async () => {
+    const [status, setStatus] = createSignal<VerificationStatusCardProps["status"]>("PENDING");
+    const [document, setDocument] = createSignal<VerificationStatusCardProps["tradeLicenseDocument"]>(null);
+    const { container } = render(() => <VerificationStatusCard status={status()} hasDocuments={Boolean(document())} tradeLicenseDocument={document()} />);
+    await flush();
+    expect(container.querySelector('a[href="https://example.test/license.pdf"]')).toBeNull();
+    setDocument({ id: "license", url: "https://example.test/license.pdf", mimeType: "application/pdf", fileName: "License.pdf", size: 1024 });
+    await flush();
+    expect(screen.getByText("License.pdf")).toBeInTheDocument();
+    expect(container.querySelector('a[href="https://example.test/license.pdf"]')).not.toBeNull();
+    setDocument(null);
+    await flush();
+    expect(screen.queryByText("License.pdf")).not.toBeInTheDocument();
+    expect(container.querySelector('a[href="https://example.test/license.pdf"]')).toBeNull();
+    setStatus(null);
+    await flush();
+    expect(screen.queryByText("PENDING")).not.toBeInTheDocument();
+  });
+
+
   it("updates address card when the server replaces an address", async () => {
     const [data, setData] = createSignal<ShopAddress | null>(null);
     render(() => <AddressCard address={data()} />);

@@ -39,8 +39,8 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
     cats.forEach((cat) => {
       if (!cat.parentId) {
         roots.push(cat);
-      } else if (childrenMap.has(cat.parentId)) {
-        childrenMap.get(cat.parentId)!.push(cat);
+      } else {
+        childrenMap.get(cat.parentId)?.push(cat);
       }
     });
 

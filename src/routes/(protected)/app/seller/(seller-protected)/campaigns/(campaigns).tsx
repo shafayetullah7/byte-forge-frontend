@@ -169,14 +169,16 @@ export default function SellerCampaignsPage() {
                             {t("seller.campaigns.edit")}
                           </a>
                           <Show when={item.moderationStatus === "APPROVED" && shop()?.slug}>
-                            <a
-                              href={`/shops/${shop()!.slug}/campaigns/${item.slug}`}
-                              class="text-forest-600 hover:underline"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {t("seller.campaigns.viewOnStorefront")}
-                            </a>
+                            {(shopSlug) => (
+                              <a
+                                href={`/shops/${shopSlug()}/campaigns/${item.slug}`}
+                                class="text-forest-600 hover:underline"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {t("seller.campaigns.viewOnStorefront")}
+                              </a>
+                            )}
                           </Show>
                           <Show when={isContentArchivable(item.moderationStatus)}>
                             <button

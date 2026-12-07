@@ -165,14 +165,16 @@ export default function SellerArticlesPage() {
                             {t("seller.articles.edit")}
                           </a>
                           <Show when={item.moderationStatus === "APPROVED" && shop()?.slug}>
-                            <a
-                              href={`/shops/${shop()!.slug}/articles/${item.slug}`}
-                              class="text-forest-600 hover:underline"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {t("seller.articles.viewOnStorefront")}
-                            </a>
+                            {(shopSlug) => (
+                              <a
+                                href={`/shops/${shopSlug()}/articles/${item.slug}`}
+                                class="text-forest-600 hover:underline"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {t("seller.articles.viewOnStorefront")}
+                              </a>
+                            )}
                           </Show>
                           <Show when={isContentArchivable(item.moderationStatus)}>
                             <button

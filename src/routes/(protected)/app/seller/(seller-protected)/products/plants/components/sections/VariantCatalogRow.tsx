@@ -205,12 +205,14 @@ export function VariantCatalogRow(row: {
         </Show>
 
         <Show when={row.catalog.stockFieldsDisabled && row.catalog.inventoryLinkHref}>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
-            {row.catalog.t("seller.products.plantSection.manageStockOnInventory")}{" "}
-            <a href={row.catalog.inventoryLinkHref!} class="text-forest-600 dark:text-forest-400 underline font-medium">
-              {row.catalog.t("seller.products.plantSection.inventoryPage")}
-            </a>.
-          </p>
+          {(inventoryHref) => (
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+              {row.catalog.t("seller.products.plantSection.manageStockOnInventory")}{" "}
+              <a href={inventoryHref()} class="text-forest-600 dark:text-forest-400 underline font-medium">
+                {row.catalog.t("seller.products.plantSection.inventoryPage")}
+              </a>.
+            </p>
+          )}
         </Show>
 
         {/* Variant Title (Bilingual) */}

@@ -29,13 +29,15 @@ export const ShopDiscoveryCard: Component<{
             </div>
           }
         >
-          <img
-            src={cloudinaryUrl(props.shop.banner!.url, "card")}
-            alt=""
-            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            decoding="async"
-          />
+          {(bannerUrl) => (
+            <img
+              src={cloudinaryUrl(bannerUrl(), "card")}
+              alt=""
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+              decoding="async"
+            />
+          )}
         </Show>
         <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <Show when={props.shop.isVerified}>
@@ -44,9 +46,11 @@ export const ShopDiscoveryCard: Component<{
           <ActiveStatusBadge label={props.activeLabel} />
         </div>
         <Show when={props.shop.logo?.url}>
-          <div class="absolute -bottom-6 left-4 w-14 h-14 rounded-xl border-2 border-white dark:border-forest-800 bg-white dark:bg-forest-800 overflow-hidden shadow-md">
-            <img src={cloudinaryUrl(props.shop.logo!.url, "logo-sm")} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
-          </div>
+          {(logoUrl) => (
+            <div class="absolute -bottom-6 left-4 w-14 h-14 rounded-xl border-2 border-white dark:border-forest-800 bg-white dark:bg-forest-800 overflow-hidden shadow-md">
+              <img src={cloudinaryUrl(logoUrl(), "logo-sm")} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+            </div>
+          )}
         </Show>
       </div>
 

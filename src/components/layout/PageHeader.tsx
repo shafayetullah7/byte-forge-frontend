@@ -35,12 +35,14 @@ export const PageHeader: Component<PageHeaderProps> = (props) => {
                                             </span>
                                         }
                                     >
-                                        <a
-                                            href={crumb.href!}
-                                            class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-forest-600 dark:hover:text-sage-400 transition-colors"
-                                        >
-                                            {crumb.label}
-                                        </a>
+                                      {(href) => (
+                                          <a
+                                              href={href()}
+                                              class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-forest-600 dark:hover:text-sage-400 transition-colors"
+                                          >
+                                              {crumb.label}
+                                          </a>
+                                      )}
                                     </Show>
                                 </li>
                             )}

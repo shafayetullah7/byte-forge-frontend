@@ -214,7 +214,7 @@ export const Sidebar: Component<SidebarProps> = (props) => {
         const expanded: Record<string, boolean> = {};
         for (const link of props.config.links) {
             if (!isParentLink(link)) continue;
-            for (const child of link.children!) {
+            for (const child of link.children ?? []) {
                 if (linkMatchesCurrent(child.href, currentPath, currentSearch)) {
                     expanded[getLinkKey(link)] = true;
                     break;

@@ -23,9 +23,10 @@ export const SellerLayout: ParentComponent = (props) => {
     const shop = createMemo(() => getShop(), { deferStream: true });
 
     const sidebarConfig = createMemo<SidebarConfig>(() => {
-        const storefrontLink = shop()?.slug
+        const slug = shop()?.slug;
+        const storefrontLink = slug
             ? {
-                href: `/shops/${shop()!.slug}`,
+                href: `/shops/${slug}`,
                 icon: EyeIcon,
                 label: t("seller.sidebar.storefront"),
                 openInNewTab: true,

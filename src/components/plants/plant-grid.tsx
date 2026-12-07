@@ -63,8 +63,8 @@ function EmptyState(props: { loading?: boolean; filters?: boolean; onClearFilter
             ? t("public.plants.grid.noPlantsFilters")
             : t("public.plants.grid.noPlantsEmpty")}
       </p>
-      <Show when={props.filters}>
-        <Button onClick={props.onClearFilters!} variant="secondary">
+      <Show when={props.filters && props.onClearFilters}>
+        <Button onClick={() => props.onClearFilters?.()} variant="secondary">
           {t("public.plants.grid.clearAllFilters")}
         </Button>
       </Show>

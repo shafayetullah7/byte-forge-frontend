@@ -27,10 +27,12 @@ export const ShopProductCard: Component<{
           {props.outOfStockLabel}
         </span>
       </Show>
-      <Show when={props.product.compareAtPrice && props.product.compareAtPrice > props.product.price}>
-        <span class="absolute top-2 right-2 px-2 py-1 rounded text-xs font-semibold bg-amber-500 text-white">
-          -{Math.round((1 - props.product.price / props.product.compareAtPrice!) * 100)}%
-        </span>
+      <Show when={props.product.compareAtPrice && props.product.compareAtPrice > props.product.price && props.product.compareAtPrice}>
+        {(compareAtPrice) => (
+          <span class="absolute top-2 right-2 px-2 py-1 rounded text-xs font-semibold bg-amber-500 text-white">
+            -{Math.round((1 - props.product.price / compareAtPrice()) * 100)}%
+          </span>
+        )}
       </Show>
     </div>
     <div class="p-3 flex-1 flex flex-col">

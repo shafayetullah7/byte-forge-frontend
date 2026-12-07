@@ -26,7 +26,7 @@ export function FilterSelect(props: FilterSelectProps) {
   );
 
   const displayLabel = createMemo(() =>
-    selectedOption() ? selectedOption()!.label : (props.placeholder || "Select...")
+    selectedOption()?.label ?? (props.placeholder || "Select...")
   );
 
   onSettled(() => {

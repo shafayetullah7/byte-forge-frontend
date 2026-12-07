@@ -132,15 +132,17 @@ export default function AddressCard(props: AddressCardProps) {
 
                   {/* Map Link */}
                   <Show when={props.address?.googleMapsLink}>
-                    <a
-                      href={props.address!.googleMapsLink!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 text-terracotta-600 dark:text-terracotta-400 hover:text-terracotta-700 dark:hover:text-terracotta-300 transition-colors text-sm mt-3"
-                    >
-                      <MapPinIcon class="w-4 h-4" />
-                      {t("seller.shop.myShop.shopAddress.openInGoogleMaps")}
-                    </a>
+                    {(mapsLink) => (
+                      <a
+                        href={mapsLink()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-2 text-terracotta-600 dark:text-terracotta-400 hover:text-terracotta-700 dark:hover:text-terracotta-300 transition-colors text-sm mt-3"
+                      >
+                        <MapPinIcon class="w-4 h-4" />
+                        {t("seller.shop.myShop.shopAddress.openInGoogleMaps")}
+                      </a>
+                    )}
                   </Show>
 
                   {/* GPS Coordinates */}

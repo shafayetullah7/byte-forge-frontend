@@ -44,15 +44,17 @@ const ImageGallery: Component<{
             </div>
           }
         >
-          <CloudinaryImage
-            url={currentImage()!.url}
-            preset="gallery"
-            alt={props.plantName}
-            responsive
-            placeholder
-            fetchpriority="high"
-            decoding="async"
-          />
+          {(imageUrl) => (
+            <CloudinaryImage
+              url={imageUrl()}
+              preset="gallery"
+              alt={props.plantName}
+              responsive
+              placeholder
+              fetchpriority="high"
+              decoding="async"
+            />
+          )}
         </Show>
 
         <Show when={images().length > 1}>

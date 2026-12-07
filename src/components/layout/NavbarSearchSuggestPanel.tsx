@@ -70,12 +70,14 @@ function SuggestRow(props: {
               )
             }
           >
-            <img
-              src={props.item.image!.url}
-              alt=""
-              class="h-full w-full object-cover"
-              loading="lazy"
-            />
+            {(imageUrl) => (
+              <img
+                src={imageUrl()}
+                alt=""
+                class="h-full w-full object-cover"
+                loading="lazy"
+              />
+            )}
           </Show>
         </div>
         <div class="min-w-0 flex-1">
