@@ -26,3 +26,7 @@ The other six pinned styling/testing candidates passed the release-age report. T
 5. Rerun frozen install, security audit, typechecks, lint, tests, route discovery, production build, SSR/hydration and container verification on the committed result. Do not merge before verification.
 
 No package versions, lockfile, pnpm policy or production application source changed in this checkpoint.
+
+## Temporary eligible patch decision
+
+The project owner approved continued development using SolidJS 2.0.4 rather than blocking until 2.0.5 is eligible. Test an isolated candidate that pins solid-js, @solidjs/web and @solidjs/diagnostics together at 2.0.4 and resolves the corresponding @solidjs/signals dependency under the unchanged release-age and strict peer policies. Preserve the existing lockfile as the starting point; verify the newly generated lockfile using a frozen installation and dependency security audit before synchronizing it. Inspect actual lockfile changes, including any unrelated resolutions, before accepting them. Both TypeScript checks, lint, tests and build collect diagnostics independently following a successful installation. The original dependency files remain unchanged until the candidate's install evidence is available. The newer patch changes store flush visibility and development cleanup ownership checks; do not introduce assumptions about immediate store reads or owned cleanup writes. Upgrade the matched Solid packages together again after 2.0.5 is eligible and run the full regression suite.

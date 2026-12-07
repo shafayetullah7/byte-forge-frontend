@@ -435,6 +435,88 @@ jobs:
           name: dependency-security-audit
           path: ${{ runner.temp }}/security/
           if-no-files-found: warn
+  eligible_solid_patch:
+    name: Temporary Solid 2.0.4 compatibility candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
+      - name: Verify published patch metadata
+        run: |
+          for pkg in solid-js @solidjs/web @solidjs/signals @solidjs/diagnostics; do
+            npm view "$pkg@2.0.4" version dependencies peerDependencies dist.integrity --json
+          done
+      - name: Resolve eligible patch with existing lockfile
+        id: patch_resolve
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const p = JSON.parse(readFileSync("package.json", "utf8"));
+          p.dependencies["solid-js"] = "2.0.4";
+          p.dependencies["@solidjs/web"] = "2.0.4";
+          p.devDependencies["@solidjs/diagnostics"] = "2.0.4";
+          writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
+          JS
+          pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies
+          git diff --exit-code -- pnpm-workspace.yaml
+          if grep -E '(@solidjs/(signals|web|diagnostics)|solid-js)@2\.0\.5' pnpm-lock.yaml; then
+            echo "::error::Ineligible Solid patch remains in candidate lockfile"
+            exit 1
+          fi
+          sha256sum package.json pnpm-lock.yaml > "$RUNNER_TEMP/eligible-solid.sha256"
+          git diff --stat -- package.json pnpm-lock.yaml
+      - name: Verify frozen installation and peer compatibility
+        id: patch_install
+        run: |
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          sha256sum -c "$RUNNER_TEMP/eligible-solid.sha256"
+          git diff --exit-code -- pnpm-workspace.yaml
+          pnpm list --depth=0
+      - name: Audit eligible patch dependencies
+        id: patch_audit
+        run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/eligible-solid-audit" --enforce
+      - name: Record exact install-verified candidate
+        run: |
+          sha256sum -c "$RUNNER_TEMP/eligible-solid.sha256"
+          sha256sum package.json pnpm-lock.yaml
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          for (const [name, path] of [["MANIFEST", "package.json"], ["LOCK", "pnpm-lock.yaml"]]) {
+            const value = readFileSync(path).toString("base64");
+            for (let i = 0; i < value.length; i += 4096) console.log("ELIGIBLE_" + name + "_CHUNK:" + i + ":" + value.slice(i, i + 4096));
+          }
+          JS
+      - name: Preserve install-verified eligible candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: eligible-solid-patch
+          path: |
+            package.json
+            pnpm-lock.yaml
+      - name: Native TypeScript check
+        if: steps.patch_install.outcome == 'success' && !cancelled()
+        run: pnpm typecheck
+      - name: Compatibility TypeScript check
+        if: steps.patch_install.outcome == 'success' && !cancelled()
+        run: pnpm typecheck:compat
+      - name: Strict lint
+        if: steps.patch_install.outcome == 'success' && !cancelled()
+        run: pnpm lint
+      - name: Unit and component tests
+        if: steps.patch_install.outcome == 'success' && !cancelled()
+        run: pnpm test:run
+      - name: Build temporary patch candidate
+        if: steps.patch_install.outcome == 'success' && !cancelled()
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:3005
+          VITE_SITE_URL: https://candidate.example.invalid
+        run: pnpm build
   architecture_inventory:
     name: Static architecture inventory
     runs-on: ubuntu-latest
