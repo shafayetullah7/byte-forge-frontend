@@ -4,8 +4,9 @@ import { useAction, type RouteDefinition } from "@solidjs/router";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { formatPageTitle } from "~/lib/seo/meta";
-import { getWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
+import { getWishlist, invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
 import { removeFromWishlistAction } from "~/lib/api/endpoints/buyer/wishlist.actions";
+import { goToLogin } from "~/lib/auth";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import {
@@ -32,9 +33,13 @@ const Favorites: Component = () => {
     try {
       const result = await removeTriggerAction(...args);
       if (result?.success === true) {
+        await Promise.allSettled([Promise.resolve().then(invalidateWishlist)]);
         toaster.success(t("buyer.favorites.removed"));
       } else if (result?.success === false) {
+        if (result.error.statusCode === 401) { goToLogin("/app/favorites"); return; }
         toaster.error(result.error?.message ?? t("common.error"));
+      } else {
+        toaster.error(t("common.error"));
       }
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("common.error"));

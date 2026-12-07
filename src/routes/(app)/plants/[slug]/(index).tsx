@@ -33,6 +33,7 @@ import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
+import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
 import { addToWishlistAction } from "~/lib/api/endpoints/buyer/wishlist.actions";
 import { useSession, goToLogin } from "~/lib/auth";
 import {
@@ -108,9 +109,13 @@ export default function PlantDetailPage() {
     try {
       const result = await addToWishlistTriggerAction(...args);
       if (result?.success === true) {
+        await Promise.allSettled([Promise.resolve().then(invalidateWishlist)]);
         toaster.success(t("buyer.favorites.added"));
       } else if (result?.success === false) {
+        if (result.error.statusCode === 401) { goToLogin(`/plants/${params.slug}`); return; }
         toaster.error(result.error?.message ?? t("common.error"));
+      } else {
+        toaster.error(t("common.error"));
       }
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("common.error"));

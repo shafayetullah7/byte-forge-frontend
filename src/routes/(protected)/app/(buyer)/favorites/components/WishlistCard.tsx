@@ -58,14 +58,13 @@ const WishlistCard: Component<WishlistCardProps> = (props) => {
 
         <button
           type="button"
-          class="absolute top-3 right-3 p-2 rounded-xl bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm text-gray-500 hover:text-terracotta-600 dark:hover:text-terracotta-400 shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50 z-10"
+          class="absolute top-3 right-3 p-2 rounded-xl bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm text-gray-500 hover:text-terracotta-600 dark:hover:text-terracotta-400 shadow-sm opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50 z-10"
           aria-label={t("buyer.favorites.remove")}
           disabled={props.removing}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            const variantId = props.item.variant?.id;
-            if (variantId) props.onRemove(variantId);
+            props.onRemove(props.item.variantId);
           }}
         >
           <HeartIcon class="w-5 h-5 fill-current" />

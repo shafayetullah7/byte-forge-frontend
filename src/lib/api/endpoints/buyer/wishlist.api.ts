@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { validateFavoriteRequest, wishlistVariantIdSchema } from "~/lib/favorites/favorites-contract";
 import type { ApiSuccessEnvelope } from "../../types/public/shops.api.types";
 
 export interface WishlistItem {
@@ -8,8 +9,8 @@ export interface WishlistItem {
   addedAt: string;
   variant: {
     id: string;
-    sku: string;
-    price: number;
+    sku: string | null;
+    price: string;
   } | null;
   product: {
     id: string;
@@ -37,20 +38,20 @@ export const getWishlist = query(
 );
 
 export async function addWishlistItem(variantId: string) {
-  const response = await fetcher<ApiSuccessEnvelope<{ id: string | null; variantId: string }>>(
+  const id = validateFavoriteRequest(wishlistVariantIdSchema, variantId);
+  const response = await fetcher<ApiSuccessEnvelope<{ id: string | null; variantId: string; createdAt: string | null }>>(
     "/api/v1/user/buyer/wishlist/items",
-    { method: "POST", body: JSON.stringify({ variantId }), unwrapData: false },
+    { method: "POST", body: JSON.stringify({ variantId: id }), unwrapData: false },
   );
-  invalidateWishlist();
   return response.data;
 }
 
 export async function removeWishlistItem(variantId: string) {
+  const id = validateFavoriteRequest(wishlistVariantIdSchema, variantId);
   const response = await fetcher<ApiSuccessEnvelope<{ removed: boolean; variantId: string }>>(
-    `/api/v1/user/buyer/wishlist/items/${variantId}`,
+    `/api/v1/user/buyer/wishlist/items/${id}`,
     { method: "DELETE", unwrapData: false },
   );
-  invalidateWishlist();
   return response.data;
 }
 

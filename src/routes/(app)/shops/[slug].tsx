@@ -12,6 +12,7 @@ import { config } from "~/lib/config";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
+import { invalidateShopFollow } from "~/lib/api/endpoints/buyer/shop-follow.api";
 import { toggleShopFollowAction } from "~/lib/api/endpoints/buyer/shop-follow.actions";
 import { toaster } from "~/components/ui/Toast";
 import { useSession, goToLogin } from "~/lib/auth";
@@ -41,18 +42,20 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
   const followTriggerAction = useAction(toggleShopFollowAction);
   const [followPending, setFollowPending] = createSignal(false);
-  const followTrigger = async (...args: Parameters<typeof followTriggerAction>) => {
+  const followTrigger = async (input: { slug: string; follow: boolean }) => {
     if (followPending()) return;
     setFollowPending(true);
     try {
-      const result = await followTriggerAction(...args);
-      if (!result) return;
+      const result = await followTriggerAction(input);
+      if (!result) { toaster.error(t("common.error")); return; }
       if (result.success) {
+        await invalidateShopFollow(input.slug);
         toaster.success(
           result.following ? t("public.shops.detail.followSuccess") : t("public.shops.detail.unfollowSuccess"),
         );
-      } else if (result.error?.message) {
-        toaster.error(result.error.message);
+      } else {
+        if (result.error.statusCode === 401) { goToLogin(`/shops/${input.slug}`); return; }
+        toaster.error(result.error.message || t("common.error"));
       }
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("common.error"));
@@ -64,7 +67,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
   const handleFollow = () => {
     const current = shop();
-    if (!current || !config.followEnabled) return;
+    if (!current || !config.followEnabled || followPending()) return;
     if (!session()) {
       goToLogin(`/shops/${slug()}`);
       return;
