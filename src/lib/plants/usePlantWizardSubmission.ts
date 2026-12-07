@@ -65,15 +65,10 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
   const handleSubmit = async (saveAsDraft: boolean) => {
     if (created || isSubmitting()) return;
     const allErrors = validateAll();
-    if (Object.keys(allErrors).length > 0 && !saveAsDraft) {
+    if (Object.keys(allErrors).length > 0) {
       const firstErrorStep = findFirstStepWithError(allErrors);
       goToStep(firstErrorStep);
       toaster.error(`${Object.keys(allErrors).length} ${t("seller.products.newPlant.fieldsNeedAttention")}`);
-      return;
-    }
-
-    if (saveAsDraft && allErrors["thumbnail"]) {
-      toaster.error(t("seller.products.newPlant.thumbnailRequired"));
       return;
     }
 

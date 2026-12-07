@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { createPlantRequestSchema, updatePlantRequestSchema, plantStatusRequestSchema, validatePlantRequest } from "~/lib/plants/plant-contract";
 import type {
   PlantListResponse,
   PlantFilter,
@@ -103,7 +104,7 @@ export const invalidateAllPlantCaches = (id: string) => {
 export const createPlant = async (data: CreatePlantRequest): Promise<CreatePlantResponse> => {
   return fetcher<CreatePlantResponse>("/api/v1/user/seller/plants", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify(validatePlantRequest(createPlantRequestSchema, data)),
   });
 };
 
@@ -116,7 +117,9 @@ export const updatePlant = async (
 ): Promise<PlantDetail> => {
   return fetcher<PlantDetail>(`/api/v1/user/seller/plants/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(data),
+    body: JSON.stringify("variants" in data
+      ? validatePlantRequest(updatePlantRequestSchema, data)
+      : validatePlantRequest(plantStatusRequestSchema, data)),
   });
 };
 

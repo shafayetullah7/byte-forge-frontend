@@ -18,7 +18,7 @@ export interface SavePlantSectionPayload {
 export const savePlantSectionAction = action(async (payload: SavePlantSectionPayload) => {
   "use server";
   try {
-    await updatePlant(payload.plantId, toUpdatePlantDto(payload.form));
+    await updatePlant(payload.plantId, toUpdatePlantDto(payload.form, payload.sectionId === "careGuide"));
     return { success: true as const, id: payload.plantId };
   } catch (error: unknown) {
     const { message, statusCode, validationErrors } = normalizeApiError(error, "Failed to save section");

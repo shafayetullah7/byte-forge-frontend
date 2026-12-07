@@ -10,25 +10,26 @@ export function collectPlantValidationErrors(form: PlantFormState, effectiveSlug
     newErrors["thumbnail"] = t("seller.products.newPlant.thumbnailRequired");
   }
   if (!form.translations.en.name.trim()) newErrors["en.name"] = t("seller.products.newPlant.nameRequired");
-  else if (form.translations.en.name.length < 3) newErrors["en.name"] = t("seller.products.newPlant.nameTooShort");
-  else if (form.translations.en.name.length > 255) newErrors["en.name"] = t("seller.products.newPlant.nameTooLong");
-  if (form.translations.en.shortDescription.length > 500) newErrors["en.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
+  else if (form.translations.en.name.trim().length < 3) newErrors["en.name"] = t("seller.products.newPlant.nameTooShort");
+  else if (form.translations.en.name.trim().length > 255) newErrors["en.name"] = t("seller.products.newPlant.nameTooLong");
+  if (form.translations.en.shortDescription.trim().length > 500) newErrors["en.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
 
   if (form.translations.bn.name.trim()) {
-    if (form.translations.bn.name.length < 3) newErrors["bn.name"] = t("seller.products.newPlant.nameTooShort");
-    else if (form.translations.bn.name.length > 255) newErrors["bn.name"] = t("seller.products.newPlant.nameTooLong");
+    if (form.translations.bn.name.trim().length < 3) newErrors["bn.name"] = t("seller.products.newPlant.nameTooShort");
+    else if (form.translations.bn.name.trim().length > 255) newErrors["bn.name"] = t("seller.products.newPlant.nameTooLong");
   }
-  if (form.translations.bn.shortDescription.length > 500) newErrors["bn.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
+  if (form.translations.bn.shortDescription.trim().length > 500) newErrors["bn.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
 
   const currentSlug = effectiveSlug.trim();
   if (currentSlug) {
     if (currentSlug.length < 3) newErrors["slug"] = t("seller.products.newPlant.slugTooShort");
-    else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentSlug)) newErrors["slug"] = t("seller.products.newPlant.slugInvalid");
+    else if (currentSlug.length > 255 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentSlug)) newErrors["slug"] = t("seller.products.newPlant.slugInvalid");
   }
 
   if (!form.plantDetails.categoryId.trim()) newErrors["categoryId"] = t("seller.products.newPlant.categoryRequired");
 
   if (form.variants.length === 0) newErrors["variants"] = t("seller.products.newPlant.atLeastOneVariant");
+  if (form.variants.length > 50) newErrors["variants"] = "Maximum 50 variants allowed per product";
   form.variants.forEach((v, i) => {
     if (hasInvalidVariantPrice(v.price)) newErrors[`variants.${i}.price`] = t("seller.products.newPlant.priceRequired");
   });

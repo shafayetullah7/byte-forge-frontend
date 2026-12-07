@@ -1,4 +1,5 @@
 import type { PlantFormState } from "~/lib/types/plant-form";
+import { hasInvalidVariantPrice, hasExactlyOneBaseVariant } from "./variant-validation";
 
 export type PlantSectionId =
   | "identity"
@@ -31,25 +32,25 @@ export function validateSection(
     }
     if (!form.translations.en.name.trim()) {
       errors["en.name"] = t("seller.products.newPlant.nameRequired");
-    } else if (form.translations.en.name.length < 3) {
+    } else if (form.translations.en.name.trim().length < 3) {
       errors["en.name"] = t("seller.products.newPlant.nameTooShort");
-    } else if (form.translations.en.name.length > 255) {
+    } else if (form.translations.en.name.trim().length > 255) {
       errors["en.name"] = t("seller.products.newPlant.nameTooLong");
     }
-    if (form.translations.en.shortDescription.length > 500) {
+    if (form.translations.en.shortDescription.trim().length > 500) {
       errors["en.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
     }
     if (form.translations.bn.name.trim()) {
-      if (form.translations.bn.name.length < 3) errors["bn.name"] = t("seller.products.newPlant.nameTooShort");
-      else if (form.translations.bn.name.length > 255) errors["bn.name"] = t("seller.products.newPlant.nameTooLong");
+      if (form.translations.bn.name.trim().length < 3) errors["bn.name"] = t("seller.products.newPlant.nameTooShort");
+      else if (form.translations.bn.name.trim().length > 255) errors["bn.name"] = t("seller.products.newPlant.nameTooLong");
     }
-    if (form.translations.bn.shortDescription.length > 500) {
+    if (form.translations.bn.shortDescription.trim().length > 500) {
       errors["bn.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
     }
     const slug = form.slug.trim();
     if (slug) {
       if (slug.length < 3) errors.slug = t("seller.products.newPlant.slugTooShort");
-      else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.slug = t("seller.products.newPlant.slugInvalid");
+      else if (slug.length > 255 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errors.slug = t("seller.products.newPlant.slugInvalid");
     }
   }
 
@@ -74,14 +75,10 @@ export function validateSection(
       return errors;
     }
     const v = form.variants[index];
-    if (v.price === "" || v.price <= 0) {
+    if (hasInvalidVariantPrice(v.price)) {
       errors[`variants.${index}.price`] = t("seller.products.newPlant.priceRequired");
     }
-    let baseCount = 0;
-    form.variants.forEach((variant) => {
-      if (variant.isBase) baseCount++;
-    });
-    if (baseCount !== 1) errors.baseVariant = t("seller.products.newPlant.exactlyOneBase");
+    if (!hasExactlyOneBaseVariant(form.variants)) errors.baseVariant = t("seller.products.newPlant.exactlyOneBase");
   }
 
   return errors;
