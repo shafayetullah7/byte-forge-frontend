@@ -22,6 +22,8 @@ export function useNavbarSearchSuggest(query: () => string) {
       return;
     }
 
+    setItems([]);
+    setActiveIndex(-1);
     setStatus("loading");
     const controller = new AbortController();
 
@@ -34,6 +36,7 @@ export function useNavbarSearchSuggest(query: () => string) {
           setActiveIndex(-1);
         })
         .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
           if (
             error instanceof DOMException &&
             error.name === "AbortError"

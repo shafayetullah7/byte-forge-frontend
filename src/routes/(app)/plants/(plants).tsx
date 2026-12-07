@@ -1,3 +1,5 @@
+import { MAX_CATALOG_TAGS } from "~/lib/plants/public-catalog-contract";
+import { readPlantsSearchParam } from "~/lib/plants/plants-search-param";
 import { flattenTagGroups } from "~/lib/plants/catalog-reference-data";
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { createSignal, createMemo, createEffect, Show, Errored, latest, isPending } from "solid-js";
@@ -19,6 +21,7 @@ import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
 import {
   canonicalPlantsQueryString,
+  parsedPlantsUrlToFilter,
   parsePlantsSearchParams,
   plantsUrlSearchParamsToSetterObject,
   plantsUrlStateFromPageSignals,
@@ -80,7 +83,7 @@ export default function PlantsPage() {
 
   createEffect(searchQuery, (query) => {
     const debounceTimer = setTimeout(() => {
-      const trimmed = query.trim();
+      const trimmed = readPlantsSearchParam({ search: query });
       if (trimmed !== debouncedSearch()) {
         setDebouncedSearch(trimmed);
         setCurrentPage(1);
@@ -114,23 +117,12 @@ export default function PlantsPage() {
     );
   });
 
-  const filterParams = createMemo<PublicPlantFilter>(() => ({
-    page: currentPage(),
-    limit: ITEMS_PER_PAGE,
-    search: debouncedSearch() || undefined,
-    categoryId: categoryId() || undefined,
-    tagIds: selectedTagIds().size > 0 ? [...selectedTagIds()] : undefined,
-    careDifficulty: (careDifficulty() || undefined) as PublicPlantFilter["careDifficulty"],
-    lightRequirement: (lightRequirement() || undefined) as PublicPlantFilter["lightRequirement"],
-    wateringFrequency: (wateringFrequency() || undefined) as PublicPlantFilter["wateringFrequency"],
-    humidityLevel: (humidityLevel() || undefined) as PublicPlantFilter["humidityLevel"],
-    growthRate: (growthRate() || undefined) as PublicPlantFilter["growthRate"],
-    minPrice: minPrice() ? parseFloat(minPrice()) : undefined,
-    maxPrice: maxPrice() ? parseFloat(maxPrice()) : undefined,
-    inStockOnly: inStockOnly() || undefined,
-    sortBy: sortBy() as PublicPlantFilter["sortBy"],
-    sortOrder: sortOrder(),
-  }));
+  const filterParams = createMemo<PublicPlantFilter>(() => parsedPlantsUrlToFilter(plantsUrlStateFromPageSignals({
+    debouncedSearch: debouncedSearch(), categoryId: categoryId(), selectedTagIds: selectedTagIds(),
+    careDifficulty: careDifficulty(), lightRequirement: lightRequirement(), wateringFrequency: wateringFrequency(),
+    humidityLevel: humidityLevel(), growthRate: growthRate(), minPrice: minPrice(), maxPrice: maxPrice(),
+    inStockOnly: inStockOnly(), sortBy: sortBy() as NonNullable<PublicPlantFilter["sortBy"]>, sortOrder: sortOrder(), page: currentPage(),
+  }), ITEMS_PER_PAGE));
 
   const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
   const tagGroups = createMemo(() => getTags(), { deferStream: true });
@@ -191,7 +183,7 @@ export default function PlantsPage() {
       const next = new Set(prev);
       if (next.has(id)) {
         next.delete(id);
-      } else {
+      } else if (next.size < MAX_CATALOG_TAGS) {
         next.add(id);
       }
       return next;
@@ -289,9 +281,9 @@ export default function PlantsPage() {
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
                 sortBy={sortBy}
-                setSortBy={setSortBy}
+                setSortBy={(value) => { setSortBy(value); setCurrentPage(1); }}
                 sortOrder={sortOrder}
-                setSortOrder={setSortOrder}
+                setSortOrder={(value) => { setSortOrder(value); setCurrentPage(1); }}
               />
 
               <div class="flex items-center justify-between mb-4">

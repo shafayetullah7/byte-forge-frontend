@@ -4,6 +4,7 @@ import {
   onSettled,
   Show,
 } from "solid-js";
+import { MAX_CATALOG_SEARCH_LENGTH } from "~/lib/plants/public-catalog-contract";
 import { Portal } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { MagnifyingGlassIcon } from "../icons";
@@ -201,6 +202,7 @@ export function NavbarPlantSearch(props: NavbarPlantSearchProps) {
           id={inputId()}
           type="search"
           name="search"
+          maxLength={MAX_CATALOG_SEARCH_LENGTH}
           value={query()}
           onInput={(e) => {
             setSuggestDismissed(false);

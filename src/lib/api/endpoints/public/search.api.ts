@@ -1,4 +1,5 @@
 import { fetcher } from "../../api-client";
+import { parseSearchSuggestions, searchSuggestRequestSchema, validateCatalogRequest } from "~/lib/plants/public-catalog-contract";
 import type { SearchSuggestData } from "../../types/public/search.types";
 
 export type GetSearchSuggestOptions = {
@@ -13,15 +14,11 @@ export async function getSearchSuggest(
   q: string,
   options?: GetSearchSuggestOptions,
 ): Promise<SearchSuggestData> {
-  const trimmed = q.trim();
-  const params: Record<string, string | number> = { q: trimmed };
-  if (options?.limit !== undefined) {
-    params.limit = options.limit;
-  }
-
-  return fetcher<SearchSuggestData>("/api/v1/search/suggest", {
+  const params = validateCatalogRequest(searchSuggestRequestSchema, { q, limit: options?.limit });
+  const response = await fetcher<unknown>("/api/v1/search/suggest", {
     params,
     signal: options?.signal,
     strict: false,
   });
+  return parseSearchSuggestions(response);
 }

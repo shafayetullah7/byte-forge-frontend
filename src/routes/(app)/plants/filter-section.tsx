@@ -1,3 +1,4 @@
+import { MAX_CATALOG_TAGS } from "~/lib/plants/public-catalog-contract";
 import { createMemo, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { Input, fieldLabel } from "~/components/ui";
@@ -140,6 +141,7 @@ export function FilterSection(props: {
                           <input
                             type="checkbox"
                             checked={props.selectedTagIds().has(tag.id)}
+                            disabled={!props.selectedTagIds().has(tag.id) && props.selectedTagIds().size >= MAX_CATALOG_TAGS}
                             onChange={() => props.toggleTag(tag.id)}
                             class="w-4 h-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500"
                           />

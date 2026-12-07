@@ -17,6 +17,7 @@
  * | page               | pagination         | default 1 |
  */
 
+import { MAX_CATALOG_PAGE, MAX_CATALOG_TAGS } from "./public-catalog-contract";
 import type { PublicPlantFilter } from "~/lib/api/types/public/plants.types";
 import {
   PUBLIC_CARE_DIFFICULTY,
@@ -33,7 +34,7 @@ import {
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const MAX_TAG_IDS = 10;
+const MAX_TAG_IDS = MAX_CATALOG_TAGS;
 
 export type PlantsUrlSortBy = NonNullable<PublicPlantFilter["sortBy"]>;
 export type PlantsUrlSortOrder = NonNullable<PublicPlantFilter["sortOrder"]>;
@@ -111,12 +112,8 @@ function parseUuid(value: string | undefined): string {
 
 function parseTagIds(value: string | undefined): Set<string> {
   if (!value?.trim()) return new Set();
-  const ids = value
-    .split(",")
-    .map((s) => s.trim())
-    .filter((id) => UUID_RE.test(id))
-    .slice(0, MAX_TAG_IDS);
-  return new Set(ids);
+  const ids = value.split(",").map(s => s.trim().toLowerCase()).filter(id => UUID_RE.test(id));
+  return new Set([...new Set(ids)].slice(0, MAX_TAG_IDS));
 }
 
 function parseEnumValue<T extends string>(
@@ -130,8 +127,8 @@ function parseEnumValue<T extends string>(
 
 function parsePriceString(value: string | undefined): string {
   if (!value?.trim()) return "";
-  const n = parseFloat(value.trim());
-  if (Number.isNaN(n) || n < 0) return "";
+  const n = Number(value.trim());
+  if (!/^\d+(?:\.\d+)?$/.test(value.trim()) || !Number.isFinite(n) || n < 0) return "";
   return String(n);
 }
 
@@ -157,8 +154,8 @@ function parseSortOrder(value: string | undefined): PlantsUrlSortOrder {
 
 function parsePage(value: string | undefined): number {
   if (!value?.trim()) return PLANTS_URL_DEFAULT_PAGE;
-  const n = parseInt(value.trim(), 10);
-  if (Number.isNaN(n) || n < 1) return PLANTS_URL_DEFAULT_PAGE;
+  const n = Number(value.trim());
+  if (!/^\d+$/.test(value.trim()) || !Number.isSafeInteger(n) || n < 1 || n > MAX_CATALOG_PAGE) return PLANTS_URL_DEFAULT_PAGE;
   return n;
 }
 
@@ -244,7 +241,7 @@ export function plantsUrlStateFromPageSignals(
   signals: PlantsPageUrlSignals,
 ): ParsedPlantsUrlState {
   return {
-    search: signals.debouncedSearch.trim(),
+    search: readPlantsSearchParam({ search: signals.debouncedSearch }),
     categoryId: signals.categoryId,
     selectedTagIds: new Set(signals.selectedTagIds),
     careDifficulty: signals.careDifficulty,
@@ -252,8 +249,8 @@ export function plantsUrlStateFromPageSignals(
     wateringFrequency: signals.wateringFrequency,
     humidityLevel: signals.humidityLevel,
     growthRate: signals.growthRate,
-    minPrice: signals.minPrice,
-    maxPrice: signals.maxPrice,
+    minPrice: parsePriceString(signals.minPrice),
+    maxPrice: parsePriceString(signals.maxPrice),
     inStockOnly: signals.inStockOnly,
     sortBy: signals.sortBy,
     sortOrder: signals.sortOrder,
