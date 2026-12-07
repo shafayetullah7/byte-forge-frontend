@@ -188,9 +188,11 @@ export default function PlantsPage() {
                               when={product.category}
                               fallback={<span class="text-gray-400 dark:text-gray-500 text-sm">—</span>}
                             >
-                              <span class="text-sm text-gray-700 dark:text-gray-300">
-                                {product.category!.name}
-                              </span>
+                              {(category) => (
+                                <span class="text-sm text-gray-700 dark:text-gray-300">
+                                  {category().name}
+                                </span>
+                              )}
                             </Show>
                           </td>
                           <td class="px-4 py-3">

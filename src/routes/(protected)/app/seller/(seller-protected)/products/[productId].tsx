@@ -54,7 +54,9 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
       >
         <Loading fallback={<div class="p-6">{t("seller.products.productDetail.loading")}</div>}>
           <Show when={product()}>
-            {/* Breadcrumb & Header */}
+            {(productData) => (
+              <>
+              {/* Breadcrumb & Header */}
               <div class="mb-6">
                 <nav class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
                   <a href="/app/seller" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
@@ -65,7 +67,7 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                     {t("seller.products.productDetail.breadcrumb.products")}
                   </a>
                   <ChevronRightIcon class="w-4 h-4" />
-                  <span class="text-forest-800 dark:text-cream-50 font-medium truncate">{product()!.name}</span>
+                  <span class="text-forest-800 dark:text-cream-50 font-medium truncate">{productData().name}</span>
                 </nav>
 
                 <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
@@ -80,17 +82,17 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                     <div>
                       <div class="flex items-center gap-3 flex-wrap mb-2">
                         <h1 class="text-2xl md:text-3xl font-bold text-forest-800 dark:text-cream-50">
-                          {product()!.name}
+                          {productData().name}
                         </h1>
-                        <Badge variant={getStatusVariant(product()!.status)}>
-                          {getStatusLabel(product()!.status)}
+                        <Badge variant={getStatusVariant(productData().status)}>
+                          {getStatusLabel(productData().status)}
                         </Badge>
-                        <span class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getProductTypeColor(product()!.productType).bg} ${getProductTypeColor(product()!.productType).text} ${getProductTypeColor(product()!.productType).border}`}>
-                          {getProductTypeLabel(product()!.productType)}
+                        <span class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getProductTypeColor(productData().productType).bg} ${getProductTypeColor(productData().productType).text} ${getProductTypeColor(productData().productType).border}`}>
+                          {getProductTypeLabel(productData().productType)}
                         </span>
-                        {product()!.productType === PRODUCT_TYPE.PLANT && (
+                        {productData().productType === PRODUCT_TYPE.PLANT && (
                           <a
-                            href={`/app/seller/products/plants/${product()!.id}`}
+                            href={`/app/seller/products/plants/${productData().id}`}
                             class="inline-flex items-center gap-1 text-xs text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 hover:underline transition-colors"
                           >
                             <ArrowTopRightOnSquareIcon class="w-3.5 h-3.5" />
@@ -99,10 +101,10 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                         )}
                       </div>
                       <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        {product()!.shortDescription}
+                        {productData().shortDescription}
                       </p>
                       <p class="text-sm text-gray-400 dark:text-gray-500 mt-1">
-                        {t("seller.products.productDetail.slug")}: <span class="font-mono text-xs">{product()!.slug}</span>
+                        {t("seller.products.productDetail.slug")}: <span class="font-mono text-xs">{productData().slug}</span>
                       </p>
                     </div>
                   </div>
@@ -132,7 +134,7 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
                     <For each={tabs()}>
                       {(tab) => (
                         <a
-                          href={`/app/seller/products/${product()!.id}/${tab.path}`}
+                          href={`/app/seller/products/${productData().id}/${tab.path}`}
                           class={`px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                             isActiveTab(tab.path)
                               ? "border-forest-600 text-forest-600 dark:border-forest-400 dark:text-forest-400"
@@ -149,6 +151,8 @@ export default function ProductDetailLayout(props: RouteSectionProps) {
 
               {/* Child Routes */}
               {props.children}
+              </>
+            )}
           </Show>
         </Loading>
       </Errored>

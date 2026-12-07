@@ -3,6 +3,7 @@ import { useNavigate, action, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
 import { sellerShopApi } from '~/lib/api/endpoints/seller/shop-detail.api';
+import { normalizeApiError } from '~/lib/api/normalize-api-error';
 import { getShop } from '~/lib/context/shop-context';
 import { toaster } from '~/components/ui/Toast';
 import { useI18n } from '~/i18n';
@@ -31,11 +32,11 @@ const submitVerificationAction = action(async (data: VerificationFormData) => {
         await sellerShopApi.updateVerification(dto);
         revalidate("seller-shop-verification");
         return { success: true };
-    } catch (error: any) {
+    } catch (error) {
         return {
             success: false,
             error: {
-                message: error.message || 'Verification submission failed',
+                message: normalizeApiError(error, 'Verification submission failed').message || 'Verification submission failed',
             },
         };
     }

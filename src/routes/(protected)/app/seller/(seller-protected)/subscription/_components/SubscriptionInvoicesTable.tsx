@@ -106,14 +106,16 @@ export function SubscriptionInvoicesTable() {
                             <span class="text-gray-400 dark:text-gray-500">{emptyLabel()}</span>
                           }
                         >
-                          <a
-                            href={invoice.receiptUrl!}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-forest-700 dark:text-forest-300 font-medium hover:underline"
-                          >
-                            {t("seller.subscription.invoices.viewReceipt")}
-                          </a>
+                          {(receiptUrl) => (
+                            <a
+                              href={receiptUrl()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="text-forest-700 dark:text-forest-300 font-medium hover:underline"
+                            >
+                              {t("seller.subscription.invoices.viewReceipt")}
+                            </a>
+                          )}
                         </Show>
                       </td>
                     </tr>

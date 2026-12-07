@@ -109,7 +109,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                         </div>
                         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                           {plantData().plantDetails?.scientificName && (
-                            <span>{plantData().plantDetails!.scientificName}</span>
+                            <span>{plantData().plantDetails?.scientificName}</span>
                           )}
                           {plantData().plantDetails?.scientificName && plantData().slug && (
                             <span class="text-gray-400 dark:text-gray-500"> · </span>

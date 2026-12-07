@@ -23,6 +23,16 @@ export function PlanSelector(props: PlanSelectorProps) {
   const [loading, setLoading] = createSignal(false);
 
   const selectedPlan = () => props.plans.find((plan) => plan.id === props.selectedPlanId) ?? null;
+  const selectedPlanLabel = () => {
+    const plan = selectedPlan();
+    return plan ? t("seller.subscription.checkout.selectedPlan", plan.name) : t("seller.subscription.checkout.selectPlan");
+  };
+  const checkoutLabel = () => {
+    const plan = selectedPlan();
+    return plan
+      ? t("seller.subscription.checkout.ctaWithPlan", formatPlanPrice(plan.priceBdt, locale()))
+      : t("seller.subscription.checkout.cta");
+  };
 
   const handleCheckout = async () => {
     if (!props.selectedPlanId) {
@@ -122,9 +132,7 @@ export function PlanSelector(props: PlanSelectorProps) {
         <div class="mt-6 pt-6 border-t border-cream-200 dark:border-forest-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <p class="text-sm font-medium text-forest-800 dark:text-cream-50">
-              {selectedPlan()
-                ? t("seller.subscription.checkout.selectedPlan", selectedPlan()!.name)
-                : t("seller.subscription.checkout.selectPlan")}
+              {selectedPlanLabel()}
             </p>
             <Show when={selectedPlan()}>
               {(plan) => (
@@ -142,12 +150,7 @@ export function PlanSelector(props: PlanSelectorProps) {
             disabled={!props.selectedPlanId}
             onClick={handleCheckout}
           >
-            {selectedPlan()
-              ? t(
-                  "seller.subscription.checkout.ctaWithPlan",
-                  formatPlanPrice(selectedPlan()!.priceBdt, locale()),
-                )
-              : t("seller.subscription.checkout.cta")}
+            {checkoutLabel()}
           </Button>
         </div>
 

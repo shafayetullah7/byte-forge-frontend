@@ -164,15 +164,17 @@ export function Step7Preview(props: {
 
       {/* Thumbnail */}
       <Show when={props.thumbnailPreview}>
+        {(thumbnail) => (
         <div class="flex justify-center">
           <div class="w-48 h-48 rounded-xl overflow-hidden border-2 border-cream-200 dark:border-forest-600 shadow-sm">
             <img
-              src={props.thumbnailPreview!}
+              src={thumbnail()}
               alt={props.t("seller.products.newPlant.thumbnailAltPreview")}
               class="w-full h-full object-cover"
             />
           </div>
         </div>
+        )}
       </Show>
 
       {/* Product Identity */}

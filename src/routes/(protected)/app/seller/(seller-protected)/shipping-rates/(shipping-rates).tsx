@@ -1,4 +1,5 @@
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { action, useAction, revalidate } from "@solidjs/router";
 import {
   createSignal,
@@ -35,11 +36,10 @@ const updateShippingRatesAction = action(
       revalidate(getShippingRates.keyFor());
       return { success: true, message: successMessage };
     } catch (error) {
-      const apiError = error as any;
       return {
         success: false,
         error: {
-          message: apiError.message || "Failed to update shipping rates",
+          message: normalizeApiError(error, "Failed to update shipping rates").message || "Failed to update shipping rates",
         },
       };
     }
