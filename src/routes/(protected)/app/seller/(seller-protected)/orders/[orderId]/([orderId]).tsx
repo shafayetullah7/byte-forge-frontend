@@ -2,11 +2,10 @@ import {
   Component,
   Show,
   Loading,
-  createEffect,
   createMemo,
   createSignal,
 } from "solid-js";
-import { useAction, useParams, useSearchParams, useSubmission } from "@solidjs/router";
+import { useAction, useParams, useSearchParams } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { ShipmentTrackingCard } from "~/components/orders";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
@@ -24,6 +23,7 @@ import {
   cancelSellerOrderAction,
   shipSellerOrderAction,
   updateSellerOrderStatusAction,
+  type SellerOrderMutationResult,
 } from "./actions";
 import { SellerOrderActionBar } from "./components/SellerOrderActionBar";
 import { SellerOrderCancelledBanner } from "./components/SellerOrderCancelledBanner";
@@ -69,16 +69,7 @@ const SellerOrderDetailPage: Component = () => {
   const shipTrigger = useAction(shipSellerOrderAction);
   const cancelTrigger = useAction(cancelSellerOrderAction);
 
-  const updateStatusSubmission = useSubmission(updateSellerOrderStatusAction);
-  const shipSubmission = useSubmission(shipSellerOrderAction);
-  const cancelSubmission = useSubmission(cancelSellerOrderAction);
-
-  const isPending = createMemo(
-    () =>
-      updateStatusSubmission.pending === true ||
-      shipSubmission.pending === true ||
-      cancelSubmission.pending === true,
-  );
+  const [isPending, setIsPending] = createSignal(false);
 
   const timelineEvents = createMemo(() => {
     const current = order();
@@ -89,9 +80,7 @@ const SellerOrderDetailPage: Component = () => {
   });
 
   const handleMutationResult = (
-    result:
-      | { success: boolean; stale?: boolean; error?: { message: string; code?: string } }
-      | undefined,
+    result: SellerOrderMutationResult | undefined,
     successMessage: string,
   ) => {
     if (!result) return;
@@ -107,6 +96,7 @@ const SellerOrderDetailPage: Component = () => {
       return;
     }
     if (result.stale) {
+      setConfirmAction(null);
       toaster.warning(t("seller.orders.detailPage.staleConflict"));
       return;
     }
@@ -120,32 +110,42 @@ const SellerOrderDetailPage: Component = () => {
     toaster.error(result.error?.message ?? t("seller.orders.actionFailed"));
   };
 
-  createEffect(() => updateStatusSubmission.result, (result) => {
-    handleMutationResult(result, t("seller.orders.toast.updated"));
-  });
-
-  createEffect(() => shipSubmission.result, (result) => {
-    handleMutationResult(result, t("seller.orders.toast.shipped"));
-  });
-
-  createEffect(() => cancelSubmission.result, (result) => {
-    handleMutationResult(result, t("seller.orders.toast.cancelled"));
-  });
+  const runMutation = async (
+    mutation: () => Promise<SellerOrderMutationResult | undefined>,
+    successMessage: string,
+  ) => {
+    if (isPending()) return;
+    setIsPending(true);
+    try {
+      handleMutationResult(await mutation(), successMessage);
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.orders.actionFailed"));
+    } finally {
+      setIsPending(false);
+    }
+  };
 
   const runStatusAction = (action: SellerOrderActionDescriptor) => {
+    if (isPending()) return;
     const current = order();
-    if (!current?.updatedAt || !action.targetStatus) return;
-    updateStatusTrigger({
-      orderId: current.id,
-      status: action.targetStatus,
-      expectedUpdatedAt: current.updatedAt,
-    });
+    const status = action.targetStatus;
+    if (!current?.updatedAt || !status) return;
+    const expectedUpdatedAt = current.updatedAt;
+    return runMutation(
+      () => updateStatusTrigger({
+        orderId: current.id,
+        status,
+        expectedUpdatedAt,
+      }),
+      t("seller.orders.toast.updated"),
+    );
   };
 
   const runShip = () => {
+    if (isPending()) return;
     const current = order();
     if (!current?.updatedAt) return;
-    shipTrigger({
+    const input = {
       orderId: current.id,
       carrier: shipCarrier() || undefined,
       trackingNumber: shipTracking() || undefined,
@@ -153,21 +153,25 @@ const SellerOrderDetailPage: Component = () => {
       estimatedDelivery: shipEstimatedDelivery() || undefined,
       notes: shipNotes() || undefined,
       expectedUpdatedAt: current.updatedAt,
-    });
+    };
+    return runMutation(() => shipTrigger(input), t("seller.orders.toast.shipped"));
   };
 
   const runCancel = (reason?: string) => {
+    if (isPending()) return;
     const current = order();
     const finalReason = (reason ?? cancelReason()).trim();
     if (!current?.updatedAt || !finalReason) return;
-    cancelTrigger({
+    const input = {
       orderId: current.id,
       reason: finalReason,
       expectedUpdatedAt: current.updatedAt,
-    });
+    };
+    return runMutation(() => cancelTrigger(input), t("seller.orders.toast.cancelled"));
   };
 
   const handleAction = (action: SellerOrderActionDescriptor) => {
+    if (isPending()) return;
     if (action.disabled) {
       if (action.disabledReason) {
         toaster.error(action.disabledReason);
@@ -204,6 +208,7 @@ const SellerOrderDetailPage: Component = () => {
   };
 
   const confirmPendingAction = () => {
+    if (isPending()) return;
     const action = confirmAction();
     if (!action) return;
 
@@ -439,8 +444,10 @@ const SellerOrderDetailPage: Component = () => {
 
               <ConfirmDialog
                 isOpen={confirmAction() !== null}
-                onClose={() => setConfirmAction(null)}
+                onClose={() => { if (!isPending()) setConfirmAction(null); }}
                 onConfirm={confirmPendingAction}
+                loading={isPending()}
+                closeOnConfirm={false}
                 title={t("seller.orders.detailPage.confirmTitle")}
                 description={confirmDescription()}
                 confirmLabel={t("seller.orders.detailPage.confirmButton")}
