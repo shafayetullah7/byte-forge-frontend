@@ -77,7 +77,7 @@ const WishlistCard: Component<WishlistCardProps> = (props) => {
           {(shop) => (
             <span
               role="link"
-              tabIndex={0}
+              tabindex={0}
               class="inline-flex items-center gap-2 text-xs text-forest-600 dark:text-forest-400 hover:underline mb-2 w-fit cursor-pointer relative z-10"
               onClick={(e) => {
                 e.preventDefault();

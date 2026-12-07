@@ -715,7 +715,7 @@ export function PlantWizardPage() {
               e.preventDefault();
               handleSubmit(false);
             }}
-            noValidate
+            novalidate
           >
             {/* Step Content */}
             <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">

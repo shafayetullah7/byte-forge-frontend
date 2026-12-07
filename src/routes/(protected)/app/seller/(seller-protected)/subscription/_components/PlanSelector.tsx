@@ -77,7 +77,7 @@ export function PlanSelector(props: PlanSelectorProps) {
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={selected()}
+                  aria-checked={selected() ? "true" : "false"}
                   class={`text-left rounded-2xl border-2 p-5 transition-standard ${
                     selected()
                       ? "border-forest-500 bg-forest-50 dark:bg-forest-900/30 shadow-sm"

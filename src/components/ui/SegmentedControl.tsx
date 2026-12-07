@@ -27,14 +27,14 @@ export default function SegmentedControl<T extends string>(props: SegmentedContr
 
                     return (
                         <button
-                            onClick={() => !isActive() && props.onChange(option.value)}
+                            onClick={() => { if (!isActive()) props.onChange(option.value); }}
                             class={`flex items-center justify-center gap-1.5 rounded-md font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-forest-500/30 focus-visible:ring-offset-1 focus-visible:ring-offset-cream-100 dark:focus-visible:ring-offset-forest-900/40 ${props.fullWidth ? "flex-1" : ""
                                 } ${props.size === "sm" ? "px-2 py-1 text-xs" : "px-3 py-1.5 text-xs sm:text-sm"
                                 } ${isActive()
                                     ? "bg-white dark:bg-forest-600 text-forest-700 dark:text-white shadow-sm ring-1 ring-black/5 dark:ring-white/10"
                                     : "text-forest-700/60 dark:text-cream-100/60 hover:text-forest-700 dark:hover:text-cream-100"
                                 }`}
-                            aria-pressed={isActive()}
+                            aria-pressed={isActive() ? "true" : "false"}
                             type="button"
                         >
                             <Show when={option.icon}>
