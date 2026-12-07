@@ -452,6 +452,8 @@ jobs:
         run: node scripts/verify-removed-fixtures.mjs
       - name: Inspect static module graph
         run: node scripts/inspect-module-graph.mjs | tee "$RUNNER_TEMP/module-graph.json"
+      - name: Inventory security-sensitive source sinks
+        run: node scripts/audit-security-sinks.mjs | tee "$RUNNER_TEMP/security-sinks.json"
       - name: Preserve architecture inventory
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -459,3 +461,4 @@ jobs:
           path: |
             ${{ runner.temp }}/architecture-inventory.json
             ${{ runner.temp }}/module-graph.json
+            ${{ runner.temp }}/security-sinks.json
