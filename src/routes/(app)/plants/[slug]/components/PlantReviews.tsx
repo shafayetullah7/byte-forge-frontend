@@ -1,7 +1,8 @@
-import { Loading, type Component, createMemo } from "solid-js";
+import { Loading, Show, type Component, createMemo, createSignal, createEffect, isPending } from "solid-js";
 
 import { useI18n } from "~/i18n";
 import { getPublicPlantReviews } from "~/lib/api/endpoints/public/reviews.api";
+import { validStorefrontPage } from "~/lib/public-shops/storefront-contract";
 import ReviewsSection from "./ReviewsSection";
 
 function ReviewsLoadingFallback() {
@@ -23,9 +24,15 @@ function ReviewsLoadingFallback() {
 
 const PlantReviewsContent: Component<{ slug: string }> = (props) => {
   const { t } = useI18n();
-  const reviewData = createMemo(() => getPublicPlantReviews(props.slug));
+  const [page, setPage] = createSignal(1);
+  createEffect(() => props.slug, () => { setPage(1); });
+  const reviewData = createMemo(() => getPublicPlantReviews(props.slug, { page: page(), limit: 10 }));
+  createEffect(() => isPending(reviewData) ? undefined : reviewData()?.meta, (meta) => {
+    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
+  });
 
   return (
+    <>
     <ReviewsSection
       summary={reviewData()?.summary}
       reviews={
@@ -40,6 +47,14 @@ const PlantReviewsContent: Component<{ slug: string }> = (props) => {
         })) ?? []
       }
     />
+    <Show when={(reviewData()?.meta.pages ?? 0) > 1}>
+      <nav class="flex items-center justify-center gap-4 mb-12" aria-label={t("public.plants.detail.reviewsTitle")}>
+        <button type="button" class="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={isPending(reviewData) || page() <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>{t("common.previous")}</button>
+        <span>{page()} / {reviewData()?.meta.pages}</span>
+        <button type="button" class="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={isPending(reviewData) || page() >= (reviewData()?.meta.pages ?? 1)} onClick={() => setPage(p => p + 1)}>{t("common.next")}</button>
+      </nav>
+    </Show>
+    </>
   );
 };
 

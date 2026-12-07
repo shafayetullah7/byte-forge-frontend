@@ -1,5 +1,7 @@
 import { query } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { z } from "zod";
+import { tagGroupSchema, parsePublicResponse } from "~/lib/api/public-reference-contract";
 
 export interface TagGroup {
   id: string;
@@ -23,7 +25,7 @@ export interface Tag {
 export const getTags = query(
   async () => {
     "use server";
-    return fetcher<TagGroup[]>("/api/v1/tags");
+    return parsePublicResponse(z.array(tagGroupSchema), await fetcher<unknown>("/api/v1/tags"), "tag groups");
   },
   "public-tags"
 );
