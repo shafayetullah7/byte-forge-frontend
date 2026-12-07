@@ -149,7 +149,7 @@ export default function ShopsDirectoryPage() {
                 </For>
               </div>
 
-              <Show when={(shopsResult()?.meta.totalPages ?? 0) > 1}>
+              <Show when={(shopsResult()?.meta.pages ?? 0) > 1}>
                 <div class="flex items-center justify-center gap-3 mt-10">
                   <Button
                     variant="outline"
@@ -160,12 +160,12 @@ export default function ShopsDirectoryPage() {
                     {t("common.previous")}
                   </Button>
                   <span class="text-sm text-gray-600 dark:text-gray-400">
-                    {shopsResult()?.meta.page} / {shopsResult()?.meta.totalPages}
+                    {shopsResult()?.meta.page} / {shopsResult()?.meta.pages}
                   </span>
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page() >= (shopsResult()?.meta.totalPages ?? 1)}
+                    disabled={page() >= (shopsResult()?.meta.pages ?? 1)}
                     onClick={() => setPage((p) => p + 1)}
                   >
                     {t("common.next")}

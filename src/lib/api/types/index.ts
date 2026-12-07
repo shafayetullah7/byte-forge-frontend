@@ -40,22 +40,7 @@ export interface ApiErrorResponse {
   details?: string;
 }
 
-export type { PaginationMeta } from "./pagination.types";
-
-export type { PaginationParams } from "./pagination.types";
-
-/**
- * Paginated response structure
- */
-export interface PaginatedResponse<T> {
-  data: T[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
+export type { PaginationMeta, PaginationParams, PaginatedResponse, PaginatedEnvelope } from "./pagination.types";
 
 /**
  * Custom API Error class

@@ -1,3 +1,5 @@
+import type { PaginationMeta } from "./pagination.types";
+
 export type ReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
 
 export interface ReviewImage {
@@ -40,12 +42,7 @@ export interface FeaturedPublicReview extends PublicReview {
 export interface PublicReviewResponse {
   summary: ReviewSummary;
   reviews: PublicReview[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 export interface CreateReviewRequest {
@@ -74,10 +71,5 @@ export interface SellerProductReview extends PublicReview {
 export interface SellerProductReviewResponse {
   summary: ReviewSummary;
   reviews: SellerProductReview[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }

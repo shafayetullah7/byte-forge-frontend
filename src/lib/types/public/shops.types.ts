@@ -1,3 +1,5 @@
+import type { PaginatedResponse } from "~/lib/api/types/pagination.types";
+
 /**
  * Public Shops API Types
  * Aligned with byte-forge-auth shop schema and future public endpoints.
@@ -249,15 +251,7 @@ export interface ListShopProductsParams {
   limit?: number;
 }
 
-export interface PaginatedResult<T> {
-  data: T[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-}
+export type PaginatedResult<T> = PaginatedResponse<T>;
 
 export type PublicShopDetailSection =
   | ""

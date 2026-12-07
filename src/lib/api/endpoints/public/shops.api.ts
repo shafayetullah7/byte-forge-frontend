@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "../../types/pagination.types";
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
 import type {
@@ -78,7 +79,7 @@ export const getPublicShopReviews = query(
       ApiSuccessEnvelope<{
         summary: ApiPublicShopReviewSummary;
         reviews: ApiPublicShopReview[];
-        meta: { page: number; limit: number; total: number; pages: number };
+        meta: PaginationMeta;
       }>
     >(`/api/v1/shops/${slug}/reviews`, {
       params: buildParams(filter as Record<string, string | number | undefined>),

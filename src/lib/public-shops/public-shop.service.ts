@@ -54,7 +54,7 @@ function applyProductCategoryFilter(
     meta: {
       ...result.meta,
       total: data.length,
-      totalPages: Math.max(1, Math.ceil(data.length / result.meta.limit)),
+      pages: Math.ceil(data.length / result.meta.limit),
     },
   };
 }

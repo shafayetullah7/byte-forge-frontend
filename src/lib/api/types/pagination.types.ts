@@ -6,6 +6,17 @@ export interface PaginationMeta {
   pages: number;
 }
 
+/** A list with backend pagination metadata, independent of its envelope. */
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginationMeta;
+}
+
+export interface PaginatedEnvelope<T> extends PaginatedResponse<T> {
+  success: boolean;
+  message: string;
+}
+
 /**
  * Pagination query parameters
  */

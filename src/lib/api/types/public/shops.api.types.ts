@@ -1,3 +1,5 @@
+import type { PaginationMeta, PaginatedEnvelope } from "../pagination.types";
+
 /**
  * Public Shops API response types (slim DTOs from byte-forge-auth).
  * Mapped to UI types in ~/lib/public-shops/shop.mappers.ts
@@ -137,15 +139,8 @@ export interface ApiPublicShopReview {
   productName: string;
 }
 
-import type { PaginationMeta } from "../pagination.types";
 export type ApiPaginationMeta = PaginationMeta;
-
-export interface ApiPaginatedEnvelope<T> {
-  success: boolean;
-  message: string;
-  data: T[];
-  meta: ApiPaginationMeta;
-}
+export type ApiPaginatedEnvelope<T> = PaginatedEnvelope<T>;
 
 export interface ApiSuccessEnvelope<T> {
   success: boolean;

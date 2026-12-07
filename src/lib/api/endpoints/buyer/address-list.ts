@@ -1,10 +1,7 @@
 import type { Address, ListAddressesParams } from "../../types/address.types";
-import type { PaginationMeta } from "../../types/pagination.types";
+import type { PaginatedResponse } from "../../types/pagination.types";
 
-export interface AddressPage {
-  data: Address[];
-  meta: PaginationMeta;
-}
+export type AddressPage = PaginatedResponse<Address>;
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 100;
