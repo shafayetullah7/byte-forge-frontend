@@ -1,4 +1,4 @@
-import { createSignal, Show, createMemo } from 'solid-js';
+import { Show, createMemo } from 'solid-js';
 import { createStore } from 'solid-js';
 import { DocumentUploader } from './DocumentUploader';
 import Input from '~/components/ui/Input';
@@ -33,8 +33,6 @@ export function VerificationForm(props: VerificationFormProps) {
         utilityBillDocumentId: props.initialData?.utilityBillDocumentId || null,
     });
 
-    const [errors, setErrors] = createSignal<Record<string, string>>({});
-
     // Memo for tracking if form has changes - SolidJS standard pattern
     const hasChangesMemo = createMemo(() => {
         const initialTradeLicenseDoc = props.initialData?.tradeLicenseDocumentId || null;
@@ -62,60 +60,49 @@ export function VerificationForm(props: VerificationFormProps) {
         return hasDocumentChanges || hasNumberChanges;
     });
 
-    // Reactive validation - updates when form fields change
-    const isFormValid = createMemo(() => {
-        try {
-            const currentErrors: Record<string, string> = {};
-            const hasChanges = hasChangesMemo();
-            const tlNumber = formState.tradeLicenseNumber?.trim() || '';
-            const tlDocId = formState.tradeLicenseDocumentId || null;
-            const tinNumber = formState.tinNumber?.trim() || '';
+    // Derive validation errors without writing reactive state during computation.
+    const errors = createMemo(() => {
+        const currentErrors: Record<string, string> = {};
+        const hasChanges = hasChangesMemo();
+        const tlNumber = formState.tradeLicenseNumber?.trim() || '';
+        const tlDocId = formState.tradeLicenseDocumentId || null;
+        const tinNumber = formState.tinNumber?.trim() || '';
 
-            // For resubmission, be more lenient - allow submission if any document has changed
-            if (props.isResubmission) {
-                // Resubmission: At least one document must have changed
-                if (!hasChanges) {
-                    currentErrors.form = t('seller.verification.noChangesDetected');
-                }
-                // Don't require all fields for resubmission if changes have been made
-            } else {
-                // First-time submission: Require all fields
-                // Required field: Trade License Number
-                if (!tlNumber) {
-                    currentErrors.tradeLicenseNumber = t('seller.verification.tradeLicenseNumber') + ' ' + t('common.required');
-                }
-
-                // Required field: Trade License Document
-                if (!tlDocId) {
-                    currentErrors.tradeLicenseDocument = t('seller.verification.tradeLicenseDocument') + ' ' + t('common.required');
-                }
+        // For resubmission, be more lenient - allow submission if any document has changed
+        if (props.isResubmission) {
+            // Resubmission: At least one document must have changed
+            if (!hasChanges) {
+                currentErrors.form = t('seller.verification.noChangesDetected');
+            }
+            // Don't require all fields for resubmission if changes have been made
+        } else {
+            // First-time submission: Require all fields
+            // Required field: Trade License Number
+            if (!tlNumber) {
+                currentErrors.tradeLicenseNumber = t('seller.verification.tradeLicenseNumber') + ' ' + t('common.required');
             }
 
-            // Validation: TIN Number format (if provided) - should be 10 digits for Bangladesh
-            // Only validate TIN format on first-time submission, not resubmission
-            if (!props.isResubmission && tinNumber && !/^\d{10}$/.test(tinNumber)) {
-                currentErrors.tinNumber = t('seller.verification.tinNumber') + ' must be 10 digits';
+            // Required field: Trade License Document
+            if (!tlDocId) {
+                currentErrors.tradeLicenseDocument = t('seller.verification.tradeLicenseDocument') + ' ' + t('common.required');
             }
-
-            // Update errors signal for display
-            setErrors(currentErrors);
-
-            return Object.keys(currentErrors).length === 0;
-        } catch (error) {
-            console.error('[Validation] error:', error);
-            return false;
         }
+
+        // Validation: TIN Number format (if provided) - should be 10 digits for Bangladesh
+        // Only validate TIN format on first-time submission, not resubmission
+        if (!props.isResubmission && tinNumber && !/^\d{10}$/.test(tinNumber)) {
+            currentErrors.tinNumber = t('seller.verification.tinNumber') + ' must be 10 digits';
+        }
+
+        return currentErrors;
     });
 
-    const validate = (): boolean => {
-        // Validation is now reactive, just return current validity
-        return isFormValid();
-    };
+    const isFormValid = createMemo(() => Object.keys(errors()).length === 0);
 
     const handleSubmit = (e: Event) => {
         e.preventDefault();
 
-        if (props.isLoading || !validate()) {
+        if (props.isLoading || !isFormValid()) {
             return;
         }
 

@@ -254,16 +254,20 @@ export default function ShippingRatesPage() {
           <Loading fallback={
             <div class="space-y-4">
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {Array.from({ length: 4 }).map(() => (
-                  <div class="h-20 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
-                ))}
+                <For each={Array.from({ length: 4 })} keyed={false}>
+                  {() => (
+                    <div class="h-20 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
+                  )}
+                </For>
               </div>
               <div class="h-24 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
               <div class="h-20 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
               <div class="space-y-4">
-                {Array.from({ length: 3 }).map(() => (
-                  <div class="h-48 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
-                ))}
+                <For each={Array.from({ length: 3 })} keyed={false}>
+                  {() => (
+                    <div class="h-48 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
+                  )}
+                </For>
               </div>
             </div>
           }>

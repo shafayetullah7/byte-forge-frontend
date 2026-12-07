@@ -107,9 +107,11 @@ export const ShopProductCatalog: Component<{
         class="h-10 px-3 rounded-lg border border-cream-200 dark:border-forest-600 bg-white dark:bg-forest-900 text-sm"
       >
         <option value="">{props.labels.allCategories}</option>
-        {props.categories.map((c) => (
-          <option value={c}>{c}</option>
-        ))}
+        <For each={props.categories}>
+          {(c) => (
+            <option value={c}>{c}</option>
+          )}
+        </For>
       </select>
       <select
         value={props.sort}

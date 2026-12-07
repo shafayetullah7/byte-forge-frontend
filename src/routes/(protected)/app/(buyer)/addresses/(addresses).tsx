@@ -1,4 +1,4 @@
-import { Component, createMemo, Loading, createSignal } from "solid-js";
+import { For, Component, createMemo, Loading, createSignal } from "solid-js";
 import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
 import { action, useAction } from "@solidjs/router";
@@ -186,14 +186,16 @@ const AddressesPage: Component = () => {
                                     <AddressEmptyState />
                                 ) : (
                                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {list.map((address) => (
-                                            <AddressCard
-                                                address={address}
-                                                isMutating={mutationPending()}
-                                                onDelete={(id) => deleteAddressTrigger({ id })}
-                                                onSetDefault={handleSetDefault}
-                                            />
-                                        ))}
+                                        <For each={list}>
+                                          {(address) => (
+                                              <AddressCard
+                                                  address={address}
+                                                  isMutating={mutationPending()}
+                                                  onDelete={(id) => deleteAddressTrigger({ id })}
+                                                  onSetDefault={handleSetDefault}
+                                              />
+                                          )}
+                                        </For>
                                     </div>
                                 )}
                             </>

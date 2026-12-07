@@ -1,4 +1,4 @@
-import type { Component } from "solid-js";
+import { For, type Component } from "solid-js";
 
 export const ShopDirectoryToolbar: Component<{
   search: string;
@@ -28,9 +28,11 @@ export const ShopDirectoryToolbar: Component<{
         onChange={(e) => props.onSortChange(e.currentTarget.value)}
         class="h-11 px-3 rounded-lg border border-cream-200 dark:border-forest-600 bg-white dark:bg-forest-900 text-sm text-forest-800 dark:text-cream-50 outline-none focus:ring-2 focus:ring-forest-500/20"
       >
-        {props.sortOptions.map((opt) => (
-          <option value={opt.value}>{opt.label}</option>
-        ))}
+        <For each={props.sortOptions}>
+          {(opt) => (
+            <option value={opt.value}>{opt.label}</option>
+          )}
+        </For>
       </select>
       <span class="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
         {props.resultsCount} results
@@ -41,8 +43,10 @@ export const ShopDirectoryToolbar: Component<{
 
 export const ShopDirectoryGridSkeleton: Component = () => (
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true" aria-label="Loading shops">
-    {Array.from({ length: 6 }).map(() => (
-      <div class="h-80 rounded-2xl bg-cream-100 dark:bg-forest-800 animate-pulse" />
-    ))}
+    <For each={Array.from({ length: 6 })} keyed={false}>
+      {() => (
+        <div class="h-80 rounded-2xl bg-cream-100 dark:bg-forest-800 animate-pulse" />
+      )}
+    </For>
   </div>
 );

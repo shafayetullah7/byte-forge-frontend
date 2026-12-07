@@ -1,5 +1,5 @@
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
-import { createMemo, createSignal, Show, Loading, Errored, onSettled, latest, isPending } from "solid-js";
+import { For, createMemo, createSignal, Show, Loading, Errored, onSettled, latest, isPending } from "solid-js";
 
 import { useI18n } from "~/i18n";
 import { getProducts } from "~/lib/api/endpoints/seller/products.api";
@@ -218,9 +218,11 @@ export default function ProductsPage() {
           </h2>
           <Loading fallback={
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map(() => (
-                <div class="h-48 bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 animate-pulse" />
-              ))}
+              <For each={Array.from({ length: 4 })} keyed={false}>
+                {() => (
+                  <div class="h-48 bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 animate-pulse" />
+                )}
+              </For>
             </div>
           }>
             <ProductTypeCards typeStats={typeStats()} />
