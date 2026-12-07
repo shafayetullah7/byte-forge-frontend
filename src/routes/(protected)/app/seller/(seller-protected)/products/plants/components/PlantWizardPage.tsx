@@ -1,3 +1,4 @@
+import { resolveSelectedTags } from "~/lib/plants/catalog-reference-data";
 import { normalizeBoundaryError } from "~/components/errors";
 import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
 import { createStore } from "solid-js";
@@ -137,19 +138,7 @@ export function PlantWizardPage() {
     return find(categoryTree()!);
   });
 
-  const resolvedTags = createMemo(() => {
-    const tagIds = form.plantDetails.tagIds;
-    if (!tags() || tagIds.length === 0) return [];
-    const result: { id: string; name: string }[] = [];
-    for (const group of tags()!) {
-      for (const tag of group.tags) {
-        if (tagIds.includes(tag.id)) {
-          result.push({ id: tag.id, name: tag.name });
-        }
-      }
-    }
-    return result;
-  });
+  const resolvedTags = createMemo(() => resolveSelectedTags(tags(), form.plantDetails.tagIds));
 
   // ---- Variant helpers ----
   function addVariant() {

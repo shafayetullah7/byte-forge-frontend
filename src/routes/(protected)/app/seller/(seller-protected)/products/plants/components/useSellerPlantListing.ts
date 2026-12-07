@@ -1,11 +1,9 @@
+import { toCategoryOptions, buildTagNameLookup } from "~/lib/plants/catalog-reference-data";
 import { createSignal, createMemo, onSettled, latest, isPending } from "solid-js";
 import type { Translator } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { PlantStatus } from "~/lib/api/types/seller.types";
-import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
-import type { TagGroupOption } from "~/components/ui/TagMultiSelect";
-import type { CategoryOption } from "~/components/seller/CategorySearchSelect";
 import { SORT_OPTIONS, computeStats } from "../../components/utils";
 import { getStatusLabel } from "../[plantId]/utils";
 import { buildSellerPlantFilter } from "~/lib/plants/seller-plant-filter";
@@ -78,50 +76,14 @@ export function useSellerPlantListing(t: Translator) {
   const stablePlants = () => latest(apiData);
   const isRefetching = () => isPending(apiData) && stablePlants() !== undefined;
 
-  const flatCategories = createMemo<CategoryOption[]>(() => {
-    const tree = categoryTreeData();
-    if (!tree) return [];
-    const flat: CategoryOption[] = [];
-    const flatten = (cats: CategoryTree[]) => {
-      for (const cat of cats) {
-        flat.push({
-          id: cat.id,
-          slug: cat.slug,
-          name: cat.name,
-          parentId: cat.parentId,
-          childrenCount: cat.childrenCount,
-        });
-        if (cat.children && cat.children.length > 0) {
-          flatten(cat.children);
-        }
-      }
-    };
-    flatten(tree);
-    return flat;
-  });
-
-  const tagGroupOptions = createMemo<TagGroupOption[]>(() => {
-    const groups = tagGroupsData();
-    if (!groups) return [];
-    return groups.map((g) => ({
-      id: g.id,
-      slug: g.slug,
-      name: g.name,
-      tags: g.tags.map((t) => ({ id: t.id, slug: t.slug, name: t.name })),
-    }));
-  });
-
-  const tagIdToName = createMemo<Record<string, string>>(() => {
-    const groups = tagGroupsData();
-    if (!groups) return {};
-    const map: Record<string, string> = {};
-    for (const group of groups) {
-      for (const tag of group.tags) {
-        map[tag.id] = tag.name;
-      }
-    }
-    return map;
-  });
+  const flatCategories = createMemo(() => toCategoryOptions(categoryTreeData()));
+  const tagGroupOptions = createMemo(() => (tagGroupsData() ?? []).map(group => ({
+    id: group.id,
+    slug: group.slug,
+    name: group.name,
+    tags: group.tags.map(({ id, slug, name }) => ({ id, slug, name })),
+  })));
+  const tagIdToName = createMemo(() => buildTagNameLookup(tagGroupsData()));
 
   const products = createMemo(() => stablePlants()?.data ?? []);
   const meta = createMemo(() => stablePlants()?.meta);

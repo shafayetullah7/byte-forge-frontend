@@ -1,3 +1,4 @@
+import { flattenCategoryTree } from "~/lib/plants/catalog-reference-data";
 import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { ChevronDownIcon, CheckIcon, FolderIcon } from "~/components/icons";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
@@ -22,12 +23,6 @@ export interface CategoryTreeSelectProps {
   size?: FieldSize;
 }
 
-interface FlatNode {
-  id: string;
-  name: string;
-  level: number;
-}
-
 function buildTree(flat: CategoryTree[]): CategoryTree[] {
   const map = new Map<string, CategoryTree>();
   const roots: CategoryTree[] = [];
@@ -48,17 +43,6 @@ function buildTree(flat: CategoryTree[]): CategoryTree[] {
   return roots;
 }
 
-function flattenTree(nodes: CategoryTree[], level = 0): FlatNode[] {
-  let result: FlatNode[] = [];
-  for (const node of nodes) {
-    result.push({ id: node.id, name: node.name, level });
-    if (node.children && node.children.length > 0) {
-      result = [...result, ...flattenTree(node.children, level + 1)];
-    }
-  }
-  return result;
-}
-
 function getIconColor(level: number): string {
   if (level === 0) return "text-forest-600 dark:text-forest-400";
   if (level === 1) return "text-amber-500 dark:text-amber-400";
@@ -74,7 +58,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
     if (!cats || cats.length === 0) return [];
     const hasNestedChildren = cats.some((c) => c.children && c.children.length > 0);
     const tree = hasNestedChildren ? cats : buildTree(cats);
-    return flattenTree(tree);
+    return flattenCategoryTree(tree).map(({ id, name, level }) => ({ id, name, level }));
   });
 
   const filteredNodes = createMemo(() => {

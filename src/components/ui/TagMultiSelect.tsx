@@ -2,12 +2,8 @@ import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { HashtagIcon, ChevronDownIcon, CheckIcon } from "~/components/icons";
 import { fieldControlClass, type FieldSize } from "./field-styles";
 
-export interface TagGroupOption {
-  id: string;
-  slug: string;
-  name: string;
-  tags: { id: string; slug: string; name: string }[];
-}
+import type { TagGroupOption } from "~/lib/plants/catalog-reference-data";
+export type { TagGroupOption } from "~/lib/plants/catalog-reference-data";
 
 export interface TagMultiSelectProps {
   selectedTags: string[];

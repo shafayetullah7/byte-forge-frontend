@@ -1,13 +1,9 @@
+import { flattenTagGroups } from "~/lib/plants/catalog-reference-data";
 import { createMemo, For, Show, createSignal, type Accessor, type Component } from "solid-js";
 import { TagIcon, XIcon, MagnifyingGlassIcon } from "~/components/icons";
 
-export interface TagGroupOption {
-  id: string;
-  slug: string;
-  name: string;
-  description?: string | null;
-  tags: { id: string; slug: string; name: string }[];
-}
+import type { TagGroupOption } from "~/lib/plants/catalog-reference-data";
+export type { TagGroupOption } from "~/lib/plants/catalog-reference-data";
 
 export interface KnownTagOption {
   id: string;
@@ -171,16 +167,11 @@ export function TagGroupSelector(props: TagGroupSelectorProps) {
     buildTagLookupMap(props.groups(), props.knownTags?.() ?? []),
   );
 
-  const allFlattenedTags = createMemo(() => {
-    const result: { id: string; name: string; groupName: string; colorIndex: number }[] = [];
-    for (const group of props.groups()) {
-      const colorIndex = getGroupColorIndex(group.name);
-      for (const tag of group.tags) {
-        result.push({ id: tag.id, name: tag.name, groupName: group.name, colorIndex });
-      }
-    }
-    return result;
-  });
+  const allFlattenedTags = createMemo(() =>
+    flattenTagGroups(props.groups()).map(({ id, name, groupName }) => ({
+      id, name, groupName, colorIndex: getGroupColorIndex(groupName),
+    })),
+  );
 
   const filteredTags = createMemo(() => {
     const query = localSearch().toLowerCase().trim();

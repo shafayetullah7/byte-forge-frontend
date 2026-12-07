@@ -1,3 +1,4 @@
+import { flattenTagGroups } from "~/lib/plants/catalog-reference-data";
 import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { createSignal, createMemo, createEffect, Show, Errored, latest, isPending } from "solid-js";
 import { useSearchParams, type RouteDefinition } from "@solidjs/router";
@@ -134,17 +135,7 @@ export default function PlantsPage() {
   const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
   const tagGroups = createMemo(() => getTags(), { deferStream: true });
 
-  const allTags = createMemo(() => {
-    const groups = tagGroups();
-    if (!groups || groups.length === 0) return [];
-    const result: { id: string; name: string; groupId: string; groupName: string }[] = [];
-    for (const group of groups) {
-      for (const tag of group.tags) {
-        result.push({ id: tag.id, name: tag.name, groupId: group.id, groupName: group.name });
-      }
-    }
-    return result;
-  });
+  const allTags = createMemo(() => flattenTagGroups(tagGroups()));
 
   const plantsData = createMemo(
     () => getPublicPlants(filterParams()),
