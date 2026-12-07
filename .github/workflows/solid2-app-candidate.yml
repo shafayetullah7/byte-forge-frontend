@@ -36,3 +36,15 @@ jobs:
           echo "No legacy useSubmission references in tracked application source."
       - name: Capture application typecheck
         run: pnpm typecheck
+      - name: Build production client and server
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:3005
+          VITE_SITE_URL: https://candidate.example.invalid
+        run: pnpm build
+      - name: Verify production output
+        run: |
+          test -s dist/server/node.js
+          test -d dist/client
+          test -n "$(find dist/client -type f -name '*.js' -print -quit)"
+          test -n "$(find dist/client -type f -name '*.css' -print -quit)"
+          du -sh dist/client dist/server
