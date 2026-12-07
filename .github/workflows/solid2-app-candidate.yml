@@ -192,3 +192,69 @@ jobs:
           path: |
             package.json
             pnpm-lock.yaml
+  utilities:
+    name: Zod and utility compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.14.0
+      - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
+      - name: Inspect patched Zod and utility registry versions
+        run: |
+          npm view zod@latest version engines --json
+          npm view zod@4.6.6 version engines --json
+          npm view browser-image-compression@latest version engines --json
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          import { appendFileSync } from "node:fs";
+          const registry = JSON.parse(execFileSync("npm", ["view", "zod", "dist-tags", "time", "--json"], { encoding: "utf8" }));
+          const latest = registry["dist-tags"].latest;
+          const eligible = version => {
+            const match = /^4\.(\d+)\.(\d+)$/.exec(version);
+            return match && (Number(match[1]) > 6 || (Number(match[1]) === 6 && Number(match[2]) >= 6))
+              && Date.now() - Date.parse(registry.time[version]) >= 86400000;
+          };
+          const version = [latest, "4.6.6"].find(eligible);
+          if (!version) throw Error("No confirmed patched Zod 4 release outside release-age window");
+          appendFileSync(process.env.GITHUB_ENV, "ZOD_CANDIDATE_VERSION=" + version + "\n");
+          console.log("Patched Zod candidate:", version);
+          JS
+      - name: Verify actual schemas with patched Zod independently of Solid
+        run: |
+          fixture="$RUNNER_TEMP/zod-compatibility"
+          mkdir -p "$fixture/src/schemas" "$fixture/scripts"
+          cp src/schemas/*.ts "$fixture/src/schemas/"
+          cp scripts/verify-candidate-schemas.mjs "$fixture/scripts/"
+          printf '{"name":"byteforge-schema-candidate","private":true,"type":"module","packageManager":"pnpm@12.27.0"}\n' > "$fixture/package.json"
+          cd "$fixture"
+          pnpm add --save-exact "zod@$ZOD_CANDIDATE_VERSION"
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          node --test scripts/verify-candidate-schemas.mjs
+      - name: Resolve patched application candidate
+        run: |
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          pnpm add --save-exact --lockfile-only "zod@$ZOD_CANDIDATE_VERSION"
+          git diff --exit-code -- pnpm-workspace.yaml
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          node --test scripts/verify-candidate-schemas.mjs
+          pnpm typecheck
+          pnpm exec vitest run src/lib/media/prepare-image-for-upload.test.ts
+      - name: Verify production build and HTTP contract
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:3005
+          VITE_SITE_URL: https://candidate.example.invalid
+        run: |
+          pnpm build
+          node scripts/verify-candidate-server.mjs
+      - name: Preserve verified utility dependency candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-utility-dependencies
+          path: |
+            package.json
+            pnpm-lock.yaml
