@@ -6,6 +6,7 @@ import type { Address } from "~/lib/api/types/address.types";
 
 export interface AddressCardProps {
     address: Address;
+    isMutating?: boolean;
     onDelete: (id: string) => void;
     onSetDefault: (id: string) => void;
 }
@@ -92,16 +93,18 @@ const AddressCard: Component<AddressCardProps> = (props) => {
 
                 {!props.address.isDefault && (
                     <button
+                        disabled={props.isMutating}
                         onClick={() => props.onSetDefault(props.address.id)}
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {t("buyer.addresses.setDefault")}
                     </button>
                 )}
 
                 <button
+                    disabled={props.isMutating}
                     onClick={() => props.onDelete(props.address.id)}
-                    class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors ml-auto"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <TrashIcon class="w-4 h-4" />
                     {t("common.delete")}

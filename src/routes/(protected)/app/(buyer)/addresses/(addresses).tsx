@@ -81,10 +81,10 @@ const AddressesPage: Component = () => {
     );
 
     const deleteAddressTriggerAction = useAction(deleteAddressAction);
-    const [deletePending, setDeletePending] = createSignal(false);
+    const [mutationPending, setMutationPending] = createSignal(false);
     const deleteAddressTrigger = async (...args: Parameters<typeof deleteAddressTriggerAction>) => {
-        if (deletePending()) return;
-        setDeletePending(true);
+        if (mutationPending()) return;
+        setMutationPending(true);
         try {
             const result = await deleteAddressTriggerAction(...args);
             if (!result) return;
@@ -97,14 +97,13 @@ const AddressesPage: Component = () => {
         } catch (error) {
             toaster.error(error instanceof Error ? error.message : t("common.error"));
         } finally {
-            setDeletePending(false);
+            setMutationPending(false);
         }
     };
     const setDefaultTriggerAction = useAction(setDefaultAddressAction);
-    const [defaultPending, setDefaultPending] = createSignal(false);
     const setDefaultTrigger = async (...args: Parameters<typeof setDefaultTriggerAction>) => {
-        if (defaultPending()) return;
-        setDefaultPending(true);
+        if (mutationPending()) return;
+        setMutationPending(true);
         try {
             const result = await setDefaultTriggerAction(...args);
             if (!result) return;
@@ -117,7 +116,7 @@ const AddressesPage: Component = () => {
         } catch (error) {
             toaster.error(error instanceof Error ? error.message : t("common.error"));
         } finally {
-            setDefaultPending(false);
+            setMutationPending(false);
         }
     };
 
@@ -190,6 +189,7 @@ const AddressesPage: Component = () => {
                                         {list.map((address) => (
                                             <AddressCard
                                                 address={address}
+                                                isMutating={mutationPending()}
                                                 onDelete={(id) => deleteAddressTrigger({ id })}
                                                 onSetDefault={handleSetDefault}
                                             />

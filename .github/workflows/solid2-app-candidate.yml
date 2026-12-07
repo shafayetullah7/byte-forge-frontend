@@ -24,5 +24,15 @@ jobs:
         with:
           name: solid2-app-lockfile
           path: pnpm-lock.yaml
+      - name: Audit removed router submission API
+        run: |
+          if git grep -n -w useSubmission -- src; then
+            echo "::error::Legacy router submission API remains in application source"
+            exit 1
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then exit "$status"; fi
+          fi
+          echo "No legacy useSubmission references in tracked application source."
       - name: Capture application typecheck
         run: pnpm typecheck

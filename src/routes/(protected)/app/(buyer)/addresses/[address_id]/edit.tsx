@@ -169,7 +169,7 @@ const EditAddressPage: Component = () => {
         return error;
     };
 
-    const handleInput = (field: keyof FormState) =>
+    const handleInput = (field: Exclude<keyof FormState, "isDefault">) =>
         (e: InputEvent) => {
             const target = e.target as HTMLInputElement;
             setForm((draft) => { draft[field] = target.value; });
