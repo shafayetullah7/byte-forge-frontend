@@ -311,13 +311,7 @@ jobs:
             echo "Parent: $pkg"
             npm view "$pkg" dependencies --json
           done
-      - name: Resolve scoped patches in disposable checkout
-        run: |
-          pnpm install --frozen-lockfile --strict-peer-dependencies
-          pnpm update --depth 100 --lockfile-only picomatch source-map-js undici
-          git diff --exit-code -- pnpm-workspace.yaml
-          git diff -- package.json
-      - name: Audit candidate with zero-advisory gate
+      - name: Enforce zero advisories on committed lockfile
         run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/security/candidate" --enforce
       - name: Verify frozen installation and peer compatibility
         run: |
