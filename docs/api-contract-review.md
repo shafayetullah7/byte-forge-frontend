@@ -76,3 +76,32 @@ Compared aff2209 SellerInventoryController, DTOs, SellerInventoryService, GetPro
 [CI 47790537902](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47790537902) passed 254/254 tests in 51 suites, zero lint errors/warnings, both compilers, production build, security and architecture. The independent consolidated dependency candidate remains gated on release age.
 
 Compared backend aff2209 create/update plant DTOs, care/variant enums, plant-input-validation and plant-update.persistence. Existing form enum choices match actual uppercase backend enum keys. Introduce server-boundary Zod schemas for create, full catalog update, and status-only patch. Enforce actual limits for translations, tags, variants, price, initial stock, attributes and media, including duplicate media across thumbnail and variants and duplicate persisted variant IDs. Validation errors remain field-addressable through ApiError. Catalog update schema excludes and rejects stock fields; creation no longer silently rounds/clamps invalid tracked-stock numbers. Full update permits optional thumbnail. Explicitly send both care-guide language objects for care-guide editing, including empty objects to clear stored content; unrelated edits do not create empty care-guide records. Existing wizard checks now apply to drafts too because the backend uses the same create DTO regardless of status. Six regression tests added. Fresh CI pending. Remaining: catalog lifecycle entitlement and status transitions, full-snapshot edit concurrency, variant removal with order references, media ownership and upload lifecycle integration, complete UI-localized field validation. Backend ownership and persistence rules remain authoritative; no backend edits or merge.
+
+## 5.4.4–5.5 — Contract consolidation and integration acceptance
+
+**Authoritative backend reference:** `byte-forge-backend/dev` at [de9c854](https://github.com/shafayetullah7/byte-forge-backend/commit/de9c8548820a808a9478bceb539ef6e4b64eec38). This supersedes the historical cleanup-branch reference above. [Backend CI 47803811753](https://github.com/shafayetullah7/byte-forge-backend/actions/runs/47803811753): 13/13 jobs, 671 tests in 140 suites. Public campaign responses include canonical slugs and numeric base-variant prices; storefront review-based ordering is applied in SQL before pagination.
+
+| Reviewed surface | Frontend evidence |
+| --- | --- |
+| Seller publishing, fulfillment, shop, shipping and subscription | 25890a5, 65af28b, 001fda9, ab32b8b, d21046c, 292e586, 975e93b |
+| Buyer reviews, wishlist, following and addresses | cf130bd, 13f3341, cd95b4e |
+| Seller content, dashboard and media | 4d46908, de0a984, 279e04a, 08d82a7 |
+| Public catalog, storefront and reference data | fa6c014, 71f681b, 36b0f31 |
+| Cross-module invalidation and local logout | 6bd4549 |
+
+[Frontend CI 47805337468](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47805337468) for 6bd4549: five application jobs passed, 310 tests in 65 files, zero lint warnings/errors, both compilers. Static graph: 640 production modules, 1845 edges, no detected circular groups, shared-to-route edges or unresolved local imports. Static analysis is heuristic. Independent styling/testing upgrade candidate remains blocked by package release age; do not bypass the gate. This is evidence for the exact tested commit, not the newest untested worktree.
+
+In this integration batch, shipping-rate updates now refresh the seller rate list, public rate preview and all existing checkout price queries after an acknowledged write. Add regression tests for cross-module invalidator wiring using actual endpoint query keys and a mocked router revalidate boundary. This tests which query families are refreshed, not live router transition timing or backend behavior.
+
+### Phase 5.5 acceptance checklist
+
+- [x] Backend dev pinned and verified; historical branch references retained only as evidence.
+- [x] Reviewed domain-specific request and response contracts listed above; intentional endpoint-specific validation retained.
+- [x] Shared pagination, error normalization, refresh and cookie retry mechanisms covered by tests; no wholesale transport rewrite.
+- [x] Latest verified source graph and strict lint clean (6bd4549).
+- [ ] Fresh CI for the integration regression batch, including both compilers, strict lint, tests, build and static graph.
+- [ ] Independent consolidated dependency candidate after its release-age gate opens; retain strict package policy.
+- [ ] Disposable-backend integration: authenticated buyer/seller flows, guest cart merge, checkout quote and order confirmation, review pagination and moderation, shop publishing and subscription transitions.
+- [ ] Live-provider staging acceptance: OIDC/cross-origin cookies, Stripe checkout/webhook/portal, Cloudinary upload and deletion, actual cross-tab account switching and logout isolation. Use test credentials and a disposable environment; no production writes.
+
+Do not equate mocked contracts and separate repository CI with end-to-end compatibility. Keep the remaining live/provider checks explicit for later authentication, deployment and comprehensive regression phases. No merge or deployment approval is implied.

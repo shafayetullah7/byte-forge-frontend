@@ -1,6 +1,6 @@
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
-import { action, useAction, revalidate } from "@solidjs/router";
+import { action, useAction } from "@solidjs/router";
 import {
   createSignal,
   createMemo,
@@ -10,7 +10,7 @@ import {
 } from "solid-js";
 import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
-import { getShippingRates, bulkUpdateShippingRates } from "~/lib/api/endpoints/seller/shipping-rates.api";
+import { getShippingRates, bulkUpdateShippingRates, refreshShippingRateCaches } from "~/lib/api/endpoints/seller/shipping-rates.api";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { toaster } from "~/components/ui/Toast";
 import {
@@ -26,7 +26,6 @@ import { StatCard } from "./components/StatCard";
 import { DivisionGroup } from "./components/DivisionGroup";
 import { CurrencyInput } from "./components/CurrencyInput";
 import { averagePositiveBaseCost, buildBulkShippingRates, hasBulkShippingChanges, normalizeShippingCost } from "~/lib/shop/shop-contract";
-import { getPublicShippingRate } from "~/lib/api/endpoints/public/shops.api";
 import { fieldControlClass } from "~/components/ui";
 
 const updateShippingRatesAction = action(
@@ -119,7 +118,7 @@ export default function ShippingRatesPage() {
     try {
       const result = await updateRatesAction(input);
       if (result?.success === true) {
-        await Promise.allSettled([revalidate(getShippingRates.keyFor()), revalidate(getPublicShippingRate.key)]);
+        await refreshShippingRateCaches();
         onSuccess();
         toaster.success(result.message || t("seller.shippingRates.ratesUpdated"));
       } else {
