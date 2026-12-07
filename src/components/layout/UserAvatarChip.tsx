@@ -3,7 +3,7 @@ import { useI18n } from "~/i18n";
 
 export interface UserAvatarChipUser {
   userName: string;
-  email: string;
+  email: string | null;
 }
 
 const AVATAR_SIZE_CLASS = {

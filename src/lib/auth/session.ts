@@ -1,6 +1,7 @@
 import { createMemo } from "solid-js";
 import { getRequestEvent } from "@solidjs/web";
-import type { AuthUser } from "~/lib/api/types/auth.types";
+import { authUserSchema } from "~/lib/api/types/auth.types";
+import { confirmLocalLogout } from "./local-logout";
 import { query, action } from "@solidjs/router";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
@@ -23,8 +24,10 @@ function logSessionCheckFailure(error: unknown): void {
 export const getSession = query(async () => {
   "use server";
   try {
-    const verified = getRequestEvent()?.locals.verifiedPageSession as AuthUser | undefined;
-    if (verified) return verified;
+    const event = getRequestEvent();
+    if (event?.locals.localLogoutConfirmed === true) return null;
+    const verified = authUserSchema.safeParse(event?.locals.verifiedPageSession);
+    if (verified.success) return verified.data;
     return await authApi.oidcCheck();
   } catch (error) {
     logSessionCheckFailure(error);
@@ -34,30 +37,23 @@ export const getSession = query(async () => {
 
 export const logoutAction = action(async (): Promise<{ success: boolean }> => {
   "use server";
-  try {
-    await authApi.logout();
-  } catch (error: unknown) {
-    const statusCode =
-      typeof error === "object" && error !== null
-        ? (error as Record<string, unknown>)?.statusCode
-        : undefined;
-    if (statusCode !== 401) {
-      console.error("[Auth] Logout API error:", error);
-    }
-  }
+  const success = await confirmLocalLogout(authApi.logout);
+  if (!success) return { success: false };
 
+  // The backend acknowledgement confirms cookie clearing; the incoming SSR
+  // Cookie header still reflects the old session and cannot verify logout.
+  const event = getRequestEvent();
+  if (event) {
+    delete event.locals.verifiedPageSession;
+    event.locals.isAuthenticated = false;
+    event.locals.localLogoutConfirmed = true;
+  }
   const { revalidate } = await import("@solidjs/router");
   await revalidate("user-session");
-
-  try {
-    await authApi.oidcCheck();
-    return { success: false };
-  } catch {
-    invalidateAllCart();
-    invalidateWishlist();
-    invalidateAllOrders();
-    return { success: true };
-  }
+  invalidateAllCart();
+  invalidateWishlist();
+  invalidateAllOrders();
+  return { success: true };
 }, "logout-action");
 
 export const performLogout = async (): Promise<boolean> => {

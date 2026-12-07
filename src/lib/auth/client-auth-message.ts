@@ -4,6 +4,7 @@ import { dict as bnDict } from "~/i18n/bn";
 type Locale = "en" | "bn";
 
 export type ClientAuthMessageKey =
+  | "logoutFailed"
   | "logoutMissingXsrf"
   | "sessionExpiredSoft";
 

@@ -14,7 +14,7 @@ import {
 interface UserMenuProps {
     user: {
         userName: string;
-        email: string;
+        email: string | null;
         emailVerified: boolean;
     };
     showDashboardLink?: boolean;

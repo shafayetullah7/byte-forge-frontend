@@ -28,7 +28,12 @@ export function readCookieFromHeader(
   const match = cookieHeader.match(
     new RegExp(`(?:^|;\\s*)${name}=([^;]*)`),
   );
-  return match ? decodeURIComponent(match[1]) : undefined;
+  if (!match) return undefined;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return undefined;
+  }
 }
 
 export function hasBfXsrfCookie(cookieHeader: string): boolean {
@@ -80,7 +85,14 @@ export function performFederatedLogout(options?: {
 }
 
 async function fallbackSoftLogoutMissingXsrf(): Promise<void> {
-  await performLogout();
-  toaster.warning(resolveClientAuthMessage("logoutMissingXsrf"));
-  window.location.assign("/");
+  try {
+    if (await performLogout()) {
+      toaster.warning(resolveClientAuthMessage("logoutMissingXsrf"));
+      window.location.assign("/");
+      return;
+    }
+  } catch {
+    // A failed server action is not evidence that the cookies were cleared.
+  }
+  toaster.error(resolveClientAuthMessage("logoutFailed"));
 }
