@@ -129,8 +129,9 @@ export const updatePlantStatus = async (
  * Delete a plant (soft-delete to ARCHIVED)
  */
 export const deletePlant = async (id: string): Promise<void> => {
-  return fetcher<void>(`/api/v1/user/seller/plants/${id}`, {
+  return fetcher(`/api/v1/user/seller/plants/${id}`, {
     method: "DELETE",
+    responseType: "void",
   });
 };
 

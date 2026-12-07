@@ -1,5 +1,6 @@
 import { applyRetryCookies, readCookie, USER_XSRF_COOKIE, USER_XSRF_HEADER } from "./request-cookies";
 import { ApiError } from "./types";
+import { readSuccessfulJson, readSuccessfulBody } from "./read-successful-response";
 import { parseApiErrorResponse, readApiRetryMessage } from "./parse-api-error-response";
 import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
@@ -28,7 +29,7 @@ function resolveOidcLoginRedirectUrl(): string {
 export interface FetchOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
   strict?: boolean; // If true, redirects to /login on 401. Default: true
-  responseType?: "json" | "blob" | "text";
+  responseType?: "json" | "blob" | "text" | "void";
   unwrapData?: boolean; // If false, returns full response (with meta). Default: true
   /** @internal One-time CSRF bootstrap retry */
   csrfRetried?: boolean;
@@ -118,15 +119,13 @@ function refreshOidcSession(cookieHeader: string | null): Promise<Response> {
  * - Multi-Locale Support: Automatically injects x-locale header.
  * - Flexible Hooks: Supports request-level and global error callbacks.
  */
-export async function fetcher<T>(
+async function fetchResponse(
   endpoint: string,
-  options: FetchOptions = {}
-): Promise<T> {
+  options: Omit<FetchOptions, "responseType" | "unwrapData"> = {},
+): Promise<Response> {
   const {
     params,
     strict = true,
-    responseType = "json",
-    unwrapData = true,
     onAuthError,
     onError,
     csrfRetried = false,
@@ -219,7 +218,7 @@ export async function fetcher<T>(
 
           if (bootstrappedToken && bootstrappedToken !== previousToken) {
             headers.set(USER_XSRF_HEADER, bootstrappedToken);
-            return fetcher<T>(endpoint, {
+            return fetchResponse(endpoint, {
               ...options,
               csrfRetried: true,
               headers,
@@ -259,7 +258,7 @@ export async function fetcher<T>(
               if (isUnsafeMethod && newXsrf) headers.set(USER_XSRF_HEADER, newXsrf);
               else headers.delete(USER_XSRF_HEADER);
 
-              return fetcher<T>(endpoint, {
+              return fetchResponse(endpoint, {
                 ...options,
                 authRefreshRetried: true,
                 headers,
@@ -307,10 +306,8 @@ export async function fetcher<T>(
             } else if (!loginRedirectStarted) {
               loginRedirectStarted = true;
               window.location.href = loginUrl;
-              return {} as T;
-            } else {
-              return {} as T;
             }
+            throw apiError;
           }
         }
       }
@@ -330,34 +327,7 @@ export async function fetcher<T>(
       }
     }
 
-    if (response.status === 204) return {} as T;
-
-    // 6. Polymorphic Body Parsing
-    if (responseType === "blob") {
-      return (await response.blob()) as unknown as T;
-    }
-
-    if (responseType === "text") {
-      return (await response.text()) as unknown as T;
-    }
-
-    // Default to JSON with automatic unwrapping
-    const result: unknown = await response.json().catch(() => ({}));
-
-    if (unwrapData === false) {
-      return result as T;
-    }
-
-    if (
-      result &&
-      typeof result === "object" &&
-      "success" in result &&
-      "data" in result
-    ) {
-      return result.data as T;
-    }
-
-    return result as T;
+    return response;
   } catch (error) {
     if (error instanceof Response || error instanceof ApiError) throw error;
 
@@ -366,6 +336,21 @@ export async function fetcher<T>(
       0
     );
   }
+}
+
+type JsonFetchOptions = Omit<FetchOptions, "responseType"> & { responseType?: "json" };
+type BodyFetchOptions<T extends "blob" | "text" | "void"> =
+  Omit<FetchOptions, "responseType" | "unwrapData"> & { responseType: T };
+
+export function fetcher(endpoint: string, options: BodyFetchOptions<"blob">): Promise<Blob>;
+export function fetcher(endpoint: string, options: BodyFetchOptions<"text">): Promise<string>;
+export function fetcher(endpoint: string, options: BodyFetchOptions<"void">): Promise<void>;
+export function fetcher<T = unknown>(endpoint: string, options?: JsonFetchOptions): Promise<T>;
+export async function fetcher(endpoint: string, options: FetchOptions = {}): Promise<unknown> {
+  const { responseType = "json", unwrapData = true, ...requestOptions } = options;
+  const response = await fetchResponse(endpoint, requestOptions);
+  if (responseType === "json") return readSuccessfulJson(response, unwrapData);
+  return readSuccessfulBody(response, responseType);
 }
 
 export const api = fetcher;

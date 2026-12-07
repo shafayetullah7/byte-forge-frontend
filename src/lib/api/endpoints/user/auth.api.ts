@@ -20,8 +20,9 @@ export const authApi = {
   },
 
   logout: async (): Promise<void> => {
-    return fetcher<void>("/api/v1/user/auth/logout", {
+    return fetcher("/api/v1/user/auth/logout", {
       method: "POST",
+      responseType: "void",
     });
   },
 };

@@ -36,8 +36,9 @@ export const mediaApi = {
    * Delete a media file by ID
    */
   delete: async (id: string): Promise<void> => {
-    return fetcher<void>(`/api/v1/media/${id}`, {
+    return fetcher(`/api/v1/media/${id}`, {
       method: "DELETE",
+      responseType: "void",
     });
   },
 };

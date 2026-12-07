@@ -56,8 +56,9 @@ export const adminApi = {
      * Delete (soft delete) category
      */
     delete: async (id: string): Promise<void> => {
-      return fetcher<void>(`/api/v1/admin/tree-categories/${id}`, {
+      return fetcher(`/api/v1/admin/tree-categories/${id}`, {
         method: "DELETE",
+        responseType: "void",
       });
     },
   },

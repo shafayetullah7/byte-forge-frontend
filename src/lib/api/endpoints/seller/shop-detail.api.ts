@@ -236,8 +236,9 @@ export const sellerShopApi = {
    * Delete shop
    */
   delete: async (): Promise<void> => {
-    return fetcher<void>('/api/v1/user/seller/shops/my-shop', {
+    return fetcher('/api/v1/user/seller/shops/my-shop', {
       method: 'DELETE',
+      responseType: "void",
     });
   },
 

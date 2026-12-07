@@ -100,8 +100,9 @@ export const updateAddress = async (
  * Delete an address
  */
 export const deleteAddress = async (id: string): Promise<void> => {
-  await fetcher<void>(`${BASE_PATH}/${id}`, {
+  await fetcher(`${BASE_PATH}/${id}`, {
     method: "DELETE",
+    responseType: "void",
   });
   invalidateAddresses();
   invalidateAddressById(id);

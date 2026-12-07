@@ -88,8 +88,9 @@ export const updateCartItem = async (
  * Remove item from cart
  */
 export const removeCartItem = async (itemId: string): Promise<void> => {
-  return fetcher<void>(`/api/v1/user/buyer/cart/items/${itemId}`, {
+  return fetcher(`/api/v1/user/buyer/cart/items/${itemId}`, {
     method: "DELETE",
+    responseType: "void",
   });
 };
 
@@ -97,8 +98,9 @@ export const removeCartItem = async (itemId: string): Promise<void> => {
  * Clear entire cart
  */
 export const clearCart = async (): Promise<void> => {
-  return fetcher<void>("/api/v1/user/buyer/cart", {
+  return fetcher("/api/v1/user/buyer/cart", {
     method: "DELETE",
+    responseType: "void",
   });
 };
 
