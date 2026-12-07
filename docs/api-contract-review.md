@@ -99,9 +99,13 @@ In this integration batch, shipping-rate updates now refresh the seller rate lis
 - [x] Reviewed domain-specific request and response contracts listed above; intentional endpoint-specific validation retained.
 - [x] Shared pagination, error normalization, refresh and cookie retry mechanisms covered by tests; no wholesale transport rewrite.
 - [x] Latest verified source graph and strict lint clean (6bd4549).
-- [ ] Fresh CI for the integration regression batch, including both compilers, strict lint, tests, build and static graph.
+- [x] Fresh CI for the integration regression batch: [47806209242](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47806209242), 315 tests in 66 suites, both compilers, strict lint, build and static graph; all five application jobs passed.
 - [ ] Independent consolidated dependency candidate after its release-age gate opens; retain strict package policy.
 - [ ] Disposable-backend integration: authenticated buyer/seller flows, guest cart merge, checkout quote and order confirmation, review pagination and moderation, shop publishing and subscription transitions.
 - [ ] Live-provider staging acceptance: OIDC/cross-origin cookies, Stripe checkout/webhook/portal, Cloudinary upload and deletion, actual cross-tab account switching and logout isolation. Use test credentials and a disposable environment; no production writes.
 
 Do not equate mocked contracts and separate repository CI with end-to-end compatibility. Keep the remaining live/provider checks explicit for later authentication, deployment and comprehensive regression phases. No merge or deployment approval is implied.
+
+### 5.6 — Acceptance and security handoff
+
+The application-side contract consolidation and regression gates are complete at b44dc52; independent dependency candidate and real backend/provider acceptance remain open, not waived. Verified latest frontend 315/315 tests in 66 files, 0 lint warnings/errors. Backend dev de9c854 remains verified (671 tests, 13 jobs). Proceed with Phase 6 code-level authentication/security work without claiming release readiness. Track live integration in the later authentication/deployment/regression phases. See [security review](security-review.md).
