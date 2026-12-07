@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { getProducts, getProductById, getProductSummary, getProductOverview } from "./products.api";
 import { createPlantRequestSchema, updatePlantRequestSchema, plantStatusRequestSchema, validatePlantRequest } from "~/lib/plants/plant-contract";
 import type {
   PlantListResponse,
@@ -91,12 +92,18 @@ export const generatePlantDraft = async (
 export const invalidatePlant = (id: string) =>
   revalidate(getPlantById.keyFor(id));
 
-export const invalidatePlants = () => revalidate(getPlants.keyFor());
+export const invalidatePlants = () =>
+  revalidate(getPlants.key);
 
-export const invalidateAllPlantCaches = (id: string) => {
-  invalidatePlants();
-  invalidatePlant(id);
-};
+/** Plant mutations also affect the general seller product projections. */
+export const invalidateAllPlantCaches = (id: string) => Promise.all([
+  invalidatePlants(),
+  invalidatePlant(id),
+  revalidate(getProducts.key),
+  revalidate(getProductById.keyFor(id)),
+  revalidate(getProductSummary.keyFor(id)),
+  revalidate(getProductOverview.keyFor(id)),
+]);
 
 /**
  * Create a new plant
