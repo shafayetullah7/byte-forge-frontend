@@ -1,5 +1,5 @@
 import { normalizeBoundaryError } from "~/components/errors";
-import { action, useAction } from "@solidjs/router";
+import { useAction } from "@solidjs/router";
 import { Loading, createMemo, createSignal, Show, For } from "solid-js";
 import { Errored } from "solid-js";
 import Badge from "~/components/ui/Badge";
@@ -20,7 +20,6 @@ import {
   invalidateInventory,
   invalidateMovements,
 } from "~/lib/api/endpoints/seller/inventory.api";
-import { inventoryApi } from "~/lib/api/endpoints/seller/inventory.api";
 import type {
   VariantInventoryDetail,
   InventoryMovementFilter,
@@ -32,73 +31,7 @@ import AdjustStockModal from "../[productId]/inventory/components/AdjustStockMod
 import MarkDamagedModal from "../[productId]/inventory/components/MarkDamagedModal";
 import { useI18n } from "~/i18n";
 
-const restockVariantAction = action(async (data: { productId: string; variantId: string; quantity: number; reference?: string; note?: string }) => {
-  "use server";
-  try {
-    await inventoryApi.restock(data.productId, {
-      variantId: data.variantId,
-      quantity: data.quantity,
-      referenceType: data.reference || undefined,
-      reason: data.note || undefined,
-    });
-    return { success: true as const };
-  } catch (error) {
-    const apiError = error as { message?: string; statusCode?: number; validationErrors?: unknown };
-    return {
-      success: false as const,
-      error: {
-        message: apiError.message || "Failed to restock stock",
-        statusCode: apiError.statusCode,
-        validationErrors: apiError.validationErrors,
-      },
-    };
-  }
-}, "restock-variant-action");
-
-const adjustStockAction = action(async (data: { productId: string; variantId: string; quantityChange: number; reference?: string; note: string }) => {
-  "use server";
-  try {
-    await inventoryApi.adjust(data.productId, {
-      variantId: data.variantId,
-      quantityChange: data.quantityChange,
-      referenceType: data.reference || undefined,
-      reason: data.note || undefined,
-    });
-    return { success: true as const };
-  } catch (error) {
-    const apiError = error as { message?: string; statusCode?: number; validationErrors?: unknown };
-    return {
-      success: false as const,
-      error: {
-        message: apiError.message || "Failed to adjust stock",
-        statusCode: apiError.statusCode,
-        validationErrors: apiError.validationErrors,
-      },
-    };
-  }
-}, "adjust-stock-action");
-
-const markDamagedAction = action(async (data: { productId: string; variantId: string; quantity: number; note?: string }) => {
-  "use server";
-  try {
-    await inventoryApi.damaged(data.productId, {
-      variantId: data.variantId,
-      quantity: data.quantity,
-      reason: data.note || undefined,
-    });
-    return { success: true as const };
-  } catch (error) {
-    const apiError = error as { message?: string; statusCode?: number; validationErrors?: unknown };
-    return {
-      success: false as const,
-      error: {
-        message: apiError.message || "Failed to mark stock as damaged",
-        statusCode: apiError.statusCode,
-        validationErrors: apiError.validationErrors,
-      },
-    };
-  }
-}, "mark-damaged-action");
+import { restockVariantAction, adjustStockAction, markDamagedAction } from "./product-inventory-actions";
 
 export interface ProductInventoryPanelProps {
   productId: string;
