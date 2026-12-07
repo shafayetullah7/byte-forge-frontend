@@ -1,3 +1,5 @@
+import { draftTranslations } from "~/lib/seller/content-contract";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
 import { useNavigate, useParams, useAction, type RouteDefinition } from "@solidjs/router";
@@ -67,6 +69,8 @@ export default function SellerArticleEditorPage() {
 
   const coverUpload = useImageUpload({
     folder: "articles",
+    deleteReplacedMedia: false,
+    deleteFromServer: false,
     onSuccess: (id) => setCoverImageId(id),
     onClear: () => setCoverImageId(null),
   });
@@ -79,6 +83,8 @@ export default function SellerArticleEditorPage() {
     if (data.coverImage) {
       setCoverImageId(data.coverImage.id);
       coverUpload.seed(data.coverImage.id, data.coverImage.url);
+    } else {
+      coverUpload.clear();
     }
   });
 
@@ -122,7 +128,8 @@ export default function SellerArticleEditorPage() {
     const status = moderationStatus();
     return (status != null && isContentDeletable(status));
   };
-  const fieldsDisabled = () => !editable();
+  const mediaPending = () => coverUpload.isUploading() || coverUpload.isDeleting();
+  const fieldsDisabled = () => !editable() || busy() || mediaPending();
   const storefrontUrl = () => {
     const shop = shopQuery();
     const data = articleQuery()?.data;
@@ -154,13 +161,13 @@ export default function SellerArticleEditorPage() {
 
   const buildPayload = () => ({
     category: category() || null,
-    readMinutes: Number(readMinutes()) || 5,
+    readMinutes: readMinutes().trim() ? Number(readMinutes()) : null,
     coverImageId: coverImageId(),
-    translations: translations(),
+    translations: draftTranslations(translations()),
   });
 
   const handleSave = () => {
-    if (busy() || !editable()) return;
+    if (busy() || mediaPending() || !editable()) return;
     const draftErrors = validateArticleDraft(formState(), validationMessages());
     setErrors(draftErrors);
     if (Object.keys(draftErrors).length > 0) return;
@@ -173,6 +180,7 @@ export default function SellerArticleEditorPage() {
         ? await createTrigger(payload)
         : await updateTrigger({ id, payload });
       if (result?.success) {
+        await refreshContentCaches("article");
         toaster.success(t("seller.articles.saved"));
         if (creating && result.id) navigate(`/app/seller/articles/${result.id}`);
       } else {
@@ -182,7 +190,7 @@ export default function SellerArticleEditorPage() {
   };
 
   const handleSubmit = () => {
-    if (busy() || isNew() || !canSubmit()) return;
+    if (busy() || mediaPending() || isNew() || !canSubmit()) return;
     const submitErrors = validateArticleSubmit(formState(), validationMessages());
     setErrors(submitErrors);
     if (Object.keys(submitErrors).length > 0) {
@@ -200,6 +208,7 @@ export default function SellerArticleEditorPage() {
       }
 
       const result = await submitTrigger(id);
+      await refreshContentCaches("article");
       if (result?.success) toaster.success(t("seller.articles.submitted"));
       else toaster.error(result?.error?.message ?? t("common.error"));
     });
@@ -207,7 +216,7 @@ export default function SellerArticleEditorPage() {
 
   const handleLifecycleConfirm = () => {
     const action = pendingAction();
-    if (busy() || !action || isNew()) return;
+    if (busy() || mediaPending() || !action || isNew()) return;
     if (action === "archive" ? !canArchive() : !canDelete()) {
       setPendingAction(null);
       return;
@@ -218,6 +227,7 @@ export default function SellerArticleEditorPage() {
         ? await archiveTrigger(id)
         : await deleteTrigger(id);
       if (result?.success) {
+        await refreshContentCaches("article");
         toaster.success(action === "archive" ? t("seller.articles.archived") : t("seller.articles.deleted"));
         setPendingAction(null);
         if (action === "delete") navigate("/app/seller/articles");

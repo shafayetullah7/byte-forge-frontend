@@ -2,6 +2,7 @@ import { useAction, type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerArticles } from "~/lib/api/endpoints/seller/articles.api";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { getShop } from "~/lib/context/shop-context";
 import Button from "~/components/ui/Button";
 import { Select } from "~/components/ui/Select";
@@ -73,6 +74,8 @@ export default function SellerArticlesPage() {
           ? await archiveTrigger(pending.id)
           : await deleteTrigger(pending.id);
       if (result?.success) {
+        await refreshContentCaches("article");
+        if (page() > Math.max(1, totalPages())) setPage(Math.max(1, totalPages()));
         toaster.success(
           pending.type === "archive"
             ? t("seller.articles.archived")

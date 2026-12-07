@@ -61,9 +61,9 @@ export const invalidateAddressById = (id: string) =>
 /**
  * Invalidate all address-related caches
  */
-export const invalidateAllAddresses = () => {
-  revalidate(getAddresses.keyFor());
-};
+export const invalidateAllAddresses = () => Promise.allSettled([
+  getAddresses.key, getAddressById.key, calculatePriceBreakdown.key,
+].map(key => Promise.resolve().then(() => revalidate(key))));
 
 // ========================
 // Mutation Functions (write)

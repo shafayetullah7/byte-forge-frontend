@@ -1,6 +1,7 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
 import { ApiError } from "../../types";
+import { contentIdSchema, contentListSchema, createCampaignSchema, updateCampaignSchema, validateContentRequest } from "~/lib/seller/content-contract";
 import type {
   CreateCampaignPayload,
   SellerCampaignDetail,
@@ -16,7 +17,7 @@ export const getSellerCampaigns = query(
   async (params?: { page?: number; limit?: number; moderationStatus?: string }) => {
     "use server";
     return fetcher<SellerCampaignListResponse>(BASE_PATH, {
-      params: params as Record<string, string | number | undefined>,
+      params: validateContentRequest(contentListSchema, params ?? {}),
       unwrapData: false,
     });
   },
@@ -27,7 +28,7 @@ export const getSellerCampaign = query(
   async (id: string) => {
     "use server";
     try {
-      return await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${id}`, {
+      return await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}`, {
         unwrapData: false,
       });
     } catch (error) {
@@ -41,52 +42,47 @@ export const getSellerCampaign = query(
 export async function createSellerCampaign(payload: CreateCampaignPayload) {
   const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(BASE_PATH, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(validateContentRequest(createCampaignSchema, payload)),
     unwrapData: false,
   });
-  invalidateSellerCampaigns();
   return response.data;
 }
 
 export async function updateSellerCampaign(id: string, payload: UpdateCampaignPayload) {
-  const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${id}`, {
+  const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(validateContentRequest(updateCampaignSchema, payload)),
     unwrapData: false,
   });
-  invalidateSellerCampaign(id);
   return response.data;
 }
 
 export async function submitSellerCampaign(id: string) {
-  const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${id}/submit`, {
+  const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}/submit`, {
     method: "POST",
     unwrapData: false,
   });
-  invalidateSellerCampaign(id);
   return response.data;
 }
 
 export async function archiveSellerCampaign(id: string) {
-  const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${id}/archive`, {
+  const response = await fetcher<SuccessEnvelope<SellerCampaignDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}/archive`, {
     method: "POST",
     unwrapData: false,
   });
-  invalidateSellerCampaign(id);
   return response.data;
 }
 
 export async function deleteSellerCampaign(id: string) {
-  await fetcher<SuccessEnvelope<{ deleted: boolean }>>(`${BASE_PATH}/${id}`, {
+  await fetcher<SuccessEnvelope<{ deleted: boolean }>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}`, {
     method: "DELETE",
     unwrapData: false,
   });
-  invalidateSellerCampaigns();
 }
 
-export const invalidateSellerCampaigns = () => revalidate(getSellerCampaigns.keyFor());
+export const invalidateSellerCampaigns = () => revalidate(getSellerCampaigns.key);
 
 export const invalidateSellerCampaign = (id: string) => {
-  revalidate(getSellerCampaigns.keyFor());
+  revalidate(getSellerCampaigns.key);
   revalidate(getSellerCampaign.keyFor(id));
 };

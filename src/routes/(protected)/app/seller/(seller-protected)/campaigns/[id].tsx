@@ -1,3 +1,5 @@
+import { draftTranslations, campaignDateValue } from "~/lib/seller/content-contract";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
 import { useNavigate, useParams, useAction, type RouteDefinition } from "@solidjs/router";
@@ -86,6 +88,8 @@ export default function SellerCampaignEditorPage() {
 
   const bannerUpload = useImageUpload({
     folder: "campaigns",
+    deleteReplacedMedia: false,
+    deleteFromServer: false,
     onSuccess: (id) => setBannerId(id),
     onClear: () => setBannerId(null),
   });
@@ -101,6 +105,8 @@ export default function SellerCampaignEditorPage() {
     if (data.banner) {
       setBannerId(data.banner.id);
       bannerUpload.seed(data.banner.id, data.banner.url);
+    } else {
+      bannerUpload.clear();
     }
   });
 
@@ -144,7 +150,8 @@ export default function SellerCampaignEditorPage() {
     const status = moderationStatus();
     return (status != null && isContentDeletable(status));
   };
-  const fieldsDisabled = () => !editable();
+  const mediaPending = () => bannerUpload.isUploading() || bannerUpload.isDeleting();
+  const fieldsDisabled = () => !editable() || busy() || mediaPending();
   const storefrontUrl = () => {
     const shop = shopQuery();
     const data = campaignQuery()?.data;
@@ -200,14 +207,14 @@ export default function SellerCampaignEditorPage() {
     type: type(),
     bannerId: bannerId(),
     discountPercent: type() === "DISCOUNT" && discountPercent() ? Number(discountPercent()) : null,
-    startDate: new Date(startDate()).toISOString(),
-    endDate: new Date(endDate()).toISOString(),
+    startDate: campaignDateValue(startDate(), campaignQuery()?.data.startDate),
+    endDate: campaignDateValue(endDate(), campaignQuery()?.data.endDate),
     productIds: productIds(),
-    translations: translations(),
+    translations: draftTranslations(translations()),
   });
 
   const handleSave = () => {
-    if (busy() || !editable()) return;
+    if (busy() || mediaPending() || !editable()) return;
     const draftErrors = validateCampaignDraft(formState(), validationMessages());
     setErrors(draftErrors);
     if (Object.keys(draftErrors).length > 0) return;
@@ -220,6 +227,7 @@ export default function SellerCampaignEditorPage() {
         ? await createTrigger(payload)
         : await updateTrigger({ id, payload });
       if (result?.success) {
+        await refreshContentCaches("campaign");
         toaster.success(t("seller.campaigns.saved"));
         if (creating && result.id) navigate(`/app/seller/campaigns/${result.id}`);
       } else {
@@ -229,7 +237,7 @@ export default function SellerCampaignEditorPage() {
   };
 
   const handleSubmit = () => {
-    if (busy() || isNew() || !canSubmit()) return;
+    if (busy() || mediaPending() || isNew() || !canSubmit()) return;
     const submitErrors = validateCampaignSubmit(formState(), validationMessages());
     setErrors(submitErrors);
     if (Object.keys(submitErrors).length > 0) {
@@ -247,6 +255,7 @@ export default function SellerCampaignEditorPage() {
       }
 
       const result = await submitTrigger(id);
+      await refreshContentCaches("campaign");
       if (result?.success) toaster.success(t("seller.campaigns.submitted"));
       else toaster.error(result?.error?.message ?? t("common.error"));
     });
@@ -254,7 +263,7 @@ export default function SellerCampaignEditorPage() {
 
   const handleLifecycleConfirm = () => {
     const action = pendingAction();
-    if (busy() || !action || isNew()) return;
+    if (busy() || mediaPending() || !action || isNew()) return;
     if (action === "archive" ? !canArchive() : !canDelete()) {
       setPendingAction(null);
       return;
@@ -265,6 +274,7 @@ export default function SellerCampaignEditorPage() {
         ? await archiveTrigger(id)
         : await deleteTrigger(id);
       if (result?.success) {
+        await refreshContentCaches("campaign");
         toaster.success(action === "archive" ? t("seller.campaigns.archived") : t("seller.campaigns.deleted"));
         setPendingAction(null);
         if (action === "delete") navigate("/app/seller/campaigns");

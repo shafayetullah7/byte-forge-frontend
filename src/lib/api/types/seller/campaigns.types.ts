@@ -51,7 +51,7 @@ export interface CreateCampaignPayload {
   };
 }
 
-export type UpdateCampaignPayload = Partial<CreateCampaignPayload>;
+export type UpdateCampaignPayload = Omit<Partial<CreateCampaignPayload>, "translations"> & { translations?: Partial<SellerCampaignTranslations> };
 
 export interface SellerCampaignListResponse {
   success: boolean;

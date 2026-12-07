@@ -44,7 +44,7 @@ export interface CreateArticlePayload {
   };
 }
 
-export type UpdateArticlePayload = Partial<CreateArticlePayload>;
+export type UpdateArticlePayload = Omit<Partial<CreateArticlePayload>, "translations"> & { translations?: Partial<SellerArticleTranslations> };
 
 export interface SellerArticleListResponse {
   success: boolean;
