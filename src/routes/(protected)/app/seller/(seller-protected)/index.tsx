@@ -1,15 +1,15 @@
 import { type RouteDefinition } from "@solidjs/router";
-import { Show , createMemo } from "solid-js";
+import { Show, For, createMemo } from "solid-js";
 import { SubscriptionDashboardBanner } from "~/components/seller/SubscriptionDashboardBanner";
 import { useI18n } from "~/i18n";
 import { getSellerAnalyticsOverview } from "~/lib/api/endpoints/seller/analytics.api";
 import { getShopStatus } from "~/lib/context/shop-context";
-import { formatPrice } from "~/lib/plants/plant-display";
+import { formatAnalyticsRevenue } from "~/lib/seller/analytics-display";
 
 export const route = {
   preload: async () => {
     const shop = await getShopStatus();
-    if (shop) getSellerAnalyticsOverview();
+    if (shop) await getSellerAnalyticsOverview();
   },
 } satisfies RouteDefinition;
 
@@ -36,6 +36,7 @@ export default function SellerDashboard() {
         }
       >
         {(data) => (
+          <div class="space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="bg-white dark:bg-forest-800 p-6 rounded-xl border border-gray-200 dark:border-forest-700 shadow-sm">
               <h3 class="text-sm font-medium text-gray-500 mb-2">{t("seller.dashboard.orders30d")}</h3>
@@ -43,7 +44,7 @@ export default function SellerDashboard() {
                 {data().ordersLast30Days.count}
               </p>
               <p class="text-sm text-gray-500 mt-1">
-                {formatPrice(Number(data().ordersLast30Days.revenue))}
+                {t("seller.dashboard.completedRevenue")}: {formatAnalyticsRevenue(data().ordersLast30Days.revenue)}
               </p>
             </div>
             <div class="bg-white dark:bg-forest-800 p-6 rounded-xl border border-gray-200 dark:border-forest-700 shadow-sm">
@@ -64,6 +65,22 @@ export default function SellerDashboard() {
                 {data().publishedArticlesCount}
               </p>
             </div>
+          </div>
+          <section class="rounded-xl border border-gray-200 dark:border-forest-700 bg-white dark:bg-forest-800 p-6 shadow-sm">
+            <h2 class="text-lg font-semibold mb-1">{t("seller.dashboard.topProducts")}</h2>
+            <p class="text-sm text-gray-500 mb-4">{t("seller.dashboard.topProductsHint")}</p>
+            <For each={data().topProducts} fallback={<p class="text-sm text-gray-500">{t("seller.dashboard.noProductSales")}</p>}>
+              {(product) => (
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 dark:border-forest-700 py-3">
+                  <span class="font-medium">{product.name}</span>
+                  <div class="flex flex-wrap gap-4 text-sm tabular-nums">
+                    <span>{t("seller.dashboard.unitsSold")}: {product.unitsSold.toLocaleString()}</span>
+                    <span>{formatAnalyticsRevenue(product.revenue)}</span>
+                  </div>
+                </div>
+              )}
+            </For>
+          </section>
           </div>
         )}
       </Show>

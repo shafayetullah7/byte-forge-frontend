@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { invalidateSellerAnalytics } from "./analytics.api";
 import { ApiError } from "../../types";
 import { sellerOrderStatusSchema, sellerOrderShipSchema, sellerOrderCancelSchema, validateSellerOrderRequest } from "~/lib/orders/seller-order-contract";
 import type {
@@ -94,6 +95,7 @@ export const cancelSellerOrder = async (
 export const invalidateSellerOrders = () => Promise.allSettled([
   revalidate(getSellerOrders.key),
   revalidate(getSellerOrderStats.keyFor()),
+  Promise.resolve().then(invalidateSellerAnalytics),
 ]);
 
 export const invalidateSellerOrderDetail = (orderId: string) =>
