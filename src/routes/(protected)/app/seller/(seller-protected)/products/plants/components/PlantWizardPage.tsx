@@ -1,19 +1,16 @@
 import { normalizeBoundaryError } from "~/components/errors";
 import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
 import { createStore } from "solid-js";
-import { action, useAction, useNavigate, useSearchParams } from "@solidjs/router";
+import { useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
 import { slugify } from "~/lib/utils/slugify";
 import Button from "~/components/ui/Button";
 import { usePlantSelectOptions } from "~/lib/plants/plantSelectOptions";
-import { collectPlantValidationErrors, findFirstStepWithError, stepHasValidationErrors, type FormErrors } from "~/lib/plants/plant-wizard-validation";
+import { collectPlantValidationErrors, stepHasValidationErrors, type FormErrors } from "~/lib/plants/plant-wizard-validation";
+import { usePlantWizardSubmission } from "~/lib/plants/usePlantWizardSubmission";
 import { useImageUpload } from "~/lib/hooks/useImageUpload";
-import { toaster } from "~/components/ui/Toast";
-import { createPlant, invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
-import { ApiError } from "~/lib/api";
-import { readApiErrorCode } from "~/lib/api/read-api-error-code";
 import { usePlantAiDraft } from "~/lib/plants/usePlantAiDraft";
 import { PlantAiDraftCard } from "./PlantAiDraftCard";
 import { SunIcon, ChevronLeftIcon, SpinnerIcon } from "~/components/icons";
@@ -26,55 +23,11 @@ import { Step5CareProfile } from "../new/Step5CareProfile";
 import { Step6Care } from "../new/Step6Care";
 import { Step7Preview } from "../new/Step7Preview";
 import type { PlantFormState } from "~/lib/types/plant-form";
-import { createEmptyVariant, toCreatePlantDto, createEmptyForm } from "~/lib/types/plant-form";
-import { PRODUCT_STATUS, type PlantStatus } from "~/lib/api/types/seller.types";
-
-// ========================
-// Server Action
-// ========================
-
-interface SavePlantActionData {
-  dto: Record<string, unknown>;
-  saveAsDraft: boolean;
-}
-
-const savePlantAction = action(async (data: SavePlantActionData) => {
-  "use server";
-  try {
-    if (data.saveAsDraft) {
-      (data.dto as { status?: string }).status = PRODUCT_STATUS.DRAFT;
-    } else {
-      (data.dto as { status?: string }).status = PRODUCT_STATUS.ACTIVE;
-    }
-
-    const created = await createPlant(
-      data.dto as unknown as import("~/lib/api/types/seller.types").CreatePlantRequest,
-    );
-    return { success: true, id: created.id };
-  } catch (error: unknown) {
-    const apiError = error as ApiError;
-    const apiResponse = apiError.response;
-    return {
-      success: false,
-      error: {
-        message:
-          apiError.response?.message ?? apiError.message ?? "Failed to save plant",
-        statusCode: apiError.statusCode,
-        code: readApiErrorCode(apiResponse),
-        validationErrors:
-          apiResponse?.error &&
-          typeof apiResponse.error === "object" &&
-          "validationErrors" in apiResponse.error
-            ? apiResponse.error.validationErrors
-            : apiResponse?.validationErrors,
-      },
-    };
-  }
-}, "save-plant-action");
+import { createEmptyVariant, createEmptyForm } from "~/lib/types/plant-form";
+import type { PlantStatus } from "~/lib/api/types/seller.types";
 
 export function PlantWizardPage() {
   const { t, locale } = useI18n();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   // Wizard-scoped reference data: no deferStream (parent wizard already gates render).
@@ -115,12 +68,6 @@ export function PlantWizardPage() {
   // ---- Form State ----
   const [errors, setErrors] = createSignal<FormErrors>({});
   const [isSlugManual, setIsSlugManual] = createSignal(false);
-  const [validationErrors, setValidationErrors] = createSignal<{ field: string; message: string }[]>([]);
-
-  // ---- Server Action ----
-  const savePlantTrigger = useAction(savePlantAction);
-  const [isSubmitting, setIsSubmitting] = createSignal(false);
-  const [plantCreated, setPlantCreated] = createSignal(false);
 
   const [form, setForm] = createStore<PlantFormState>(createEmptyForm());
   // Thumbnail upload — hook handles upload logic, state syncs to form via callbacks
@@ -168,34 +115,6 @@ export function PlantWizardPage() {
       }
     }
   });
-
-  // ---- Handle submission result ----
-  const handleSaveResult = (result: Awaited<ReturnType<typeof savePlantTrigger>>) => {
-    if (!result) return;
-
-    if (result.success === true) {
-      setPlantCreated(true);
-      setValidationErrors([]);
-      const plantId = result.id;
-      if (plantId) {
-        invalidatePlants();
-        toaster.success(t("seller.products.newPlant.plantCreated"));
-        navigate(`/app/seller/products/plants/${plantId}`);
-      }
-    } else if (result.success === false && result.error) {
-      const errs = result.error.validationErrors;
-      if (errs && errs.length > 0) {
-        setValidationErrors(errs);
-      } else {
-        setValidationErrors([]);
-        const msg =
-          result.error.code === "QUOTA_EXCEEDED"
-            ? t("seller.products.newPlant.preVerificationDraftCapReached")
-            : result.error.message || t("seller.products.newPlant.createFailed");
-        toaster.error(msg);
-      }
-    }
-  };
 
   // Computed slug
   const computedSlug = createMemo(() => slugify(form.translations.en.name));
@@ -333,43 +252,8 @@ export function PlantWizardPage() {
     }
   });
 
-  const validateAll = (): FormErrors => {
-    const newErrors = collectValidationErrors();
-    setErrors(newErrors);
-    return newErrors;
-  };
-
-  // ---- Submission ----
-  const handleSubmit = async (saveAsDraft: boolean) => {
-    if (isSubmitting() || plantCreated()) return;
-    const allErrors = validateAll();
-    if (Object.keys(allErrors).length > 0 && !saveAsDraft) {
-      const firstErrorStep = findFirstStepWithError(allErrors);
-      goToStep(firstErrorStep);
-      toaster.error(`${Object.keys(allErrors).length} ${t("seller.products.newPlant.fieldsNeedAttention")}`);
-      return;
-    }
-
-    if (saveAsDraft && allErrors["thumbnail"]) {
-      toaster.error(t("seller.products.newPlant.thumbnailRequired"));
-      return;
-    }
-
-    const dto = toCreatePlantDto({
-      ...form,
-      slug: effectiveSlug().trim(),
-    });
-    setIsSubmitting(true);
-    setValidationErrors([]);
-    try {
-      const result = await savePlantTrigger({ dto, saveAsDraft });
-      handleSaveResult(result);
-    } catch (error) {
-      toaster.error(error instanceof Error ? error.message : t("seller.products.newPlant.createFailed"));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const { isSubmitting, plantCreated, validationErrors, handleSubmit } =
+    usePlantWizardSubmission({ form, effectiveSlug, collectValidationErrors, setErrors, goToStep, t });
 
   // ---- Step Titles for Navigation ----
   const stepTitle = () => stepTitles()[currentStep() - 1];
