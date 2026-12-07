@@ -7,6 +7,7 @@ import { I18nContext, createI18n, type Locale } from "~/i18n";
 import { ThemeProvider, Theme } from "~/lib/context/theme-context";
 import { getRequestEvent, isServer } from "@solidjs/web";
 import { AutoTokenRefreshProvider } from "~/lib/hooks/useTokenRefresh";
+import { SessionIsolationProvider } from "~/lib/auth/SessionIsolationProvider";
 import "./app.css";
 
 function getInitialLocale(): Locale {
@@ -85,6 +86,7 @@ export default function App() {
                   </div>
                 }
               >
+                <SessionIsolationProvider />
                 <AutoTokenRefreshProvider />
                 {props.children}
                 <Toaster />
