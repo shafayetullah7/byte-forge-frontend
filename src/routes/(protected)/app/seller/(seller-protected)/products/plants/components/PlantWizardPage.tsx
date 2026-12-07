@@ -7,7 +7,8 @@ import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
 import { slugify } from "~/lib/utils/slugify";
 import Button from "~/components/ui/Button";
-import { type SelectOption } from "~/components/ui/Select";
+import { usePlantSelectOptions } from "~/lib/plants/plantSelectOptions";
+import { collectPlantValidationErrors, findFirstStepWithError, stepHasValidationErrors, type FormErrors } from "~/lib/plants/plant-wizard-validation";
 import { useImageUpload } from "~/lib/hooks/useImageUpload";
 import { toaster } from "~/components/ui/Toast";
 import { createPlant, generatePlantDraft, getPlantAiDraftStatus, invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
@@ -32,14 +33,6 @@ import { Step7Preview } from "../new/Step7Preview";
 import type { PlantFormState } from "~/lib/types/plant-form";
 import { createEmptyVariant, toCreatePlantDto, createEmptyForm } from "~/lib/types/plant-form";
 import { PRODUCT_STATUS, type PlantStatus } from "~/lib/api/types/seller.types";
-
-// ========================
-// Types
-// ========================
-
-interface FormErrors {
-  [key: string]: string;
-}
 
 // ========================
 // Server Action
@@ -105,83 +98,19 @@ export function PlantWizardPage() {
 
   const plantAiEnabled = createMemo(() => plantAiStatus()?.enabled === true);
 
-  // ---- Translated Select Options ----
-  const lightOptions = createMemo<SelectOption[]>(() => [
-    { value: "LOW", label: t("seller.products.newPlant.lightLow") },
-    { value: "MEDIUM", label: t("seller.products.newPlant.lightMedium") },
-    { value: "BRIGHT_INDIRECT", label: t("seller.products.newPlant.lightBrightIndirect") },
-    { value: "DIRECT", label: t("seller.products.newPlant.lightDirect") },
-  ]);
-
-  const wateringOptions = createMemo<SelectOption[]>(() => [
-    { value: "DAILY", label: t("seller.products.newPlant.wateringDaily") },
-    { value: "WEEKLY", label: t("seller.products.newPlant.wateringWeekly") },
-    { value: "BI_WEEKLY", label: t("seller.products.newPlant.wateringBiWeekly") },
-    { value: "MONTHLY", label: t("seller.products.newPlant.wateringMonthly") },
-  ]);
-
-  const humidityOptions = createMemo<SelectOption[]>(() => [
-    { value: "LOW", label: t("seller.products.newPlant.humidityLow") },
-    { value: "MEDIUM", label: t("seller.products.newPlant.humidityMedium") },
-    { value: "HIGH", label: t("seller.products.newPlant.humidityHigh") },
-  ]);
-
-  const careDifficultyOptions = createMemo<SelectOption[]>(() => [
-    { value: "BEGINNER", label: t("seller.products.newPlant.careBeginner") },
-    { value: "INTERMEDIATE", label: t("seller.products.newPlant.careIntermediate") },
-    { value: "EXPERT", label: t("seller.products.newPlant.careExpert") },
-  ]);
-
-  const growthRateOptions = createMemo<SelectOption[]>(() => [
-    { value: "SLOW", label: t("seller.products.newPlant.growthSlow") },
-    { value: "MODERATE", label: t("seller.products.newPlant.growthModerate") },
-    { value: "FAST", label: t("seller.products.newPlant.growthFast") },
-  ]);
-
-  const growthStageOptions = createMemo<SelectOption[]>(() => [
-    { value: "SEEDLING", label: t("seller.products.newPlant.stageSeedling") },
-    { value: "JUVENILE", label: t("seller.products.newPlant.stageJuvenile") },
-    { value: "MATURE", label: t("seller.products.newPlant.stageMature") },
-    { value: "CUTTING", label: t("seller.products.newPlant.stageCutting") },
-  ]);
-
-  const plantFormOptions = createMemo<SelectOption[]>(() => [
-    { value: "UPRIGHT", label: t("seller.products.newPlant.formUpright") },
-    { value: "TRAILING", label: t("seller.products.newPlant.formTrailing") },
-    { value: "BUSHY", label: t("seller.products.newPlant.formBushy") },
-    { value: "CLIMBING", label: t("seller.products.newPlant.formClimbing") },
-    { value: "ROSETTE", label: t("seller.products.newPlant.formRosette") },
-  ]);
-
-  const variegationOptions = createMemo<SelectOption[]>(() => [
-    { value: "NONE", label: t("seller.products.newPlant.varNone") },
-    { value: "VARIEGATED", label: t("seller.products.newPlant.varVariegated") },
-    { value: "SEMI_VARIEGATED", label: t("seller.products.newPlant.varSemiVariegated") },
-    { value: "ALBO", label: t("seller.products.newPlant.varAlbo") },
-    { value: "AUREO", label: t("seller.products.newPlant.varAureo") },
-  ]);
-
-  const leafDensityOptions = createMemo<SelectOption[]>(() => [
-    { value: "SPARSE", label: t("seller.products.newPlant.densitySparse") },
-    { value: "MODERATE", label: t("seller.products.newPlant.densityModerate") },
-    { value: "DENSE", label: t("seller.products.newPlant.densityDense") },
-  ]);
-
-  const propagationTypeOptions = createMemo<SelectOption[]>(() => [
-    { value: "CUTTING", label: t("seller.products.newPlant.propCutting") },
-    { value: "SEED", label: t("seller.products.newPlant.propSeed") },
-    { value: "TISSUE_CULTURE", label: t("seller.products.newPlant.propTissueCulture") },
-    { value: "AIR_LAYER", label: t("seller.products.newPlant.propAirLayer") },
-    { value: "DIVISION", label: t("seller.products.newPlant.propDivision") },
-  ]);
-
-  const containerTypeOptions = createMemo<SelectOption[]>(() => [
-    { value: "NURSERY_POT", label: t("seller.products.newPlant.contNurseryPot") },
-    { value: "DECORATIVE_POT", label: t("seller.products.newPlant.contDecorativePot") },
-    { value: "HANGING_BASKET", label: t("seller.products.newPlant.contHangingBasket") },
-    { value: "TERRARIUM", label: t("seller.products.newPlant.contTerrarium") },
-    { value: "GROW_BAG", label: t("seller.products.newPlant.contGrowBag") },
-  ]);
+  const {
+    lightOptions,
+    wateringOptions,
+    humidityOptions,
+    careDifficultyOptions,
+    growthRateOptions,
+    growthStageOptions,
+    plantFormOptions,
+    variegationOptions,
+    leafDensityOptions,
+    propagationTypeOptions,
+    containerTypeOptions,
+  } = usePlantSelectOptions(t);
 
   // ---- Wizard State ----
   const [currentStep, setCurrentStep] = createSignal(1);
@@ -465,68 +394,9 @@ export function PlantWizardPage() {
   };
 
   // ---- Full Validation ----
-  const collectValidationErrors = (): FormErrors => {
-    const newErrors: FormErrors = {};
-
-    if (!form.thumbnail.id) {
-      newErrors["thumbnail"] = t("seller.products.newPlant.thumbnailRequired");
-    }
-    if (!form.translations.en.name.trim()) newErrors["en.name"] = t("seller.products.newPlant.nameRequired");
-    else if (form.translations.en.name.length < 3) newErrors["en.name"] = t("seller.products.newPlant.nameTooShort");
-    else if (form.translations.en.name.length > 255) newErrors["en.name"] = t("seller.products.newPlant.nameTooLong");
-    if (form.translations.en.shortDescription.length > 500) newErrors["en.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
-
-    if (form.translations.bn.name.trim()) {
-      if (form.translations.bn.name.length < 3) newErrors["bn.name"] = t("seller.products.newPlant.nameTooShort");
-      else if (form.translations.bn.name.length > 255) newErrors["bn.name"] = t("seller.products.newPlant.nameTooLong");
-    }
-    if (form.translations.bn.shortDescription.length > 500) newErrors["bn.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
-
-    const currentSlug = effectiveSlug().trim();
-    if (currentSlug) {
-      if (currentSlug.length < 3) newErrors["slug"] = t("seller.products.newPlant.slugTooShort");
-      else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentSlug)) newErrors["slug"] = t("seller.products.newPlant.slugInvalid");
-    }
-
-    if (!form.plantDetails.categoryId.trim()) newErrors["categoryId"] = t("seller.products.newPlant.categoryRequired");
-
-    if (form.variants.length === 0) newErrors["variants"] = t("seller.products.newPlant.atLeastOneVariant");
-    let baseCount = 0;
-    form.variants.forEach((v, i) => {
-      if (v.isBase) baseCount++;
-      if (v.price === "" || v.price <= 0) newErrors[`variants.${i}.price`] = t("seller.products.newPlant.priceRequired");
-    });
-    if (baseCount !== 1) newErrors["baseVariant"] = t("seller.products.newPlant.exactlyOneBase");
-
-    if (!form.plantDetails.lightRequirement) newErrors["lightRequirement"] = t("seller.products.newPlant.lightRequired");
-    if (!form.plantDetails.wateringFrequency) newErrors["wateringFrequency"] = t("seller.products.newPlant.wateringRequired");
-    if (!form.plantDetails.humidityLevel) newErrors["humidityLevel"] = t("seller.products.newPlant.humidityRequired");
-    if (!form.plantDetails.careDifficulty) newErrors["careDifficulty"] = t("seller.products.newPlant.careDifficultyRequired");
-
-    return newErrors;
-  };
+  const collectValidationErrors = () => collectPlantValidationErrors(form, effectiveSlug(), t);
 
   const validationErrorKeys = createMemo(() => Object.keys(collectValidationErrors()));
-
-  const stepHasValidationErrors = (stepNum: number, keys: string[]): boolean => {
-    const step1Keys = ["thumbnail", "slug", "en.name", "en.shortDescription", "bn.name", "bn.shortDescription"];
-    const step2Keys = ["categoryId"];
-    const step4Keys = ["variants", "baseVariant"];
-    const step5Keys = ["lightRequirement", "wateringFrequency", "humidityLevel", "careDifficulty"];
-
-    switch (stepNum) {
-      case 1:
-        return keys.some((k) => step1Keys.includes(k));
-      case 2:
-        return keys.some((k) => step2Keys.includes(k));
-      case 4:
-        return keys.some((k) => step4Keys.includes(k) || k.startsWith("variants."));
-      case 5:
-        return keys.some((k) => step5Keys.includes(k));
-      default:
-        return false;
-    }
-  };
 
   createEffect(validationErrorKeys, (keys) => {
     for (let i = 1; i <= 6; i++) {
@@ -538,20 +408,6 @@ export function PlantWizardPage() {
     const newErrors = collectValidationErrors();
     setErrors(newErrors);
     return newErrors;
-  };
-
-  const findFirstStepWithError = (errs: FormErrors): number => {
-    const step1Keys = ["thumbnail", "slug", "en.name", "en.shortDescription", "bn.name", "bn.shortDescription"];
-    const step2Keys = ["categoryId"];
-    const step4Keys = ["variants", "baseVariant"];
-    const step5Keys = ["lightRequirement", "wateringFrequency", "humidityLevel", "careDifficulty"];
-
-    const keys = Object.keys(errs);
-    if (keys.some(k => step1Keys.includes(k))) return 1;
-    if (keys.some(k => step2Keys.includes(k))) return 2;
-    if (keys.some(k => step4Keys.includes(k) || k.startsWith("variants."))) return 4;
-    if (keys.some(k => step5Keys.includes(k))) return 5;
-    return 1;
   };
 
   // ---- Submission ----
