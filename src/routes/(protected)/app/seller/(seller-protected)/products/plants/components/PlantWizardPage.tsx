@@ -1,10 +1,9 @@
-import { resolveSelectedTags } from "~/lib/plants/catalog-reference-data";
+import { resolveCategoryName, resolveSelectedTags } from "~/lib/plants/catalog-reference-data";
 import { normalizeBoundaryError } from "~/components/errors";
 import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
 import { createStore } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
-import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
 import { slugify } from "~/lib/utils/slugify";
 import Button from "~/components/ui/Button";
@@ -122,21 +121,7 @@ export function PlantWizardPage() {
   const effectiveSlug = createMemo(() => isSlugManual() ? form.slug : computedSlug());
 
   // ---- Resolved Display Data (for Preview) ----
-  const resolvedCategoryName = createMemo(() => {
-    const catId = form.plantDetails.categoryId;
-    if (!catId || !categoryTree()) return "";
-    const find = (cats: CategoryTree[]): string => {
-      for (const c of cats) {
-        if (c.id === catId) return c.name;
-        if (c.children) {
-          const found = find(c.children);
-          if (found) return found;
-        }
-      }
-      return "";
-    };
-    return find(categoryTree()!);
-  });
+  const resolvedCategoryName = createMemo(() => resolveCategoryName(categoryTree(), form.plantDetails.categoryId));
 
   const resolvedTags = createMemo(() => resolveSelectedTags(tags(), form.plantDetails.tagIds));
 

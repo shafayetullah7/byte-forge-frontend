@@ -46,3 +46,33 @@ export function buildTagNameLookup(groups: readonly TagGroupOption[] | undefined
   for (const tag of flattenTagGroups(groups)) names[tag.id] = tag.name;
   return names;
 }
+
+/** Build a tree from flat category records, treating missing parents as roots. */
+export function buildCategoryTree(flat: readonly CategoryTree[]): CategoryTree[] {
+  const map = new Map<string, CategoryTree>();
+  const roots: CategoryTree[] = [];
+  for (const item of flat) map.set(item.id, { ...item, children: [] });
+  for (const item of flat) {
+    const node = map.get(item.id);
+    if (!node) continue;
+    const parent = item.parentId ? map.get(item.parentId) : undefined;
+    if (parent) {
+      if (!parent.children) parent.children = [];
+      parent.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+  return roots;
+}
+
+/** Resolve a category name without assuming a loaded reference tree. */
+export function resolveCategoryName(nodes: readonly CategoryTree[] | undefined | null, id: string): string {
+  if (!id || !nodes) return "";
+  for (const category of nodes) {
+    if (category.id === id) return category.name;
+    const found = resolveCategoryName(category.children, id);
+    if (found) return found;
+  }
+  return "";
+}

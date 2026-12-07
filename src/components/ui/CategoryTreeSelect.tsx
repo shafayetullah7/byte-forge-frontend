@@ -1,4 +1,4 @@
-import { flattenCategoryTree } from "~/lib/plants/catalog-reference-data";
+import { buildCategoryTree, flattenCategoryTree } from "~/lib/plants/catalog-reference-data";
 import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { ChevronDownIcon, CheckIcon, FolderIcon } from "~/components/icons";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
@@ -23,26 +23,6 @@ export interface CategoryTreeSelectProps {
   size?: FieldSize;
 }
 
-function buildTree(flat: CategoryTree[]): CategoryTree[] {
-  const map = new Map<string, CategoryTree>();
-  const roots: CategoryTree[] = [];
-
-  for (const item of flat) {
-    map.set(item.id, { ...item, children: item.children ?? [] });
-  }
-  for (const item of flat) {
-    const node = map.get(item.id)!;
-    if (item.parentId && map.has(item.parentId)) {
-      const parent = map.get(item.parentId)!;
-      if (!parent.children) parent.children = [];
-      parent.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  return roots;
-}
-
 function getIconColor(level: number): string {
   if (level === 0) return "text-forest-600 dark:text-forest-400";
   if (level === 1) return "text-amber-500 dark:text-amber-400";
@@ -57,7 +37,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
     const cats = props.categories;
     if (!cats || cats.length === 0) return [];
     const hasNestedChildren = cats.some((c) => c.children && c.children.length > 0);
-    const tree = hasNestedChildren ? cats : buildTree(cats);
+    const tree = hasNestedChildren ? cats : buildCategoryTree(cats);
     return flattenCategoryTree(tree).map(({ id, name, level }) => ({ id, name, level }));
   });
 
@@ -72,7 +52,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
   );
 
   const displayLabel = createMemo(() =>
-    selectedNode() ? selectedNode()!.name : (props.placeholder || "Select a category")
+    selectedNode()?.name ?? (props.placeholder || "Select a category")
   );
 
   onSettled(() => {

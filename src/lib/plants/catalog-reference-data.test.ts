@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
-import { flattenCategoryTree, toCategoryOptions, flattenTagGroups, resolveSelectedTags, buildTagNameLookup, type TagGroupOption } from "./catalog-reference-data";
+import { buildCategoryTree, resolveCategoryName, flattenCategoryTree, toCategoryOptions, flattenTagGroups, resolveSelectedTags, buildTagNameLookup, type TagGroupOption } from "./catalog-reference-data";
 
 const leaf: CategoryTree = { id: "leaf", name: "Ferns", slug: "ferns", parentId: "root", childrenCount: 0, children: null };
 const root: CategoryTree = { id: "root", name: "Plants", slug: "plants", parentId: null, childrenCount: 1, children: [leaf] };
@@ -34,5 +34,24 @@ describe("catalog reference data", () => {
     ]);
     expect(resolveSelectedTags(groups, [])).toEqual([]);
     expect(buildTagNameLookup(groups)).toEqual({ a: "Shade", b: "Easy" });
+  });
+});
+
+describe("nullable category data", () => {
+  it("resolves nested names and handles missing trees and IDs", () => {
+    expect(resolveCategoryName([root], "leaf")).toBe("Ferns");
+    expect(resolveCategoryName([root], "unknown")).toBe("");
+    expect(resolveCategoryName(undefined, "leaf")).toBe("");
+    expect(resolveCategoryName([root], "")).toBe("");
+  });
+
+  it("rebuilds flat trees without mutating source records and retains orphan roots", () => {
+    const parent = { ...root, children: [] };
+    const orphan = { ...leaf, id: "orphan", parentId: "missing" };
+    const tree = buildCategoryTree([parent, leaf, orphan]);
+    expect(tree.map(node => node.id)).toEqual(["root", "orphan"]);
+    expect(tree[0].children?.map(node => node.id)).toEqual(["leaf"]);
+    expect(parent.children).toEqual([]);
+    expect(leaf.children).toBeNull();
   });
 });

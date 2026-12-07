@@ -106,10 +106,22 @@ export default function SellerArticleEditorPage() {
   };
 
   const moderationStatus = () => articleQuery()?.data?.moderationStatus;
-  const editable = () => isNew() || (moderationStatus() ? isContentEditable(moderationStatus()!) : false);
-  const canSubmit = () => moderationStatus() && isContentSubmittable(moderationStatus()!);
-  const canArchive = () => moderationStatus() && isContentArchivable(moderationStatus()!);
-  const canDelete = () => moderationStatus() && isContentDeletable(moderationStatus()!);
+  const editable = () => {
+    const status = moderationStatus();
+    return isNew() || (status != null && isContentEditable(status));
+  };
+  const canSubmit = () => {
+    const status = moderationStatus();
+    return (status != null && isContentSubmittable(status));
+  };
+  const canArchive = () => {
+    const status = moderationStatus();
+    return (status != null && isContentArchivable(status));
+  };
+  const canDelete = () => {
+    const status = moderationStatus();
+    return (status != null && isContentDeletable(status));
+  };
   const fieldsDisabled = () => !editable();
   const storefrontUrl = () => {
     const shop = shopQuery();

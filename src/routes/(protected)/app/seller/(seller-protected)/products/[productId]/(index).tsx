@@ -43,6 +43,22 @@ export default function ProductOverviewRoute() {
     { deferStream: true },
   );
   const reviewSummary = () => reviewResponse()?.summary;
+  const thumbnailUrl = () => {
+    const url = overview()?.thumbnail?.url;
+    return url ? cloudinaryUrl(url, "card") : undefined;
+  };
+  const createdDateLabel = () => {
+    const value = overview()?.createdAt;
+    if (!value) return "-";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString("en-US", {
+      month: "short", day: "numeric", year: "numeric",
+    });
+  };
+  const ratingLabel = () => {
+    const review = reviewSummary();
+    return review?.total ? `${review.average.toFixed(1)} (${t("seller.products.productOverview.reviews", review.total)})` : t("common.notAvailable");
+  };
 
   const recentOrders = createMemo(() => {
     const response = sellerOrdersResponse();
@@ -78,9 +94,9 @@ export default function ProductOverviewRoute() {
           {/* Thumbnail */}
           <div class="sm:w-48 md:w-56 h-48 sm:h-auto bg-cream-100 dark:bg-forest-900/50 flex items-center justify-center flex-shrink-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-forest-700">
             <div class="w-full h-full flex items-center justify-center">
-              {overview()?.thumbnail?.url ? (
+              {thumbnailUrl() ? (
                 <img
-                  src={cloudinaryUrl(overview()!.thumbnail!.url, "card")}
+                  src={thumbnailUrl()}
                   alt={summary()?.name ?? ""}
                   class="w-full h-full object-cover"
                   decoding="async"
@@ -110,13 +126,7 @@ export default function ProductOverviewRoute() {
                 <div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("seller.products.productOverview.created")}</p>
                 <p class="text-sm font-medium text-forest-800 dark:text-cream-50 mt-1">
-                  {overview()?.createdAt
-                    ? new Date(overview()!.createdAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })
-                    : "-"}
+                  {createdDateLabel()}
                 </p>
               </div>
               <div>
@@ -156,7 +166,7 @@ export default function ProductOverviewRoute() {
         <StatCard
           icon={<StarIcon class="w-5 h-5 text-cream-500" />}
           label={t("seller.products.productOverview.avgRating")}
-          value={reviewSummary()?.total ? `${reviewSummary()!.average.toFixed(1)} (${t("seller.products.productOverview.reviews", reviewSummary()!.total)})` : t("common.notAvailable")}
+          value={ratingLabel()}
           color="sage"
         />
       </div>
