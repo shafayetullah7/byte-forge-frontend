@@ -32,6 +32,7 @@ import { cartApi, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
+import { serializeJsonLd } from "~/lib/seo/json-ld";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
 import { addToWishlistAction } from "~/lib/api/endpoints/buyer/wishlist.actions";
@@ -245,14 +246,14 @@ export default function PlantDetailPage() {
       },
     };
 
-    return JSON.stringify(schema);
+    return serializeJsonLd(schema);
   });
 
   const breadcrumbJsonLd = createMemo(() => {
     const p = plant();
     if (!p) return null;
 
-    return JSON.stringify({
+    return serializeJsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [

@@ -1,5 +1,6 @@
 import { Component, Show, createSignal, onCleanup } from "solid-js";
 import { fieldLabel, fieldRequiredMark } from "./field-styles";
+import { safeMediaUrl } from "~/lib/media/safe-url";
 
 export interface FileUploadProps {
     preview?: string | null;
@@ -84,6 +85,8 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
     // A supplied preview (including null) is authoritative, never a speculative blob.
     const controlled = () => props.preview !== undefined || props.fileName !== undefined;
     const previewUrl = () => controlled() ? props.preview ?? null : localPreview();
+    // Only this component may supply a locally created object URL.
+    const imagePreview = () => controlled() ? safeMediaUrl(props.preview) : localPreview() ?? undefined;
     const hasFile = () => !!(previewUrl() || props.fileName);
     const busy = () => Boolean(props.disabled || props.isUploading || props.isDeleting);
     const clearLocalPreview = () => {
@@ -175,7 +178,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                     <div class="flex items-center gap-4 p-4 bg-cream-50/50 dark:bg-forest-900/50 rounded-lg border border-cream-200 dark:border-forest-700">
                         {/* File Preview */}
                         <Show
-                            when={previewUrl() && (!props.fileType || props.fileType.startsWith("image/"))}
+                            when={imagePreview() && (!props.fileType || props.fileType.startsWith("image/"))}
                             fallback={
                                 // Non-image file preview (icon + filename)
                                 <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -196,7 +199,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                             {/* Image preview */}
                             <div class="relative">
                                 <img
-                                    src={previewUrl() ?? undefined}
+                                    src={imagePreview()}
                                     alt="Preview"
                                     class={["object-cover rounded-lg", props.previewSize || "w-20 h-20"]}
                                     onError={(e) => {
