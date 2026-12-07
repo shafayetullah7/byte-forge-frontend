@@ -34,7 +34,6 @@ export default function AddressCard(props: AddressCardProps) {
   // Reset shouldClose when modal opens (prevents immediate close on reopen)
   createEffect(() => [isModalOpen(), props.shouldClose] as const, ([isOpen, shouldClose]) => {
     if (isOpen && shouldClose) {
-      console.log("AddressCard: Modal opened but shouldClose=true, resetting");
       if (props.onClose) {
         props.onClose();
       }
@@ -48,9 +47,7 @@ export default function AddressCard(props: AddressCardProps) {
 
   const handleSave = async (data: UpdateAddressDto) => {
     if (props.onSave) {
-      const result = await props.onSave(data);
-      console.log("AddressCard handleSave result:", result);
-      return result;
+      return await props.onSave(data);
     }
   };
 

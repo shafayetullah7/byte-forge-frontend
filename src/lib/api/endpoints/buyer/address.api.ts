@@ -28,9 +28,7 @@ export const getAddresses = query(
       if (params.sortBy !== undefined) queryParams.sortBy = params.sortBy;
       if (params.sortOrder !== undefined) queryParams.sortOrder = params.sortOrder;
     }
-    const result = await fetcher<Address[]>(BASE_PATH, { params: queryParams });
-    console.log('[Frontend getAddresses] Response:', JSON.stringify(result, null, 2));
-    return result;
+    return fetcher<Address[]>(BASE_PATH, { params: queryParams });
   },
   "buyer-addresses"
 );

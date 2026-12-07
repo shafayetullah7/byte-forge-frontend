@@ -78,7 +78,6 @@ export function useTokenRefresh() {
       setIsRefreshing(true);
       await authApi.refreshOidcTokens();
       setLastRefreshTime(Date.now());
-      console.log("[TokenRefresh] Tokens refreshed successfully");
     } catch (error: unknown) {
       console.error("[TokenRefresh] Failed to refresh tokens:", error);
 
@@ -89,7 +88,6 @@ export function useTokenRefresh() {
           ? (error as Record<string, unknown>)?.statusCode
           : undefined;
       if (statusCode === 401) {
-        console.log("[TokenRefresh] Session expired - triggering logout flow");
         // Dispatch custom event for session expiry - allows other components to react
         if (!import.meta.env.SSR) {
           window.dispatchEvent(new CustomEvent("session-expired"));
@@ -123,12 +121,6 @@ export function useTokenRefresh() {
     const expiryTime = tokenExpiryMs ?? now + TOKEN_LIFETIME;
     const timeUntilRefresh = Math.max(0, expiryTime - now - REFRESH_LEEWAY);
 
-    console.log(
-      `[TokenRefresh] Scheduling refresh in ${
-        timeUntilRefresh / 1000 / 60
-      } minutes`
-    );
-
     const generation = ++refreshGeneration;
     refreshTimer = window.setTimeout(async () => {
       refreshTimer = null;
@@ -150,7 +142,6 @@ export function useTokenRefresh() {
     if (refreshTimer) {
       window.clearTimeout(refreshTimer);
       refreshTimer = null;
-      console.log("[TokenRefresh] Refresh cycle cancelled");
     }
   };
 
@@ -159,7 +150,6 @@ export function useTokenRefresh() {
    * Call this when user is authenticated
    */
   const startRefreshCycle = () => {
-    console.log("[TokenRefresh] Starting refresh cycle");
     scheduleRefresh();
   };
 
