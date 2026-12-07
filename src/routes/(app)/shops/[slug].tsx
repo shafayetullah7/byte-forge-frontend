@@ -1,7 +1,7 @@
 import { createEffect, Show, createMemo , createSignal } from "solid-js";
 import { useParams, useSearchParams, useNavigate, useAction, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
 import { getShopBySlug } from "~/lib/public-shops/public-shop.service";
 import type { PublicShopDetailSection } from "~/lib/types/public/shops.types";
@@ -186,7 +186,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
       </Show>
 
       <Show when={shop() !== undefined && !shop()}>
-        <HttpStatusCode code={404} />
+        <NotFoundStatus />
         <Meta name="robots" content="noindex, nofollow" />
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center px-4">
           <div class="text-center">

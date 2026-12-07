@@ -282,9 +282,10 @@ export function PlantWizardPage() {
         setForm((draft) => { draft["slug"] = merged.slug; });
       }
 
-      if (request.thumbnailMediaId) {
+      const thumbnailMediaId = request.thumbnailMediaId;
+      if (thumbnailMediaId) {
         setForm((draft) => { draft.thumbnail = {
-          id: form.thumbnail.id ?? request.thumbnailMediaId,
+          id: form.thumbnail.id ?? thumbnailMediaId,
           url: form.thumbnail.url ?? thumbnailUpload.preview() ?? null,
         }; });
       }

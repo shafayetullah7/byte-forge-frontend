@@ -2,7 +2,7 @@ import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import { For, Show, createSignal, Loading, Errored, createMemo } from "solid-js";
 import { useParams, action, useAction, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
 import type { PublicPlantVariant } from "~/lib/api/types/public/plants.types";
 import {
@@ -631,7 +631,7 @@ export default function PlantDetailPage() {
         </Show>
 
         <Show when={plant() !== undefined && !plant()}>
-          <HttpStatusCode code={404} />
+          <NotFoundStatus />
           <Title>{formatPageTitle(t("public.plants.detail.notFoundTitle"))}</Title>
           <Meta name="robots" content="noindex, nofollow" />
           <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center px-4">

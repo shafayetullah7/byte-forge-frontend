@@ -1,4 +1,4 @@
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent } from "@solidjs/web";
 
 /**
  * Middleware locals are not a real session (OIDC cookies live on the API host).

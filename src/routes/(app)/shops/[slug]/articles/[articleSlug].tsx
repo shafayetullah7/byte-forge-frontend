@@ -2,7 +2,7 @@ import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Show, createMemo } from "solid-js";
 import { useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
 import { getArticleDetail } from "~/lib/api/endpoints/public/shops.api";
@@ -49,7 +49,7 @@ export default function ShopArticleDetailPage() {
         when={articleQuery()}
         fallback={
           <>
-            <HttpStatusCode code={404} />
+            <NotFoundStatus />
             <Meta name="robots" content="noindex, nofollow" />
             <p class="text-center text-gray-500 py-12">{t("public.shops.detail.articleNotFound")}</p>
           </>
