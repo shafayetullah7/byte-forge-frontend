@@ -157,9 +157,9 @@ jobs:
             ${{ runner.temp }}/solid2-coverage/
           if-no-files-found: ignore
   styling:
-    name: Tailwind styling upgrade candidate
+    name: Consolidated styling and testing upgrade candidate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -189,8 +189,8 @@ jobs:
             "type": "module",
             "packageManager": "pnpm@12.27.0",
             "dependencies": {
-              "@fontsource-variable/plus-jakarta-sans": "5.3.1",
-              "@fontsource/noto-sans-bengali": "5.3.1"
+              "@fontsource-variable/plus-jakarta-sans": "5.2.8",
+              "@fontsource/noto-sans-bengali": "5.2.11"
             },
             "devDependencies": {
               "tailwindcss": "4.3.5",
@@ -204,24 +204,34 @@ jobs:
           test "$(cat pnpm-workspace.yaml)" = 'minimumReleaseAgeStrict: true'
           pnpm install --frozen-lockfile --strict-peer-dependencies
           node verify-styling-fixture.mjs
+      - name: Inspect pinned testing and font candidates
+        run: |
+          for pkg in @solidjs/testing-library@1.0.0-rc.2 @testing-library/jest-dom@7.0.0 @testing-library/user-event@14.6.14 jsdom@31.0.1 @fontsource-variable/plus-jakarta-sans@5.3.1 @fontsource/noto-sans-bengali@5.3.1; do
+            echo "Candidate: $pkg"
+            npm view "$pkg" version peerDependencies engines --json
+          done
       - name: Verify baseline frozen install
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml
-      - name: Resolve matching styling upgrade in disposable checkout
+      - name: Resolve consolidated upgrade in disposable checkout
         run: |
-          pnpm add -D --save-exact --lockfile-only tailwindcss@4.3.5 @tailwindcss/vite@4.3.5
+          pnpm add -D --save-exact --lockfile-only tailwindcss@4.3.5 @tailwindcss/vite@4.3.5 @solidjs/testing-library@1.0.0-rc.2 @testing-library/jest-dom@7.0.0 @testing-library/user-event@14.6.14 jsdom@31.0.1
           pnpm add --save-exact --lockfile-only @fontsource-variable/plus-jakarta-sans@5.3.1 @fontsource/noto-sans-bengali@5.3.1
           git diff --exit-code -- pnpm-workspace.yaml
           pnpm install --frozen-lockfile --strict-peer-dependencies
           pnpm list --depth=0
           node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/styling-audit" --enforce
-      - name: Build and verify styling candidate
+      - name: Build and verify consolidated candidate
         env:
           VITE_API_BASE_URL: http://127.0.0.1:3005
           VITE_SITE_URL: https://candidate.example.invalid
         run: |
           pnpm typecheck
+          pnpm typecheck:compat
+          pnpm lint
+          pnpm test:run
+          node --test scripts/verify-candidate-schemas.mjs
           pnpm build
       - name: Prepare isolated browser runner
         run: |
@@ -232,10 +242,20 @@ jobs:
         env:
           CANDIDATE_BROWSER_MODULE: ${{ runner.temp }}/candidate-browser/node_modules/playwright/index.mjs
         run: node scripts/verify-candidate-server.mjs
-      - name: Preserve verified styling dependency candidate
+      - name: Record exact verified candidate for synchronization
+        run: |
+          sha256sum package.json pnpm-lock.yaml
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          for (const [name, path] of [["MANIFEST", "package.json"], ["LOCK", "pnpm-lock.yaml"]]) {
+            const value = readFileSync(path).toString("base64");
+            for (let i = 0; i < value.length; i += 4096) console.log("CONSOLIDATED_" + name + "_CHUNK:" + i + ":" + value.slice(i, i + 4096));
+          }
+          JS
+      - name: Preserve verified consolidated dependency candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: verified-styling-dependencies
+          name: verified-consolidated-dependencies
           path: |
             package.json
             pnpm-lock.yaml
