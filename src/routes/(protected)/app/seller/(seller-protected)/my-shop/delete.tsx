@@ -1,3 +1,4 @@
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
 import { useNavigate, useAction } from "@solidjs/router";
 import { createSignal, Show , createMemo } from "solid-js";
 import Button from "~/components/ui/Button";
@@ -21,6 +22,7 @@ export default function DeleteShopPage() {
   const hasPendingOrders = false; // Pending-order eligibility is enforced by the deletion endpoint.
 
   const handleDelete = async () => {
+    if (isDeleting()) return;
     if (confirmText() !== DELETE_CONFIRM) {
       toaster.error(t("seller.shop.deletePage.confirmTypeMismatch"));
       return;
@@ -30,6 +32,7 @@ export default function DeleteShopPage() {
     try {
       const result = await deleteShopTrigger();
       if (result?.success === true) {
+        await refreshShopMutationCaches();
         navigate("/app/seller");
       } else {
         toaster.error(result?.error?.message ?? t("seller.shop.deletePage.deleteFailed"));
@@ -111,7 +114,7 @@ export default function DeleteShopPage() {
                   variant="secondary"
                   onClick={handleDelete}
                   loading={isDeleting()}
-                  disabled={confirmText() !== DELETE_CONFIRM || hasPendingOrders}
+                  disabled={isDeleting() || confirmText() !== DELETE_CONFIRM || hasPendingOrders}
                 >
                   {t("seller.shop.deletePage.deleteButton")}
                 </Button>

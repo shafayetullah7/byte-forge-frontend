@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averagePositiveBaseCost, buildBulkShippingRates, shippingRatesRequestSchema, shippingCostSchema, storefrontListSchema, storefrontProfileSchema, shopBrandingSchema } from "./shop-contract";
+import { averagePositiveBaseCost, buildBulkShippingRates, shippingRatesRequestSchema, shippingCostSchema, storefrontListSchema, storefrontProfileSchema, shopBrandingSchema, shopInfoRequestSchema, shopContactRequestSchema, shopAddressRequestSchema, shopVerificationRequestSchema } from "./shop-contract";
 
 const districtId = "123e4567-e89b-42d3-a456-426614174000";
 const district = { districtId, districtName: "Dhaka", divisionName: "Dhaka", cost: "100", costPerKg: "20" };
@@ -26,5 +26,25 @@ describe("seller shop contracts", () => {
     const item = { id: districtId, translations: { en: { text: "Hello" }, bn: { text: "Hello" } } };
     expect(storefrontListSchema.safeParse({ items: [item, item] }).success).toBe(false);
     expect(storefrontListSchema.safeParse({ items: [{ translations: { en: { text: " " }, bn: { text: "Hello" } } }] }).success).toBe(false);
+  });
+});
+
+
+describe("shop profile and verification contracts", () => {
+  it("requires valid bilingual names and permits omitted descriptions", () => {
+    expect(shopInfoRequestSchema.safeParse({ translations: { en: { name: "Shop" }, bn: { name: "Shop" } } }).success).toBe(true);
+    expect(shopInfoRequestSchema.safeParse({ translations: { en: { name: " " }, bn: { name: "Shop" } } }).success).toBe(false);
+  });
+  it("rejects empty contact requests and invalid URLs", () => {
+    expect(shopContactRequestSchema.safeParse({}).success).toBe(false);
+    expect(shopContactRequestSchema.safeParse({ facebook: "https://" }).success).toBe(false);
+    expect(shopContactRequestSchema.safeParse({ phone: "01234567890" }).success).toBe(true);
+  });
+  it("checks postal codes, geographic ranges and verification document IDs", () => {
+    expect(shopAddressRequestSchema.safeParse({ postalCode: "12" }).success).toBe(false);
+    expect(shopAddressRequestSchema.safeParse({ latitude: "91" }).success).toBe(false);
+    expect(shopAddressRequestSchema.safeParse({ latitude: "0", longitude: "0" }).success).toBe(true);
+    expect(shopVerificationRequestSchema.safeParse({ tradeLicenseDocumentId: "invalid" }).success).toBe(false);
+    expect(shopVerificationRequestSchema.safeParse({ tradeLicenseDocumentId: districtId }).success).toBe(true);
   });
 });

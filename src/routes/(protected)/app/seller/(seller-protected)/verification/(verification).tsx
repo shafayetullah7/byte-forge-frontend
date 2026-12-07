@@ -1,3 +1,4 @@
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
 import { createSignal, Show, Loading, onSettled, createMemo } from 'solid-js';
 import { useNavigate, action, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
@@ -32,7 +33,6 @@ const submitVerificationAction = action(async (data: VerificationFormData) => {
             utilityBillDocumentId: data.utilityBillDocumentId ?? undefined,
         };
         await sellerShopApi.updateVerification(dto);
-        revalidate("seller-shop-verification");
         return { success: true };
     } catch (error) {
         return {
@@ -81,6 +81,7 @@ export default function VerificationPage() {
         try {
             const result = await submitAction(data);
             if (result?.success === true) {
+                await refreshShopMutationCaches();
                 toaster.success(t('seller.verification.submittedSuccessfully'));
                 setShowForm(false);
             } else {

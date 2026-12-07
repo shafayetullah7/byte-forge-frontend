@@ -73,3 +73,42 @@ export const storefrontListSchema = z.object({
     return new Set(ids).size === ids.length;
   }, "Duplicate storefront items are not allowed"),
 });
+
+const optionalNonempty = (min: number, max: number) => z.string().trim().min(min).max(max).optional();
+const shopTranslation = z.object({
+  name: z.string().trim().min(1).max(255),
+  description: optionalNonempty(10, 2000),
+  businessHours: text(500),
+});
+export const shopInfoRequestSchema = z.object({
+  slug: z.string().trim().min(3).max(50).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  branding: shopBrandingSchema.optional(),
+  translations: z.object({ en: shopTranslation, bn: shopTranslation }),
+});
+const socialUrl = z.string().trim().url().max(255).refine(value => /^https?:\/\//i.test(value)).optional();
+export const shopContactRequestSchema = z.object({
+  businessEmail: z.string().trim().email().max(255).optional(),
+  phone: optionalNonempty(10, 20), alternativePhone: optionalNonempty(10, 20),
+  whatsapp: text(20), telegram: text(50),
+  facebook: socialUrl, instagram: socialUrl, x: socialUrl,
+}).refine(data => Object.values(data).some(value => value !== undefined), "At least one contact field is required");
+const addressTranslation = z.object({
+  country: z.string().trim().min(2).max(100),
+  division: z.string().trim().min(2).max(100),
+  district: z.string().trim().min(2).max(100),
+  street: z.string().trim().min(5).max(255),
+});
+const coordinate = (max: number) => z.string().trim().refine(value => /^-?\d+(?:\.\d+)?$/.test(value) && Math.abs(Number(value)) <= max, "Invalid geographic coordinate").optional();
+export const shopAddressRequestSchema = z.object({
+  postalCode: optionalNonempty(4, 20),
+  latitude: coordinate(90), longitude: coordinate(180),
+  googleMapsLink: z.string().trim().url().max(500).refine(value => /^https?:\/\//i.test(value)).optional(),
+  translations: z.object({ en: addressTranslation, bn: addressTranslation }).optional(),
+}).refine(data => Object.values(data).some(value => value !== undefined), "At least one address field is required");
+export const shopVerificationRequestSchema = z.object({
+  tradeLicenseNumber: z.string().trim().min(1).optional(),
+  tinNumber: z.string().trim().optional(),
+  tradeLicenseDocumentId: uuid.optional(),
+  tinDocumentId: uuid.optional(),
+  utilityBillDocumentId: uuid.optional(),
+});

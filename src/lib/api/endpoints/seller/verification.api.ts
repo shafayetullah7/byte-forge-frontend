@@ -1,5 +1,6 @@
 import { fetcher } from "../../api-client";
 import { ApiError } from "../../types";
+import { shopVerificationRequestSchema, validateShopRequest } from "~/lib/shop/shop-contract";
 import type {
   VerificationStatus,
   UpdateVerificationRequest,
@@ -34,7 +35,7 @@ export const sellerVerificationApi = {
       "/api/v1/user/seller/shops/my-shop/verification",
       {
         method: "PATCH",
-        body: JSON.stringify(data),
+        body: JSON.stringify(validateShopRequest(shopVerificationRequestSchema, data)),
       }
     );
   },

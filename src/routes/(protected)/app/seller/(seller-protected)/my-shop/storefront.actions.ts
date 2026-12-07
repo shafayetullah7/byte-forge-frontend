@@ -4,8 +4,7 @@ import {
   replaceWhyChooseUs,
   updateStorefrontProfile,
 } from "~/lib/api/endpoints/seller/storefront.api";
-import { invalidatePublicShop, invalidatePublicShops } from "~/lib/api/endpoints/public/shops.api";
-import { getShop } from "~/lib/context/shop-context";
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
 import type {
   ReplaceStorefrontListPayload,
   UpdateStorefrontProfilePayload,
@@ -16,20 +15,12 @@ export type StorefrontMutationResult =
   | { success: true }
   | { success: false; error: { message: string; statusCode?: number } };
 
-async function invalidatePublicShopCaches() {
-  const shop = await getShop();
-  if (shop?.slug) {
-    invalidatePublicShop(shop.slug);
-    invalidatePublicShops();
-  }
-}
-
 async function runStorefrontMutation(
   mutation: () => Promise<unknown>,
 ): Promise<StorefrontMutationResult> {
   try {
     await mutation();
-    await invalidatePublicShopCaches();
+    await refreshShopMutationCaches();
     return { success: true };
   } catch (error) {
     const { statusCode, message } = normalizeApiError(error, "Storefront operation failed");

@@ -5,8 +5,6 @@ import {
   type UpdateContactDto,
   type UpdateShopInfoDto,
 } from "~/lib/api/endpoints/seller/shop-detail.api";
-import { invalidatePublicShop, invalidatePublicShops } from "~/lib/api/endpoints/public/shops.api";
-import { getShop, refetchShop, refetchShopStatus } from "~/lib/context/shop-context";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type ShopMutationResult =
@@ -20,14 +18,6 @@ export type ShopMutationResult =
       };
     };
 
-async function invalidatePublicShopCaches() {
-  const shop = await getShop();
-  if (shop?.slug) {
-    invalidatePublicShop(shop.slug);
-    invalidatePublicShops();
-  }
-}
-
 function shopMutationError(error: unknown): ShopMutationResult {
   const { statusCode, message, validationErrors } = normalizeApiError(error, "Shop operation failed");
   return { success: false, error: { statusCode, message, validationErrors } };
@@ -38,9 +28,6 @@ async function runShopMutation(
 ): Promise<ShopMutationResult> {
   try {
     await mutation();
-    refetchShop();
-    refetchShopStatus();
-    await invalidatePublicShopCaches();
     return { success: true };
   } catch (error) {
     return shopMutationError(error);
@@ -91,8 +78,6 @@ export const deleteShopAction = action(async (): Promise<ShopMutationResult> => 
   "use server";
   try {
     await sellerShopApi.delete();
-    refetchShop();
-    refetchShopStatus();
     return { success: true };
   } catch (error) {
     return shopMutationError(error);

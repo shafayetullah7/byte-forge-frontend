@@ -1,7 +1,7 @@
 import { query } from '@solidjs/router';
 import { fetcher } from '../../api-client';
 import { ApiError } from '../../types';
-import { shopBrandingSchema, validateShopRequest } from '~/lib/shop/shop-contract';
+import { shopBrandingSchema, shopInfoRequestSchema, shopContactRequestSchema, shopAddressRequestSchema, shopVerificationRequestSchema, validateShopRequest } from '~/lib/shop/shop-contract';
 
 export interface ShopTranslation {
   id: string;
@@ -199,7 +199,7 @@ export const sellerShopApi = {
   submitForReview: async (dto: UpdateShopInfoDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/submit-for-review', {
       method: 'PATCH',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopInfoRequestSchema, dto)),
     });
   },
 
@@ -249,7 +249,7 @@ export const sellerShopApi = {
   updateAddress: async (dto: UpdateAddressDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/address', {
       method: 'PATCH',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopAddressRequestSchema, dto)),
     });
   },
 
@@ -259,7 +259,7 @@ export const sellerShopApi = {
   updateContact: async (dto: UpdateContactDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/contact', {
       method: 'PUT',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopContactRequestSchema, dto)),
     });
   },
 
@@ -277,7 +277,7 @@ export const sellerShopApi = {
   updateShopInfo: async (dto: UpdateShopInfoDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop', {
       method: 'PUT',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopInfoRequestSchema, dto)),
     });
   },
 
@@ -289,7 +289,7 @@ export const sellerShopApi = {
       '/api/v1/user/seller/shops/my-shop/verification',
       {
         method: 'PATCH',
-        body: JSON.stringify(dto),
+        body: JSON.stringify(validateShopRequest(shopVerificationRequestSchema, dto)),
       }
     );
   },

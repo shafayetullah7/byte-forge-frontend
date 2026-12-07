@@ -1,3 +1,4 @@
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { useAction, type RouteDefinition } from "@solidjs/router";
 import { Loading, Show, createMemo, createSignal } from "solid-js";
@@ -101,9 +102,12 @@ export default function MyShopPage() {
     try {
       const result = await mutate();
       if (result?.success === true) {
+        await refreshShopMutationCaches();
         onSuccess();
       } else if (result?.success === false) {
         onError(result.error);
+      } else {
+        onError({ message: failureMessage });
       }
       return result;
     } catch (error) {
