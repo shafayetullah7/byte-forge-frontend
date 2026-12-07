@@ -54,7 +54,7 @@ export const ShopDiscoveryCard: Component<{
         </Show>
       </div>
 
-      <div class={`flex-1 flex flex-col p-4 ${props.shop.logo?.url ? "pt-8" : "pt-4"}`}>
+      <div class={["flex-1 flex flex-col p-4", props.shop.logo?.url ? "pt-8" : "pt-4"]}>
         <div class="flex items-start justify-between gap-2 mb-1">
           <h3 class="text-lg font-bold text-forest-800 dark:text-cream-50 line-clamp-1">
             {props.shop.name}
@@ -83,9 +83,7 @@ export const ShopDiscoveryCard: Component<{
 
         <Show when={!props.compact}>
           <div
-            class={`grid gap-2 text-center text-xs mb-3 py-2 border-y border-cream-100 dark:border-forest-700 ${
-              m().followerCount > 0 ? "grid-cols-3" : "grid-cols-2"
-            }`}
+            class={["grid gap-2 text-center text-xs mb-3 py-2 border-y border-cream-100 dark:border-forest-700", m().followerCount > 0 ? "grid-cols-3" : "grid-cols-2"]}
           >
             <div>
               <p class="font-bold text-forest-800 dark:text-cream-50">{m().totalProducts}</p>

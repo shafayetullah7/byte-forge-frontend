@@ -47,11 +47,9 @@ function SuggestRow(props: {
         role="option"
         id={`${props.item.type}-${props.item.slug}-suggest`}
         aria-selected={props.active ? "true" : "false"}
-        class={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-standard ${
-          props.active
+        class={["flex w-full items-center gap-3 px-3 py-2.5 text-left transition-standard", props.active
             ? "bg-forest-50 dark:bg-forest-700/60"
-            : "hover:bg-cream-50 dark:hover:bg-forest-800"
-        }`}
+            : "hover:bg-cream-50 dark:hover:bg-forest-800"]}
         onMouseDown={(e) => e.preventDefault()}
         onMouseEnter={() => props.onHighlight(props.index)}
         onClick={() => props.onPick(props.item)}
@@ -105,7 +103,7 @@ export function NavbarSearchSuggestPanel(props: NavbarSearchSuggestPanelProps) {
         id={props.id}
         role="listbox"
         aria-label={t("landing.nav.searchSuggestListboxLabel")}
-        class={`overflow-hidden rounded-xl border border-cream-200 bg-white shadow-lg dark:border-forest-700 dark:bg-forest-900 ${props.class ?? ""}`}
+        class={["overflow-hidden rounded-xl border border-cream-200 bg-white shadow-lg dark:border-forest-700 dark:bg-forest-900", props.class ?? ""]}
         style={props.style}
         onMouseDown={(e) => e.preventDefault()}
       >

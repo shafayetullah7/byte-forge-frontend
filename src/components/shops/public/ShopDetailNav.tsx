@@ -40,11 +40,9 @@ export const ShopDetailNav: Component<{
                     navigate(hrefFor(section.path), { scroll: false });
                   }}
                   aria-current={isActive() ? "page" : undefined}
-                  class={`shrink-0 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-inset ${
-                    isActive()
+                  class={["shrink-0 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-inset", isActive()
                       ? "border-forest-600 text-forest-700 dark:border-forest-400 dark:text-forest-300"
-                      : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-cream-300"
-                  }`}
+                      : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-cream-300"]}
                 >
                   {section.label}
                 </a>

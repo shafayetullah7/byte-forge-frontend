@@ -92,7 +92,7 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
                         <Show when={props.showDashboardLink}>
                             <a
                                 href="/app"
-                                class={`flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard ${active("/app") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""}`}
+                                class={["flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard", active("/app") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""]}
                                 aria-current={active("/app") ? "page" : undefined}
                                 onClick={() => setIsOpen(false)}
                             >
@@ -103,7 +103,7 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
 
                         <a
                             href="/app/profile"
-                            class={`flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard ${active("/app/profile") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""}`}
+                            class={["flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard", active("/app/profile") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""]}
                             aria-current={active("/app/profile") ? "page" : undefined}
                             onClick={() => setIsOpen(false)}
                         >
@@ -113,7 +113,7 @@ export const UserMenu: Component<UserMenuProps> = (props) => {
 
                         <a
                             href="/app/settings"
-                            class={`flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard ${active("/app/settings") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""}`}
+                            class={["flex items-center gap-3 px-3 py-2.5 body-small font-medium text-forest-700 dark:text-gray-300 hover:bg-forest-50 dark:hover:bg-forest-900/40 hover:text-forest-800 dark:hover:text-forest-300 rounded-lg transition-standard", active("/app/settings") ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300 font-semibold" : ""]}
                             aria-current={active("/app/settings") ? "page" : undefined}
                             onClick={() => setIsOpen(false)}
                         >

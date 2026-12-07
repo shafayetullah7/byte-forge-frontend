@@ -35,9 +35,9 @@ export function NavbarPrimaryLinks(props: NavbarPrimaryLinksProps) {
   const mobileLink = (link: { href: string; end?: boolean }, labelKey: string) => (
     <a
       href={link.href}
-      class={`${NAV_MOBILE_LINK_CLASS} ${active(link.href, link.end) ? NAV_MOBILE_ACTIVE_CLASS : ""}`}
+      class={[NAV_MOBILE_LINK_CLASS, active(link.href, link.end) ? NAV_MOBILE_ACTIVE_CLASS : ""]}
       aria-current={active(link.href, link.end) ? "page" : undefined}
-      onClick={props.onLinkClick}
+      onClick={() => props.onLinkClick?.()}
     >
       {t(labelKey)}
     </a>
@@ -54,9 +54,9 @@ export function NavbarPrimaryLinks(props: NavbarPrimaryLinksProps) {
         {(link) => (
           <a
             href={link.href}
-            class={`${isDesktop() ? NAV_DESKTOP_LINK_CLASS : NAV_MOBILE_LINK_CLASS} ${active(link.href) ? (isDesktop() ? NAV_DESKTOP_ACTIVE_CLASS : NAV_MOBILE_ACTIVE_CLASS) : ""}`}
+            class={[isDesktop() ? NAV_DESKTOP_LINK_CLASS : NAV_MOBILE_LINK_CLASS, active(link.href) ? (isDesktop() ? NAV_DESKTOP_ACTIVE_CLASS : NAV_MOBILE_ACTIVE_CLASS) : ""]}
             aria-current={active(link.href) ? "page" : undefined}
-            onClick={isDesktop() ? undefined : props.onLinkClick}
+            onClick={() => { if (!isDesktop()) props.onLinkClick?.(); }}
           >
             {t(link.labelKey)}
           </a>

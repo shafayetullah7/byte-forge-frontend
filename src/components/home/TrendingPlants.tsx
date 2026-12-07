@@ -115,11 +115,9 @@ export function TrendingPlants() {
                 return (
                   <button
                     onClick={() => setActiveTab(tab.key)}
-                    class={`flex items-center gap-1.5 px-4 py-2 rounded-full body-small font-semibold transition-standard ${
-                      activeTab() === tab.key
+                    class={["flex items-center gap-1.5 px-4 py-2 rounded-full body-small font-semibold transition-standard", activeTab() === tab.key
                         ? "bg-white dark:bg-forest-700 text-forest-700 dark:text-white shadow-sm"
-                        : "text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400"
-                    }`}
+                        : "text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400"]}
                   >
                     <Icon class="w-4 h-4" />
                     {tab.label}
@@ -146,7 +144,7 @@ export function TrendingPlants() {
   
                   {/* Badges */}
                   {plant.badge && (
-                    <div class={`absolute top-3 left-3 px-2.5 py-1 rounded-md body-small font-bold ${badgeColors[plant.badge]}`}>
+                    <div class={["absolute top-3 left-3 px-2.5 py-1 rounded-md body-small font-bold", badgeColors[plant.badge]]}>
                       {plant.badge}
                     </div>
                   )}

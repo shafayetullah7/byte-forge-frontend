@@ -1,4 +1,4 @@
-import { For, createMemo, createSignal } from "solid-js";
+import { For, createMemo, createSignal, type Component } from "solid-js";
 import {
   ShoppingBagIcon,
   ShopIcon,
@@ -16,7 +16,7 @@ import {
 
 type StepDef = {
   step: string;
-  icon: typeof ShoppingBagIcon;
+  icon: Component<{ class?: string }>;
   titleKey: string;
   descriptionKey: string;
   href?: string;
@@ -97,22 +97,18 @@ export function HowItWorks() {
             <button
               type="button"
               onClick={() => setActiveTab("buyer")}
-              class={`px-6 py-2.5 rounded-full body-small font-semibold transition-standard ${
-                activeTab() === "buyer"
+              class={["px-6 py-2.5 rounded-full body-small font-semibold transition-standard", activeTab() === "buyer"
                   ? "bg-forest-600 text-white shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400"
-              }`}
+                  : "text-gray-600 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400"]}
             >
               {t("landing.howItWorks.buyer")}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("seller")}
-              class={`px-6 py-2.5 rounded-full body-small font-semibold transition-standard ${
-                activeTab() === "seller"
+              class={["px-6 py-2.5 rounded-full body-small font-semibold transition-standard", activeTab() === "seller"
                   ? "bg-terracotta-600 text-white shadow-sm"
-                  : "text-gray-600 dark:text-gray-400 hover:text-terracotta-600 dark:hover:text-terracotta-400"
-              }`}
+                  : "text-gray-600 dark:text-gray-400 hover:text-terracotta-600 dark:hover:text-terracotta-400"]}
             >
               {t("landing.howItWorks.seller")}
             </button>
@@ -132,27 +128,19 @@ export function HowItWorks() {
                 <div class="relative">
                   <div class="flat-card p-8 text-center relative z-10">
                     <div
-                      class={`w-16 h-16 mx-auto mb-6 rounded-2xl flex items-center justify-center ${
-                        isBuyer()
+                      class={["w-16 h-16 mx-auto mb-6 rounded-2xl flex items-center justify-center", isBuyer()
                           ? "bg-forest-100 dark:bg-forest-800"
-                          : "bg-terracotta-100 dark:bg-terracotta-800"
-                      }`}
+                          : "bg-terracotta-100 dark:bg-terracotta-800"]}
                     >
                       <Icon
-                        class={`w-8 h-8 ${
-                          isBuyer()
-                            ? "text-forest-600 dark:text-forest-400"
-                            : "text-terracotta-600 dark:text-terracotta-400"
-                        }`}
+                        class={isBuyer() ? "w-8 h-8 text-forest-600 dark:text-forest-400" : "w-8 h-8 text-terracotta-600 dark:text-terracotta-400"}
                       />
                     </div>
   
                     <span
-                      class={`body-small font-bold ${
-                        isBuyer()
+                      class={["body-small font-bold", isBuyer()
                           ? "text-forest-600 dark:text-forest-400"
-                          : "text-terracotta-600 dark:text-terracotta-400"
-                      }`}
+                          : "text-terracotta-600 dark:text-terracotta-400"]}
                     >
                       {item.step}
                     </span>

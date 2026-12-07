@@ -25,7 +25,7 @@ export const ReputationBadge: Component<{
   label: string;
 }> = (props) => (
   <span
-    class={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${BADGE_STYLES[props.badge]}`}
+    class={["inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold", BADGE_STYLES[props.badge]]}
   >
     {props.label}
   </span>
@@ -33,7 +33,7 @@ export const ReputationBadge: Component<{
 
 export const VerifiedBadge: Component<{ label: string; class?: string }> = (props) => (
   <span
-    class={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-forest-100 text-forest-700 dark:bg-forest-900/50 dark:text-forest-300 border border-forest-200 dark:border-forest-600 ${props.class ?? ""}`}
+    class={["inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-forest-100 text-forest-700 dark:bg-forest-900/50 dark:text-forest-300 border border-forest-200 dark:border-forest-600", props.class ?? ""]}
   >
     <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
       <path

@@ -26,7 +26,7 @@ export function UserAvatarChip(props: {
 
   return (
     <div
-      class={`${AVATAR_BASE_CLASS} ${AVATAR_SIZE_CLASS[size()]} ${props.class ?? ""}`}
+      class={[AVATAR_BASE_CLASS, AVATAR_SIZE_CLASS[size()], props.class ?? ""]}
       aria-hidden="true"
     >
       {getInitials(displayName())}
