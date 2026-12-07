@@ -223,7 +223,7 @@ jobs:
             "@solidjs/testing-library": "1.0.0-rc.2", "@testing-library/jest-dom": "7.0.0",
             "@testing-library/user-event": "14.6.14", "jsdom": "31.0.1",
             "@fontsource-variable/plus-jakarta-sans": "5.3.1", "@fontsource/noto-sans-bengali": "5.3.1",
-            "solid-js": "2.0.5", "@solidjs/web": "2.0.5", "@solidjs/signals": "2.0.5", "@solidjs/diagnostics": "2.0.5"
+            "solid-js": "2.0.4", "@solidjs/web": "2.0.4", "@solidjs/signals": "2.0.4", "@solidjs/diagnostics": "2.0.4"
           };
           let blocked = false;
           const now = Date.now();
@@ -435,8 +435,8 @@ jobs:
           name: dependency-security-audit
           path: ${{ runner.temp }}/security/
           if-no-files-found: warn
-  eligible_solid_patch:
-    name: Temporary Solid 2.0.4 compatibility candidate
+  solid2_test_library:
+    name: Solid 2 testing library compatibility candidate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -447,101 +447,53 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
-      - name: Verify published patch metadata
+      - name: Resolve Solid 2 testing library
+        id: test_resolve
         run: |
-          for pkg in solid-js @solidjs/web @solidjs/signals @solidjs/diagnostics; do
-            npm view "$pkg@2.0.4" version dependencies peerDependencies dist.integrity --json
-          done
-      - name: Resolve eligible patch with existing lockfile
-        id: patch_resolve
-        run: |
+          npm view @solidjs/testing-library@1.0.0-rc.2 version peerDependencies engines dist.integrity --json
           node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from "node:fs";
           const p = JSON.parse(readFileSync("package.json", "utf8"));
-          p.dependencies["solid-js"] = "2.0.4";
-          p.dependencies["@solidjs/web"] = "2.0.4";
-          p.devDependencies["@solidjs/diagnostics"] = "2.0.4";
+          p.devDependencies["@solidjs/testing-library"] = "1.0.0-rc.2";
           writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
-          JS
-          node --input-type=module <<'JS'
-          import { execFileSync } from "node:child_process";
-          import { readFileSync, writeFileSync } from "node:fs";
-          const patches = {"@solidjs/diagnostics":["sha512-4p3qRFL5xZyIn/QP/qi5CDp2ZU7Bon7axf+fUg+j+/GIw9Oigwp4HR0Pw1Klh03jtCnrZypxWyD/8joBf6+Jvg==","sha512-nAUCcnIEaWuPwpL0vnA9IUhPRfLWUmkAD4Hh2B7vietzuP87aIxFTud+AFNS5HFJruC1cQMIAjxSwYR5s1AXZQ=="],"@solidjs/signals":["sha512-oiqlo1pQYs6YjXqmdHv7Iw8K8LPUeez0JHrLCViZg7JfPGyF+0yTjPLoI9tsW6GIla6dPwFuVX+1ChSWpuGugQ==","sha512-U/Z0DOsoJO18Wsw/5piSrJhtj85nMOOD/ldn8ZP+CCA5RVcu4GDheNTOECOZwxCS+l7BVIzIakToJC91Q6lMXQ=="],"@solidjs/web":["sha512-Ko6SGud0TeytNFpho1jw4O86cUjZkSUdOqY8OR150LSzqTu8e5CsA1fWZdcSwrH9hmqM3Ky9wRr/E+yG+LiDrg==","sha512-E7bEnI/+z5Lj8fthibMbud8zXbdn5fc0/QJpC4kruxmVIwj/FyrkgiMVqfBmILjaYtKXD3QNEZCKyTV3agbH5A=="],"solid-js":["sha512-NCckQA6aM+SJQqRJr8Cnb6l7xqKrwW1srq6Ebz09LH7cOFlj8lUxY9UmrnMjjzlPW2Ylq+hyyp+0f2hHyfN8lA==","sha512-RaBVDtzYGgQEAcMa9QgyT8UdzOayFgXJ1w1/f8vz7aoeF5tQDZwrHLfM1PDTIuprb8RdMWFGZwwyKCXtXEUX0w=="]};
-          for (const [name, [, integrity]] of Object.entries(patches)) {
-            const metadata = JSON.parse(execFileSync("npm", ["view", name + "@2.0.4", "dist.integrity", "--json"], { encoding: "utf8" }));
-            if (metadata !== integrity) throw Error("Registry integrity mismatch for " + name);
-          }
-          function seedLock(lock,patches){
-            for(const [name,[oldIntegrity,newIntegrity]] of Object.entries(patches)){
-              const key = name.startsWith("@") ? `  '${name}@2.0.5':` : `  ${name}@2.0.5:`;
-              const from = `${key}\n    resolution: {integrity: ${oldIntegrity}}`;
-              if(lock.split(from).length!==2) throw Error("Unexpected package metadata: "+name);
-              lock=lock.replace(from,`${key}\n    resolution: {integrity: ${newIntegrity}}`);
-            }
-            const lines=lock.split("\n");
-            const refs=lines.filter(line=>line.includes("2.0.5")&&!line.includes("@nodelib/fs.stat"));
-            if(refs.length!==42) throw Error("Unexpected patch references: "+refs.length);
-            for(const line of refs){
-              if(!/(?:solid-js|@solidjs\/(?:web|signals|diagnostics))|^\s+(?:specifier|version): 2\.0\.5(?:\(|$)/.test(line)) throw Error("Unexpected version reference: "+line);
-            }
-            return lines.map(line=>line.includes("@nodelib/fs.stat")?line:line.replaceAll("2.0.5","2.0.4")).join("\n");
-          }
-          writeFileSync("pnpm-lock.yaml", seedLock(readFileSync("pnpm-lock.yaml", "utf8"), patches));
           JS
           pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- pnpm-workspace.yaml
-          if grep -E '(@solidjs/(signals|web|diagnostics)|solid-js)@2\.0\.5' pnpm-lock.yaml; then
-            echo "::error::Ineligible Solid patch remains in candidate lockfile"
-            exit 1
-          fi
-          sha256sum package.json pnpm-lock.yaml > "$RUNNER_TEMP/eligible-solid.sha256"
-          git diff --stat -- package.json pnpm-lock.yaml
-      - name: Verify frozen installation and peer compatibility
-        id: patch_install
+          sha256sum package.json pnpm-lock.yaml > "$RUNNER_TEMP/testing-library.sha256"
+      - name: Verify frozen installation
+        id: test_install
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
-          sha256sum -c "$RUNNER_TEMP/eligible-solid.sha256"
-          git diff --exit-code -- pnpm-workspace.yaml
-          pnpm list --depth=0
-      - name: Audit eligible patch dependencies
-        id: patch_audit
-        run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/eligible-solid-audit" --enforce
-      - name: Record exact install-verified candidate
+          sha256sum -c "$RUNNER_TEMP/testing-library.sha256"
+      - name: Audit candidate
+        run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/testing-library-audit" --enforce
+      - name: Record install-verified candidate
         run: |
-          sha256sum -c "$RUNNER_TEMP/eligible-solid.sha256"
+          sha256sum -c "$RUNNER_TEMP/testing-library.sha256"
           sha256sum package.json pnpm-lock.yaml
           node --input-type=module <<'JS'
           import { readFileSync } from "node:fs";
           for (const [name, path] of [["MANIFEST", "package.json"], ["LOCK", "pnpm-lock.yaml"]]) {
             const value = readFileSync(path).toString("base64");
-            for (let i = 0; i < value.length; i += 4096) console.log("ELIGIBLE_" + name + "_CHUNK:" + i + ":" + value.slice(i, i + 4096));
+            for (let i = 0; i < value.length; i += 4096) console.log("TESTLIB_" + name + "_CHUNK:" + i + ":" + value.slice(i, i + 4096));
           }
           JS
-      - name: Preserve install-verified eligible candidate
+      - name: Preserve candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: eligible-solid-patch
+          name: solid2-test-library-candidate
           path: |
             package.json
             pnpm-lock.yaml
-      - name: Native TypeScript check
-        if: steps.patch_install.outcome == 'success' && !cancelled()
+      - name: Native TypeScript
+        if: steps.test_install.outcome == 'success' && !cancelled()
         run: pnpm typecheck
-      - name: Compatibility TypeScript check
-        if: steps.patch_install.outcome == 'success' && !cancelled()
+      - name: Compatibility TypeScript
+        if: steps.test_install.outcome == 'success' && !cancelled()
         run: pnpm typecheck:compat
-      - name: Strict lint
-        if: steps.patch_install.outcome == 'success' && !cancelled()
-        run: pnpm lint
-      - name: Unit and component tests
-        if: steps.patch_install.outcome == 'success' && !cancelled()
+      - name: Run regression suite
+        if: steps.test_install.outcome == 'success' && !cancelled()
         run: pnpm test:run
-      - name: Build temporary patch candidate
-        if: steps.patch_install.outcome == 'success' && !cancelled()
-        env:
-          VITE_API_BASE_URL: http://127.0.0.1:3005
-          VITE_SITE_URL: https://candidate.example.invalid
-        run: pnpm build
   architecture_inventory:
     name: Static architecture inventory
     runs-on: ubuntu-latest
