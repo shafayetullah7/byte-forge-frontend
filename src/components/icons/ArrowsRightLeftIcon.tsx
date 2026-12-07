@@ -1,7 +1,8 @@
+import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 
 interface IconProps {
-    class?: string;
+    class?: JSX.IntrinsicElements["svg"]["class"];
     className?: string;
 }
 

@@ -349,11 +349,9 @@ export default function ProductOverviewRoute() {
                 <div class="flex items-center gap-0.5 mt-1">
                   {Array.from({ length: 5 }, (_, i) => (
                     <StarIcon
-                      class={`w-3.5 h-3.5 ${
-                        i < Math.round(reviewSummary()?.average ?? 0)
+                      class={["w-3.5 h-3.5", i < Math.round(reviewSummary()?.average ?? 0)
                           ? "text-cream-500"
-                          : "text-gray-300 dark:text-gray-600"
-                      }`}
+                          : "text-gray-300 dark:text-gray-600"]}
                     />
                   ))}
                 </div>

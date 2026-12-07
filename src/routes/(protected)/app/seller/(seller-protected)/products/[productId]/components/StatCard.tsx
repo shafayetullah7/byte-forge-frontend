@@ -24,18 +24,16 @@ export function StatCard(props: {
           <p class="text-sm text-gray-500 dark:text-gray-400">{props.label}</p>
           <p class="text-2xl font-bold text-forest-800 dark:text-cream-50 mt-1">{props.value}</p>
           {props.change && (
-            <p class={`text-xs mt-1 font-medium ${
-              props.changeType === "positive"
+            <p class={["text-xs mt-1 font-medium", props.changeType === "positive"
                 ? "text-forest-600 dark:text-forest-400"
                 : props.changeType === "negative"
                 ? "text-terracotta-600 dark:text-terracotta-400"
-                : "text-gray-500 dark:text-gray-400"
-            }`}>
+                : "text-gray-500 dark:text-gray-400"]}>
               {props.change} vs last period
             </p>
           )}
         </div>
-        <div class={`w-10 h-10 rounded-lg ${colors().bg} flex items-center justify-center`}>
+        <div class={["w-10 h-10 rounded-lg", colors().bg, "flex items-center justify-center"]}>
           {props.icon}
         </div>
       </div>

@@ -215,19 +215,13 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
               <Errored fallback={() => null}>
                 <Show when={lowStockVariants().length > 0 || outOfStockVariants().length > 0}>
-                  <div class={`rounded-xl border shadow-sm p-4 ${
-                    outOfStockVariants().length > 0
+                  <div class={["rounded-xl border shadow-sm p-4", outOfStockVariants().length > 0
                       ? "bg-terracotta-50 dark:bg-terracotta-900/20 border-terracotta-200 dark:border-terracotta-800"
-                      : "bg-cream-50 dark:bg-cream-900/20 border-cream-200 dark:border-cream-800"
-                  }`}>
+                      : "bg-cream-50 dark:bg-cream-900/20 border-cream-200 dark:border-cream-800"]}>
                     <div class="flex items-start gap-3">
-                      <AlertTriangleIcon class={`w-5 h-5 flex-shrink-0 mt-0.5 ${
-                        outOfStockVariants().length > 0 ? "text-terracotta-600 dark:text-terracotta-400" : "text-cream-600 dark:text-cream-400"
-                      }`} />
+                      <AlertTriangleIcon class={["w-5 h-5 flex-shrink-0 mt-0.5", outOfStockVariants().length > 0 ? "text-terracotta-600 dark:text-terracotta-400" : "text-cream-600 dark:text-cream-400"]} />
                       <div class="flex-1">
-                        <p class={`text-sm font-semibold ${
-                          outOfStockVariants().length > 0 ? "text-terracotta-800 dark:text-terracotta-300" : "text-cream-800 dark:text-cream-300"
-                        }`}>
+                        <p class={["text-sm font-semibold", outOfStockVariants().length > 0 ? "text-terracotta-800 dark:text-terracotta-300" : "text-cream-800 dark:text-cream-300"]}>
                           {outOfStockVariants().length > 0
                             ? t("seller.products.inventoryDetail.outOfStockVariants", outOfStockVariants().length)
                             : t("seller.products.inventoryDetail.lowOnStockVariants", lowStockVariants().length)}

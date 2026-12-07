@@ -127,11 +127,9 @@ export default function ProductReviewsRoute() {
             <div class="space-y-2">
               <button
                 onClick={() => setReviewFilter(null)}
-                class={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
-                  reviewFilter() === null
+                class={["w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors", reviewFilter() === null
                     ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
-                    : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"
-                }`}
+                    : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"]}
               >
                 <span>All Reviews ({summary()?.total ?? 0})</span>
               </button>
@@ -145,11 +143,9 @@ export default function ProductReviewsRoute() {
                       onClick={() =>
                         setReviewFilter(reviewFilter() === stars ? null : stars)
                       }
-                      class={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
-                        reviewFilter() === stars
+                      class={["w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors", reviewFilter() === stars
                           ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
-                          : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"
-                      }`}
+                          : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"]}
                     >
                       <span class="flex items-center gap-1">
                         {stars} <StarIcon class="w-3.5 h-3.5 text-cream-500" />
@@ -240,11 +236,9 @@ export default function ProductReviewsRoute() {
                 </div>
                 <Show when={reportResults()[review.id]}>
                   <p
-                    class={`mt-2 text-xs ${
-                      reportResults()[review.id]?.success === true
+                    class={["mt-2 text-xs", reportResults()[review.id]?.success === true
                         ? "text-forest-700 dark:text-forest-300"
-                        : "text-red-700 dark:text-red-300"
-                    }`}
+                        : "text-red-700 dark:text-red-300"]}
                   >
                     {reportResults()[review.id]?.success === true
                       ? "Reported successfully"

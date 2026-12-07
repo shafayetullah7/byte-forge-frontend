@@ -97,13 +97,11 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
           />
 
           <Show when={quantityChange()}>
-            <div class={`p-2 rounded-lg text-sm font-medium ${
-              isPositive()
+            <div class={["p-2 rounded-lg text-sm font-medium", isPositive()
                 ? "bg-forest-50 dark:bg-forest-900/30 text-forest-700 dark:text-forest-400"
                 : isNegative()
                   ? "bg-terracotta-50 dark:bg-terracotta-900/20 text-terracotta-700 dark:text-terracotta-400"
-                  : "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
-            }`}>
+                  : "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400"]}>
               {isPositive() ? "+" : ""}{parsedChange()} units \u2192 New total: {(props.variant?.quantity ?? 0) + parsedChange()}
             </div>
           </Show>

@@ -1,4 +1,5 @@
-export function StarIcon(props: { class?: string }) {
+import type { JSX } from "@solidjs/web";
+export function StarIcon(props: { class?: JSX.IntrinsicElements["svg"]["class"] }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

@@ -88,13 +88,11 @@ export default function VariantStockTable(props: VariantStockTableProps) {
 
                   {/* Available */}
                   <td class="px-4 py-3">
-                    <span class={`font-semibold ${
-                      variant.availableQuantity === 0
+                    <span class={["font-semibold", variant.availableQuantity === 0
                         ? "text-terracotta-600 dark:text-terracotta-400"
                         : variant.availableQuantity <= variant.lowStockThreshold
                           ? "text-cream-600 dark:text-cream-400"
-                          : "text-forest-600 dark:text-forest-400"
-                    }`}>
+                          : "text-forest-600 dark:text-forest-400"]}>
                       {variant.availableQuantity}
                     </span>
                   </td>
@@ -104,7 +102,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                     <div class="flex items-center gap-2">
                       <div class="w-16 h-1.5 bg-cream-100 dark:bg-forest-700 rounded-full overflow-hidden">
                         <div
-                          class={`h-full rounded-full ${getStockBarColor(variant.status)}`}
+                          class={["h-full rounded-full", getStockBarColor(variant.status)]}
                           style={{ width: `${stockPct}%` }}
                         />
                       </div>
