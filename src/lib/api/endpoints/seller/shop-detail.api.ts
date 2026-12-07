@@ -1,6 +1,7 @@
 import { query } from '@solidjs/router';
 import { fetcher } from '../../api-client';
 import { ApiError } from '../../types';
+import { shopBrandingSchema, validateShopRequest } from '~/lib/shop/shop-contract';
 
 export interface ShopTranslation {
   id: string;
@@ -259,6 +260,14 @@ export const sellerShopApi = {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/contact', {
       method: 'PUT',
       body: JSON.stringify(dto),
+    });
+  },
+
+  /** Update branding independently of shop translations. */
+  updateBranding: async (dto: ShopBrandingDto): Promise<Shop> => {
+    return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/branding', {
+      method: 'PATCH',
+      body: JSON.stringify(validateShopRequest(shopBrandingSchema, dto)),
     });
   },
 

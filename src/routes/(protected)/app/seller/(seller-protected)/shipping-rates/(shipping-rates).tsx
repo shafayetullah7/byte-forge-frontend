@@ -25,6 +25,8 @@ import {
 import { StatCard } from "./components/StatCard";
 import { DivisionGroup } from "./components/DivisionGroup";
 import { CurrencyInput } from "./components/CurrencyInput";
+import { averagePositiveBaseCost, buildBulkShippingRates, hasBulkShippingChanges, normalizeShippingCost } from "~/lib/shop/shop-contract";
+import { getPublicShippingRate } from "~/lib/api/endpoints/public/shops.api";
 import { fieldControlClass } from "~/components/ui";
 
 const updateShippingRatesAction = action(
@@ -33,7 +35,6 @@ const updateShippingRatesAction = action(
     const { rates, successMessage } = input;
     try {
       await bulkUpdateShippingRates({ rates });
-      revalidate(getShippingRates.keyFor());
       return { success: true, message: successMessage };
     } catch (error) {
       return {
@@ -49,17 +50,7 @@ const updateShippingRatesAction = action(
 
 type PendingEntry = { cost?: string; costPerKg?: string };
 
-const normalizeCost = (val: string | undefined): string => {
-  if (val === undefined || val === "" || val.trim() === "") return "0";
-  const num = parseFloat(val);
-  if (isNaN(num) || num < 0) return "0";
-  if (num > 999999.99) return "999999.99";
-  return String(num);
-};
-
-const isEmptyOrZero = (val: string | undefined): boolean => {
-  return val === undefined || val === "" || val.trim() === "" || parseFloat(val) === 0;
-};
+const normalizeCost = normalizeShippingCost;
 
 export default function ShippingRatesPage() {
   const { t } = useI18n();
@@ -105,7 +96,6 @@ export default function ShippingRatesPage() {
     const total = allDistricts().length;
     let configured = 0;
     let freeCount = 0;
-    let costSum = 0;
     for (const item of allDistricts()) {
       const costNum = parseFloat(item.cost);
       const costPerKgNum = parseFloat(item.costPerKg || "0");
@@ -113,11 +103,10 @@ export default function ShippingRatesPage() {
       const hasCostPerKg = !isNaN(costPerKgNum) && costPerKgNum > 0;
       if (hasCost || hasCostPerKg) {
         configured++;
-        if (hasCost) costSum += costNum;
       }
       if (!hasCost && !hasCostPerKg) freeCount++;
     }
-    return { total, configured, freeCount, avg: configured > 0 ? Math.round(costSum / (configured > 0 ? allDistricts().filter((d) => parseFloat(d.cost) > 0).length : 1)) : 0 };
+    return { total, configured, freeCount, avg: averagePositiveBaseCost(allDistricts()) };
   });
 
   const runRatesUpdate = async (
@@ -130,6 +119,7 @@ export default function ShippingRatesPage() {
     try {
       const result = await updateRatesAction(input);
       if (result?.success === true) {
+        await Promise.allSettled([revalidate(getShippingRates.keyFor()), revalidate(getPublicShippingRate.key)]);
         onSuccess();
         toaster.success(result.message || t("seller.shippingRates.ratesUpdated"));
       } else {
@@ -150,12 +140,8 @@ export default function ShippingRatesPage() {
     if (isSaving()) return;
     const cost = setAllCost();
     const costPerKg = setAllCostPerKg();
-    if (isEmptyOrZero(cost) && isEmptyOrZero(costPerKg)) return;
-    const rates = allDistricts().map((item) => ({
-      districtId: item.districtId,
-      cost: normalizeCost(cost || item.cost),
-      costPerKg: normalizeCost(costPerKg),
-    }));
+    if (!hasBulkShippingChanges(cost, costPerKg)) return;
+    const rates = buildBulkShippingRates(allDistricts(), cost, costPerKg);
     return runRatesUpdate("all", { rates, successMessage: t("seller.shippingRates.allUpdated") }, () => {
       setSetAllCost("");
       setSetAllCostPerKg("");
@@ -167,15 +153,8 @@ export default function ShippingRatesPage() {
     if (isSaving()) return;
     const cost = bulkCost();
     const costPerKg = bulkCostPerKg();
-    if ((isEmptyOrZero(cost) && isEmptyOrZero(costPerKg)) || selectedIds().size === 0) return;
-    const rates = Array.from(selectedIds()).map((id) => {
-      const district = allDistricts().find((d) => d.districtId === id);
-      return {
-        districtId: id,
-        cost: normalizeCost(isEmptyOrZero(cost) ? district?.cost || "0" : cost),
-        costPerKg: normalizeCost(costPerKg),
-      };
-    });
+    if (!hasBulkShippingChanges(cost, costPerKg) || selectedIds().size === 0) return;
+    const rates = buildBulkShippingRates(allDistricts().filter(district => selectedIds().has(district.districtId)), cost, costPerKg);
     return runRatesUpdate("bulk", { rates, successMessage: t("seller.shippingRates.bulkUpdated", { count: rates.length }) }, () => {
       setSelectedIds(new Set<string>());
       setBulkCost("");
@@ -305,7 +284,7 @@ export default function ShippingRatesPage() {
                           </div>
                           <button
                             onClick={handleSetAll}
-                            disabled={isEmptyOrZero(setAllCost()) && isEmptyOrZero(setAllCostPerKg()) || isSaving()}
+                            disabled={!hasBulkShippingChanges(setAllCost(), setAllCostPerKg()) || isSaving()}
                             class="px-5 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors flex items-center gap-2 whitespace-nowrap"
                           >
                             {saving()?.kind === "all" ? (
@@ -393,7 +372,7 @@ export default function ShippingRatesPage() {
                           </div>
                           <button
                             onClick={handleBulkUpdate}
-                            disabled={isEmptyOrZero(bulkCost()) && isEmptyOrZero(bulkCostPerKg()) || isSaving()}
+                            disabled={!hasBulkShippingChanges(bulkCost(), bulkCostPerKg()) || isSaving()}
                             class="px-5 py-2 rounded-lg bg-forest-600 hover:bg-forest-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors whitespace-nowrap flex items-center gap-2"
                           >
                             {saving()?.kind === "bulk" ? (

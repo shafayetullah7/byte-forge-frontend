@@ -66,30 +66,7 @@ export const updateContactAction = action(
 export const updateBrandingAction = action(
   async (data: { logoId?: string; bannerId?: string }): Promise<ShopMutationResult> => {
     "use server";
-    return runShopMutation(async () => {
-      const currentShop = await getShop();
-      const enTrans = currentShop?.translations?.find((tr) => tr.locale === "en");
-      const bnTrans = currentShop?.translations?.find((tr) => tr.locale === "bn");
-
-      await sellerShopApi.updateShopInfo({
-        branding:
-          data.logoId || data.bannerId
-            ? { logoId: data.logoId, bannerId: data.bannerId }
-            : undefined,
-        translations: {
-          en: {
-            name: enTrans?.name || "",
-            description: enTrans?.description || "",
-            businessHours: enTrans?.businessHours || "",
-          },
-          bn: {
-            name: bnTrans?.name || "",
-            description: bnTrans?.description || "",
-            businessHours: bnTrans?.businessHours || "",
-          },
-        },
-      });
-    });
+    return runShopMutation(() => sellerShopApi.updateBranding(data));
   },
   "update-branding-action",
 );

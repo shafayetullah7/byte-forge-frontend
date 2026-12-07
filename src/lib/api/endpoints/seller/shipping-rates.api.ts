@@ -1,5 +1,6 @@
 import { query } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { shippingRatesRequestSchema, validateShopRequest } from "~/lib/shop/shop-contract";
 import type {
   ShippingRate,
   ShippingRateWithDistrict,
@@ -31,7 +32,7 @@ export const bulkUpdateShippingRates = async (
     "/api/v1/user/seller/shipping-rates/my-shop",
     {
       method: "PUT",
-      body: JSON.stringify(data),
+      body: JSON.stringify(validateShopRequest(shippingRatesRequestSchema, data)),
     }
   );
 };
