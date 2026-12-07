@@ -16,7 +16,8 @@ export function Navbar() {
   const user = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
   const { t } = useI18n();
-  const cartCount = createMemo(() => getCartCount());
+  // The shared navbar must not stream a root loading fallback over public page content.
+  const cartCount = createMemo(() => getCartCount(), { deferStream: true });
   const cartQuantity = () => latest(cartCount)?.totalQuantity ?? 0;
 
   const handleClickOutside = (e: MouseEvent) => {

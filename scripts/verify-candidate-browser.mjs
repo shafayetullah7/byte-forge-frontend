@@ -15,7 +15,17 @@ export async function verifyBrowser({ origin, check }) {
         const page = await context.newPage();
         const response = await page.goto(origin + "/help");
         assert.equal(response.status(), 200);
-        assert.equal(await page.locator("h1").innerText(), helpTitle);
+        // Preserve evidence of the actual no-script DOM, not just a locator timeout.
+        const heading = page.locator("h1");
+        if (await heading.count() !== 1) {
+          console.error("No-script SSR diagnostics:", JSON.stringify({
+            title: await page.title(),
+            body: (await page.locator("body").innerText()).slice(0, 1000),
+            rawHeadingPresent: /<h1\b[^>]*>\s*Help Center\s*<\/h1>/i.test(await response.text()),
+            templates: await page.locator("template").count(),
+          }));
+        }
+        assert.equal(await heading.innerText({ timeout: 5000 }), helpTitle);
         assert.equal(await page.title(), helpTitle + " — Byte Forge");
         assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://candidate.example.invalid/help");
       } finally { await context.close(); }
