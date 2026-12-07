@@ -1,4 +1,4 @@
-import { getSetCookies } from "./response-cookies";
+import { applyRetryCookies, readCookie, USER_XSRF_COOKIE, USER_XSRF_HEADER } from "./request-cookies";
 import { ApiError } from "./types";
 import { parseApiErrorResponse, readApiRetryMessage } from "./parse-api-error-response";
 import { config } from "../config";
@@ -70,52 +70,14 @@ export const buildURL = (
   return url.toString();
 };
 
-/**
- * Utility to extract a cookie from a cookie string
- */
-function getCookieFromStr(cookieStr: string, name: string): string | undefined {
-  if (!cookieStr) return undefined;
-  const regex = new RegExp(`(?:^|;\\s*)${name}=([^;]*)`);
-  const match = cookieStr.match(regex);
-  return match ? match[1] : undefined;
-}
-
-/**
- * Universal cookie getter (Works in Browser and during SSR)
- */
-function getUniversalCookie(
-  name: string,
-  headers?: Headers
-): string | undefined {
-  if (!import.meta.env.SSR) {
-    return getCookieFromStr(document.cookie, name);
-  }
-
-  if (headers) {
-    const cookieHeader = headers.get("cookie");
-    if (cookieHeader) return getCookieFromStr(cookieHeader, name);
-  }
-
-  return undefined;
+/** Read cookies from the forwarded SSR header or the browser's cookie jar. */
+function getUniversalCookie(name: string, headers?: Headers): string | undefined {
+  const cookies = import.meta.env.SSR ? headers?.get("cookie") ?? "" : document.cookie;
+  return readCookie(cookies, name);
 }
 
 function getUserXsrfToken(headers?: Headers): string | undefined {
-  return (
-    getUniversalCookie("bf-xsrf-token", headers) ??
-    getUniversalCookie("userXsrfToken", headers) ??
-    getUniversalCookie("xsrf-token", headers)
-  );
-}
-
-function extractCookieValue(
-  setCookies: string[],
-  name: string
-): string | undefined {
-  for (const cookie of setCookies) {
-    const match = cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
-    if (match) return match[1];
-  }
-  return undefined;
+  return getUniversalCookie(USER_XSRF_COOKIE, headers);
 }
 
 const OIDC_REFRESH_PATH = "/api/v1/user/auth/oidc/refresh";
@@ -127,7 +89,7 @@ function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
   const refreshHeaders = new Headers();
   if (cookieHeader) refreshHeaders.set("cookie", cookieHeader);
   const xsrf = getUserXsrfToken(refreshHeaders);
-  if (xsrf) refreshHeaders.set("X-XSRF-TOKEN", xsrf);
+  if (xsrf) refreshHeaders.set(USER_XSRF_HEADER, xsrf);
   return fetch(`${config.api.baseUrl}${OIDC_REFRESH_PATH}`, {
     method: "POST",
     credentials: "include",
@@ -145,20 +107,6 @@ function refreshOidcSession(cookieHeader: string | null): Promise<Response> {
     });
   }
   return refreshInFlight;
-}
-
-function appendCookieHeader(
-  headers: Headers,
-  name: string,
-  value: string
-): void {
-  const existing = headers.get("cookie") || "";
-  const stripped = existing
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => part && !part.startsWith(`${name}=`))
-    .join("; ");
-  headers.set("cookie", stripped ? `${stripped}; ${name}=${value}` : `${name}=${value}`);
 }
 
 /**
@@ -221,11 +169,10 @@ export async function fetcher<T>(
 
   // 3. CSRF Protection (if token exists)
   const method = fetchOptions.method?.toUpperCase() || "GET";
-  const stateChangingMethods = ["POST", "PUT", "DELETE", "PATCH"];
-  if (stateChangingMethods.includes(method)) {
-    const xsrfToken =
-      getUserXsrfToken(headers) ?? getUniversalCookie("bf-xsrf-token", headers);
-    if (xsrfToken) headers.set("X-XSRF-TOKEN", xsrfToken);
+  const isUnsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(method);
+  if (isUnsafeMethod) {
+    const xsrfToken = getUserXsrfToken(headers);
+    if (xsrfToken) headers.set(USER_XSRF_HEADER, xsrfToken);
   }
 
   const oidcAccessToken = getUniversalCookie("bfAccessToken", headers);
@@ -252,12 +199,13 @@ export async function fetcher<T>(
       // 4a. CSRF bootstrap retry (token may be issued on first 403 response)
       if (
         response.status === 403 &&
-        stateChangingMethods.includes(method) &&
+        isUnsafeMethod &&
         !csrfRetried
       ) {
         const csrfMessage = readApiRetryMessage(body);
         if (csrfMessage.includes("csrf")) {
-          const setCookies = getSetCookies(response);
+          const previousToken = headers.get(USER_XSRF_HEADER);
+          if (import.meta.env.SSR) applyRetryCookies(headers, response);
           if (import.meta.env.SSR && event) {
             try {
               const { propagateSetCookies } = await import("./api-client.server");
@@ -267,14 +215,10 @@ export async function fetcher<T>(
             }
           }
 
-          const bootstrappedToken =
-            extractCookieValue(setCookies, "bf-xsrf-token") ??
-            extractCookieValue(setCookies, "userXsrfToken") ??
-            getUserXsrfToken(headers);
+          const bootstrappedToken = getUserXsrfToken(headers);
 
-          if (bootstrappedToken) {
-            appendCookieHeader(headers, "userXsrfToken", bootstrappedToken);
-            headers.set("X-XSRF-TOKEN", bootstrappedToken);
+          if (bootstrappedToken && bootstrappedToken !== previousToken) {
+            headers.set(USER_XSRF_HEADER, bootstrappedToken);
             return fetcher<T>(endpoint, {
               ...options,
               csrfRetried: true,
@@ -295,38 +239,25 @@ export async function fetcher<T>(
             const refreshResponse = await refreshOidcSession(
               headers.get("cookie"),
             );
+            if (import.meta.env.SSR && event) {
+              try {
+                const { propagateSetCookies } = await import("./api-client.server");
+                await propagateSetCookies(event, refreshResponse);
+              } catch (e) {
+                console.warn("[API] Failed to propagate cookies during SSR refresh", e);
+              }
+            }
             if (refreshResponse.ok) {
-              if (import.meta.env.SSR && event) {
-                try {
-                  const { propagateSetCookies } = await import(
-                    "./api-client.server"
-                  );
-                  await propagateSetCookies(event, refreshResponse);
-                } catch (e) {
-                  console.warn(
-                    "[API] Failed to propagate cookies during SSR refresh",
-                    e,
-                  );
-                }
+              if (import.meta.env.SSR) {
+                applyRetryCookies(headers, refreshResponse);
+                const newAccess = getUniversalCookie("bfAccessToken", headers);
+                if (newAccess) headers.set("Authorization", `Bearer ${newAccess}`);
+                else headers.delete("Authorization");
               }
 
-              const setCookies = getSetCookies(refreshResponse);
-              const newAccess =
-                extractCookieValue(setCookies, "bfAccessToken") ??
-                getUniversalCookie("bfAccessToken", headers);
-              if (newAccess) {
-                appendCookieHeader(headers, "bfAccessToken", newAccess);
-                headers.set("Authorization", `Bearer ${newAccess}`);
-              }
-
-              const newXsrf =
-                extractCookieValue(setCookies, "bf-xsrf-token") ??
-                extractCookieValue(setCookies, "userXsrfToken") ??
-                getUserXsrfToken(headers);
-              if (newXsrf && stateChangingMethods.includes(method)) {
-                appendCookieHeader(headers, "userXsrfToken", newXsrf);
-                headers.set("X-XSRF-TOKEN", newXsrf);
-              }
+              const newXsrf = getUserXsrfToken(headers);
+              if (isUnsafeMethod && newXsrf) headers.set(USER_XSRF_HEADER, newXsrf);
+              else headers.delete(USER_XSRF_HEADER);
 
               return fetcher<T>(endpoint, {
                 ...options,
