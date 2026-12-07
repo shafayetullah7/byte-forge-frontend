@@ -1,6 +1,7 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
 import { ApiError } from "../../types";
+import { sellerOrderStatusSchema, sellerOrderShipSchema, sellerOrderCancelSchema, validateSellerOrderRequest } from "~/lib/orders/seller-order-contract";
 import type {
   CancelSellerOrderRequest,
   SellerOrderDetail,
@@ -66,7 +67,7 @@ export const updateSellerOrderStatus = async (
 ): Promise<SellerOrderDetail> => {
   return fetcher<SellerOrderDetail>(`${BASE_PATH}/${orderId}/status`, {
     method: "PATCH",
-    body: JSON.stringify(body),
+    body: JSON.stringify(validateSellerOrderRequest(sellerOrderStatusSchema, body)),
   });
 };
 
@@ -76,7 +77,7 @@ export const shipSellerOrder = async (
 ): Promise<SellerOrderDetail> => {
   return fetcher<SellerOrderDetail>(`${BASE_PATH}/${orderId}/ship`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify(validateSellerOrderRequest(sellerOrderShipSchema, body)),
   });
 };
 
@@ -86,23 +87,22 @@ export const cancelSellerOrder = async (
 ): Promise<SellerOrderDetail> => {
   return fetcher<SellerOrderDetail>(`${BASE_PATH}/${orderId}/cancel`, {
     method: "PATCH",
-    body: JSON.stringify(body),
+    body: JSON.stringify(validateSellerOrderRequest(sellerOrderCancelSchema, body)),
   });
 };
 
-export const invalidateSellerOrders = () => {
-  revalidate(getSellerOrders.keyFor());
-  revalidate(getSellerOrderStats.keyFor());
-};
+export const invalidateSellerOrders = () => Promise.allSettled([
+  revalidate(getSellerOrders.key),
+  revalidate(getSellerOrderStats.keyFor()),
+]);
 
-export const invalidateSellerOrderDetail = (orderId: string) => {
+export const invalidateSellerOrderDetail = (orderId: string) =>
   revalidate(getSellerOrder.keyFor(orderId));
-};
 
-export const invalidateAllSellerOrderCaches = (orderId: string) => {
-  invalidateSellerOrders();
-  invalidateSellerOrderDetail(orderId);
-};
+export const invalidateAllSellerOrderCaches = (orderId: string) => Promise.allSettled([
+  invalidateSellerOrders(),
+  invalidateSellerOrderDetail(orderId),
+]);
 
 export const sellerOrdersApi = {
   list: getSellerOrders,

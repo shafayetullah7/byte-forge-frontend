@@ -13,8 +13,9 @@ import { toaster } from "~/components/ui/Toast";
 import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { PackageIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
-import { getSellerOrder } from "~/lib/api/endpoints/seller/orders.api";
+import { getSellerOrder, invalidateAllSellerOrderCaches } from "~/lib/api/endpoints/seller/orders.api";
 import { getOrderStatusLabel } from "~/lib/orders/order-display.utils";
+import { toEstimatedDeliveryTimestamp } from "~/lib/orders/seller-order-contract";
 import { buildSellerOrdersListHref } from "~/lib/orders/seller-order.utils";
 import type { SellerOrderActionDescriptor } from "~/lib/api/types/seller-orders.types";
 import { OrderTimeline } from "~/routes/(protected)/app/(buyer)/orders/[id]/components/OrderTimeline";
@@ -65,6 +66,8 @@ const SellerOrderDetailPage: Component = () => {
     null,
   );
 
+  const [confirmationRevision, setConfirmationRevision] = createSignal<{ orderId: string; updatedAt: string } | null>(null);
+
   const updateStatusTrigger = useAction(updateSellerOrderStatusAction);
   const shipTrigger = useAction(shipSellerOrderAction);
   const cancelTrigger = useAction(cancelSellerOrderAction);
@@ -83,7 +86,10 @@ const SellerOrderDetailPage: Component = () => {
     result: SellerOrderMutationResult | undefined,
     successMessage: string,
   ) => {
-    if (!result) return;
+    if (!result) {
+      toaster.error(t("seller.orders.actionFailed"));
+      return;
+    }
     if (result.success) {
       toaster.success(successMessage);
       setConfirmAction(null);
@@ -92,6 +98,7 @@ const SellerOrderDetailPage: Component = () => {
       setShipTracking("");
       setShipEstimatedDelivery("");
       setShipNotes("");
+      setShipMethod("COURIER");
       setRejectReason("");
       return;
     }
@@ -117,7 +124,12 @@ const SellerOrderDetailPage: Component = () => {
     if (isPending()) return;
     setIsPending(true);
     try {
-      handleMutationResult(await mutation(), successMessage);
+      const orderId = order()?.id;
+      const result = await mutation();
+      if (orderId && (result?.success || (result?.success === false && result.stale))) {
+        await invalidateAllSellerOrderCaches(orderId);
+      }
+      handleMutationResult(result, successMessage);
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("seller.orders.actionFailed"));
     } finally {
@@ -129,7 +141,8 @@ const SellerOrderDetailPage: Component = () => {
     if (isPending()) return;
     const current = order();
     const status = action.targetStatus;
-    if (!current?.updatedAt || !status) return;
+    if (!current?.updatedAt || !status || current.isReadOnly) return;
+    if (!current.availableActions.some(entry => entry.key === action.key && entry.endpoint === "status" && entry.targetStatus === status && !entry.disabled)) return;
     const expectedUpdatedAt = current.updatedAt;
     return runMutation(
       () => updateStatusTrigger({
@@ -144,24 +157,24 @@ const SellerOrderDetailPage: Component = () => {
   const runShip = () => {
     if (isPending()) return;
     const current = order();
-    if (!current?.updatedAt) return;
+    if (!current?.updatedAt || current.isReadOnly || !current.availableActions.some(action => action.key === "SHIP" && !action.disabled)) return;
     const input = {
       orderId: current.id,
-      carrier: shipCarrier() || undefined,
-      trackingNumber: shipTracking() || undefined,
+      carrier: shipMethod() === "COURIER" ? shipCarrier().trim() || undefined : undefined,
+      trackingNumber: shipMethod() === "COURIER" ? shipTracking().trim() || undefined : undefined,
       shippingMethod: shipMethod(),
-      estimatedDelivery: shipEstimatedDelivery() || undefined,
+
       notes: shipNotes() || undefined,
       expectedUpdatedAt: current.updatedAt,
     };
-    return runMutation(() => shipTrigger(input), t("seller.orders.toast.shipped"));
+    return runMutation(() => shipTrigger({ ...input, estimatedDelivery: toEstimatedDeliveryTimestamp(shipEstimatedDelivery()) }), t("seller.orders.toast.shipped"));
   };
 
   const runCancel = (reason?: string) => {
     if (isPending()) return;
     const current = order();
     const finalReason = (reason ?? cancelReason()).trim();
-    if (!current?.updatedAt || !finalReason) return;
+    if (!current?.updatedAt || !finalReason || current.isReadOnly || !current.availableActions.some(action => (action.key === "CANCEL" || action.key === "REJECT") && !action.disabled)) return;
     const input = {
       orderId: current.id,
       reason: finalReason,
@@ -188,6 +201,9 @@ const SellerOrderDetailPage: Component = () => {
     }
 
     if (action.requiresConfirmation) {
+      const current = order();
+      if (!current?.updatedAt) return;
+      setConfirmationRevision({ orderId: current.id, updatedAt: current.updatedAt });
       setConfirmAction(action);
       return;
     }
@@ -211,6 +227,14 @@ const SellerOrderDetailPage: Component = () => {
     if (isPending()) return;
     const action = confirmAction();
     if (!action) return;
+    const current = order();
+    const revision = confirmationRevision();
+    if (!current || !revision || current.id !== revision.orderId || current.updatedAt !== revision.updatedAt ||
+      current.isReadOnly || !current.availableActions.some(entry => entry.key === action.key && entry.endpoint === action.endpoint && entry.targetStatus === action.targetStatus && !entry.disabled)) {
+      setConfirmAction(null);
+      toaster.warning(t("seller.orders.detailPage.staleConflict"));
+      return;
+    }
 
     if (action.key === "CANCEL") {
       runCancel();
@@ -452,7 +476,7 @@ const SellerOrderDetailPage: Component = () => {
                 description={confirmDescription()}
                 confirmLabel={t("seller.orders.detailPage.confirmButton")}
                 cancelLabel={t("common.cancel")}
-                variant={confirmAction()?.key === "CANCEL" ? "danger" : "default"}
+                variant={confirmAction()?.endpoint === "cancel" ? "danger" : "default"}
               />
             </div>
           )}

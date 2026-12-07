@@ -1,8 +1,6 @@
-import { action, revalidate } from "@solidjs/router";
+import { action } from "@solidjs/router";
 import {
   cancelSellerOrder,
-  getSellerOrder,
-  invalidateAllSellerOrderCaches,
   shipSellerOrder,
   updateSellerOrderStatus,
 } from "~/lib/api/endpoints/seller/orders.api";
@@ -22,17 +20,14 @@ export type SellerOrderMutationResult =
     };
 
 async function runSellerOrderMutation(
-  orderId: string,
   mutation: () => Promise<unknown>,
 ): Promise<SellerOrderMutationResult> {
   try {
     await mutation();
-    invalidateAllSellerOrderCaches(orderId);
     return { success: true };
   } catch (error) {
     const apiError = normalizeApiError(error, "Order operation failed");
     if (apiError.statusCode === 409) {
-      revalidate(getSellerOrder.keyFor(orderId));
       invalidateAllSellerOrderCaches(orderId);
       return {
         success: false,
@@ -40,6 +35,7 @@ async function runSellerOrderMutation(
         error: {
           statusCode: 409,
           message: apiError.message,
+          code: apiError.code,
         },
       };
     }
@@ -71,7 +67,7 @@ export const updateSellerOrderStatusAction = action(
   async (input: SellerOrderStatusActionData) => {
     "use server";
     const { orderId, ...body } = input;
-    return runSellerOrderMutation(orderId, () => updateSellerOrderStatus(orderId, body));
+    return runSellerOrderMutation(() => updateSellerOrderStatus(orderId, body));
   },
   "seller-update-order-status",
 );
@@ -80,7 +76,7 @@ export const shipSellerOrderAction = action(
   async (input: SellerOrderShipActionData) => {
     "use server";
     const { orderId, ...body } = input;
-    return runSellerOrderMutation(orderId, () => shipSellerOrder(orderId, body));
+    return runSellerOrderMutation(() => shipSellerOrder(orderId, body));
   },
   "seller-ship-order",
 );
@@ -89,7 +85,7 @@ export const cancelSellerOrderAction = action(
   async (input: SellerOrderCancelActionData) => {
     "use server";
     const { orderId, ...body } = input;
-    return runSellerOrderMutation(orderId, () => cancelSellerOrder(orderId, body));
+    return runSellerOrderMutation(() => cancelSellerOrder(orderId, body));
   },
   "seller-cancel-order",
 );
