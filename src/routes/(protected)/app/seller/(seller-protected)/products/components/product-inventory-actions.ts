@@ -1,3 +1,4 @@
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { action } from "@solidjs/router";
 import { inventoryApi } from "~/lib/api/endpoints/seller/inventory.api";
 
@@ -12,15 +13,8 @@ export const restockVariantAction = action(async (data: { productId: string; var
     });
     return { success: true as const };
   } catch (error) {
-    const apiError = error as { message?: string; statusCode?: number; validationErrors?: unknown };
-    return {
-      success: false as const,
-      error: {
-        message: apiError.message || "Failed to restock stock",
-        statusCode: apiError.statusCode,
-        validationErrors: apiError.validationErrors,
-      },
-    };
+    const { message, statusCode, validationErrors } = normalizeApiError(error, "Failed to restock stock");
+    return { success: false as const, error: { message, statusCode, validationErrors } };
   }
 }, "restock-variant-action");
 
@@ -35,15 +29,8 @@ export const adjustStockAction = action(async (data: { productId: string; varian
     });
     return { success: true as const };
   } catch (error) {
-    const apiError = error as { message?: string; statusCode?: number; validationErrors?: unknown };
-    return {
-      success: false as const,
-      error: {
-        message: apiError.message || "Failed to adjust stock",
-        statusCode: apiError.statusCode,
-        validationErrors: apiError.validationErrors,
-      },
-    };
+    const { message, statusCode, validationErrors } = normalizeApiError(error, "Failed to adjust stock");
+    return { success: false as const, error: { message, statusCode, validationErrors } };
   }
 }, "adjust-stock-action");
 
@@ -57,15 +44,8 @@ export const markDamagedAction = action(async (data: { productId: string; varian
     });
     return { success: true as const };
   } catch (error) {
-    const apiError = error as { message?: string; statusCode?: number; validationErrors?: unknown };
-    return {
-      success: false as const,
-      error: {
-        message: apiError.message || "Failed to mark stock as damaged",
-        statusCode: apiError.statusCode,
-        validationErrors: apiError.validationErrors,
-      },
-    };
+    const { message, statusCode, validationErrors } = normalizeApiError(error, "Failed to mark stock as damaged");
+    return { success: false as const, error: { message, statusCode, validationErrors } };
   }
 }, "mark-damaged-action");
 

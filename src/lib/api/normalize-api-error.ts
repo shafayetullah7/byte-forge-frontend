@@ -16,10 +16,10 @@ export function normalizeApiError(error: unknown, fallback: string): NormalizedA
   const response = error.response;
   const nested = response?.error;
   return {
-    message: response?.message ?? error.message,
+    message: response?.message || error.message || fallback,
     statusCode: error.statusCode,
     code: readApiErrorCode(response),
     validationErrors: (typeof nested === "object" && nested !== null ? nested.validationErrors : undefined)
-      ?? response?.validationErrors,
+      ?? response?.validationErrors ?? response?.errors,
   };
 }

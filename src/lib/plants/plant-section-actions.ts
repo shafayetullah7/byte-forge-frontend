@@ -1,3 +1,4 @@
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { action } from "@solidjs/router";
 import { updatePlant, invalidateAllPlantCaches } from "~/lib/api/endpoints/seller/plants.api";
 import { invalidateInventory } from "~/lib/api/endpoints/seller/inventory.api";
@@ -20,27 +21,8 @@ export const savePlantSectionAction = action(async (payload: SavePlantSectionPay
     await updatePlant(payload.plantId, toUpdatePlantDto(payload.form));
     return { success: true as const, id: payload.plantId };
   } catch (error: unknown) {
-    const err = error as {
-      message?: string;
-      statusCode?: number;
-      response?: {
-        error?: { validationErrors?: { field: string; message: string }[] };
-        validationErrors?: { field: string; message: string }[];
-      };
-      validationErrors?: { field: string; message: string }[];
-    };
-    const apiResponse = err.response;
-    return {
-      success: false as const,
-      error: {
-        message: err.message || "Failed to save section",
-        statusCode: err.statusCode,
-        validationErrors:
-          apiResponse?.error?.validationErrors ||
-          apiResponse?.validationErrors ||
-          err.validationErrors,
-      },
-    };
+    const { message, statusCode, validationErrors } = normalizeApiError(error, "Failed to save section");
+    return { success: false as const, error: { message, statusCode, validationErrors } };
   }
 }, "save-plant-section-action");
 

@@ -9,7 +9,7 @@ import {
     invalidateAddresses,
     setDefaultAddress,
 } from "~/lib/api/endpoints/buyer/address.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import {
@@ -35,14 +35,8 @@ const deleteAddressAction = action(async (input: DeleteAddressActionData) => {
         invalidateAddresses();
         return { success: true };
     } catch (error) {
-        const apiError = error as ApiError;
-        return {
-            success: false,
-            error: {
-                statusCode: apiError.statusCode,
-                message: apiError.response?.message ?? apiError.message,
-            },
-        };
+        const { statusCode, message } = normalizeApiError(error, "Failed to delete address");
+        return { success: false, error: { statusCode, message } };
     }
 }, "delete-address-action");
 
@@ -53,14 +47,8 @@ const setDefaultAddressAction = action(async (input: { id: string }) => {
         invalidateAddresses();
         return { success: true };
     } catch (error) {
-        const apiError = error as ApiError;
-        return {
-            success: false,
-            error: {
-                statusCode: apiError.statusCode,
-                message: apiError.response?.message ?? apiError.message,
-            },
-        };
+        const { statusCode, message } = normalizeApiError(error, "Failed to set default address");
+        return { success: false, error: { statusCode, message } };
     }
 }, "set-default-address-action");
 

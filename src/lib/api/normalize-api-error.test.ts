@@ -27,6 +27,16 @@ describe("normalizeApiError", () => {
     expect(normalizeApiError(null, "fallback")).toEqual({ message: "fallback" });
     expect(normalizeApiError("unexpected", "fallback")).toEqual({ message: "fallback" });
   });
+  it("preserves legacy errors arrays and network status", () => {
+    const errors = [{ field: "quantity", message: "Invalid" }];
+    expect(normalizeApiError(new ApiError("Invalid", 400, {
+      success: false, message: "Invalid", errors,
+    }), "fallback").validationErrors).toEqual(errors);
+    expect(normalizeApiError(new ApiError("Network unavailable", 0), "fallback")).toMatchObject({ message: "Network unavailable", statusCode: 0 });
+  });
+  it("uses a nonempty fallback for an empty API message", () => {
+    expect(normalizeApiError(new ApiError("", 500, { success: false, message: "" }), "fallback").message).toBe("fallback");
+  });
   it("preserves an API error without a response", () => {
     expect(normalizeApiError(new ApiError("Unavailable", 503), "fallback")).toMatchObject({ message: "Unavailable", statusCode: 503 });
   });

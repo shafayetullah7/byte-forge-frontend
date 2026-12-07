@@ -1,6 +1,6 @@
 import { action } from "@solidjs/router";
 import { followShop, unfollowShop } from "./shop-follow.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type ShopFollowMutationResult =
   | { success: true; following: boolean }
@@ -17,14 +17,8 @@ export const toggleShopFollowAction = action(
       }
       return { success: true, following: input.follow };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Failed to update shop follow");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "toggle-shop-follow",
