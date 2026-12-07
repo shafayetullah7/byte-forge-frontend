@@ -31,6 +31,26 @@ export async function verifyBrowser({ origin, check, requests, loginEndpoint }) 
       } finally { await context.close(); }
     });
 
+    for (const [theme, colorScheme, expected] of [
+      ["dark", "light", "rgb(251, 249, 241)"],
+      ["light", "dark", "rgb(21, 58, 36)"],
+    ]) {
+      await check("explicit " + theme + " CSS overrides " + colorScheme + " system theme", async () => {
+        const themed = await browser.newContext({ colorScheme, viewport: { width: 1440, height: 900 } });
+        try {
+          await themed.addCookies([{ name: "theme", value: theme, url: origin }]);
+          const page = await themed.newPage();
+          await page.goto(origin + "/help");
+          const heading = page.getByRole("heading", { name: helpTitle, exact: true });
+          await heading.waitFor();
+          assert.equal(await page.locator("html").evaluate(el => el.classList.contains("dark")), theme === "dark");
+          assert.equal(await heading.evaluate(el => getComputedStyle(el).color), expected);
+          assert.equal(await heading.evaluate(el => getComputedStyle(el).fontSize), "30px");
+          assert.match(await heading.evaluate(el => getComputedStyle(el).fontFamily), /Plus Jakarta Sans Variable/);
+        } finally { await themed.close(); }
+      });
+    }
+
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
     const page = await context.newPage();
     page.setDefaultTimeout(12000);

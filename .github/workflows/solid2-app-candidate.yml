@@ -129,3 +129,66 @@ jobs:
           name: solid2-ecosystem-test-results
           path: ${{ runner.temp }}/solid2-test-results.json
           if-no-files-found: ignore
+  styling:
+    name: Tailwind styling upgrade candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.14.0
+      - name: Inspect styling package registry versions
+        run: |
+          for pkg in tailwindcss @tailwindcss/vite @fontsource-variable/plus-jakarta-sans @fontsource/noto-sans-bengali; do
+            echo "Registry: $pkg"
+            npm view "$pkg@latest" version peerDependencies engines --json
+          done
+      - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
+      - name: Verify baseline frozen install
+        run: |
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml
+      - name: Resolve matching Tailwind upgrade in disposable checkout
+        run: |
+          version="$(npm view tailwindcss@latest version)"
+          plugin_version="$(npm view @tailwindcss/vite@latest version)"
+          test "$version" = "$plugin_version"
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          for (const pkg of ["tailwindcss", "@tailwindcss/vite"]) {
+            const metadata = JSON.parse(execFileSync("npm", ["view", pkg, "dist-tags", "time", "--json"], { encoding: "utf8" }));
+            const version = metadata["dist-tags"].latest;
+            const published = Date.parse(metadata.time[version]);
+            if (!Number.isFinite(published) || Date.now() - published < 86400000) throw Error(pkg + "@" + version + " is inside the 24-hour release-age window");
+          }
+          JS
+          pnpm add -D --save-exact --lockfile-only "tailwindcss@$version" "@tailwindcss/vite@$version"
+          git diff --exit-code -- pnpm-workspace.yaml
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          pnpm list --depth=0
+      - name: Build and verify styling candidate
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:3005
+          VITE_SITE_URL: https://candidate.example.invalid
+        run: |
+          pnpm typecheck
+          pnpm build
+      - name: Prepare isolated browser runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/candidate-browser" --ignore-scripts --no-audit --no-fund playwright@1.51.0
+          command -v google-chrome
+      - name: Verify browser and HTTP regression suite
+        timeout-minutes: 5
+        env:
+          CANDIDATE_BROWSER_MODULE: ${{ runner.temp }}/candidate-browser/node_modules/playwright/index.mjs
+        run: node scripts/verify-candidate-server.mjs
+      - name: Preserve verified styling dependency candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-styling-dependencies
+          path: |
+            package.json
+            pnpm-lock.yaml
