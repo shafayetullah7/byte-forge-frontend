@@ -1,4 +1,4 @@
-import { fetcher } from "../../api-client";
+import { fetcher, refreshSessionTokens } from "../../api-client";
 import { authUserSchema, type AuthUser } from "../../types/auth.types";
 import { ApiError } from "../../types";
 
@@ -16,12 +16,7 @@ export const authApi = {
     return parsed.data;
   },
 
-  refreshOidcTokens: async (): Promise<null> => {
-    return fetcher<null>("/api/v1/user/auth/oidc/refresh", {
-      method: "POST",
-      strict: false,
-    });
-  },
+  refreshOidcTokens: refreshSessionTokens,
 
   logout: async (): Promise<void> => {
     return fetcher("/api/v1/user/auth/logout", {

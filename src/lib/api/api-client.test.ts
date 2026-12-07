@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetcher } from "./api-client";
+import { fetcher, refreshSessionTokens } from "./api-client";
 
 function failure(status: number, message: string): Response {
   return Response.json({ success: false, message }, { status });
@@ -121,5 +121,45 @@ describe("API transport requests", () => {
     request.mockRejectedValueOnce(new Error("Offline"));
     await expect(fetcher("/api/v1/plants", { onError })).rejects.toMatchObject({ statusCode: 0, message: "Offline" });
     expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares proactive and request-triggered refresh in the same browser context", async () => {
+    let complete!: (value: Response) => void;
+    const pending = new Promise<Response>(resolve => { complete = resolve; });
+    request.mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(failure(401, "Expired"))
+      .mockResolvedValueOnce(Response.json({ success: true, data: "ok" }));
+    const proactive = refreshSessionTokens();
+    const protectedRead = fetcher<string>("/api/v1/orders", { strict: false });
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    complete(Response.json({ success: true, data: null }));
+    expect(await proactive).toBeNull();
+    expect(await protectedRead).toBe("ok");
+    expect(request.mock.calls.filter(call => String(call[0]).includes("/oidc/refresh"))).toHaveLength(1);
+  });
+
+  it("does not report an expired session for a refresh outage", async () => {
+    const onAuthError = vi.fn();
+    const onError = vi.fn();
+    request.mockResolvedValueOnce(failure(401, "Expired")).mockRejectedValueOnce(new Error("Offline"));
+    await expect(fetcher("/api/v1/orders", { strict: false, onAuthError, onError })).rejects.toMatchObject({ statusCode: 503 });
+    expect(onAuthError).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps rate-limit, CSRF and upstream refresh failures distinct from 401", async () => {
+    for (const status of [403, 429, 503]) {
+      const onAuthError = vi.fn();
+      request.mockResolvedValueOnce(failure(401, "Expired")).mockResolvedValueOnce(failure(status, "Refresh failed"));
+      await expect(fetcher("/api/v1/orders", { strict: false, onAuthError })).rejects.toMatchObject({ statusCode: status === 403 ? 403 : 503 });
+      expect(onAuthError).not.toHaveBeenCalled();
+    }
+  });
+
+  it("releases a failed refresh operation so subsequent attempts can recover", async () => {
+    request.mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce(Response.json({ success: true, data: null }));
+    await expect(refreshSessionTokens()).rejects.toMatchObject({ statusCode: 503 });
+    await expect(refreshSessionTokens()).resolves.toBeNull();
+    expect(request).toHaveBeenCalledTimes(2);
   });
 });

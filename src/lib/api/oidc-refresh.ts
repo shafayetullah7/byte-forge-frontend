@@ -1,3 +1,4 @@
+import { ApiError } from "./types";
 import { readApiRetryMessage } from "./parse-api-error-response";
 
 export interface RefreshResult {
@@ -28,4 +29,12 @@ export async function refreshWithCsrfBootstrap(options: {
   }
 
   return { response: first, responses: [first] };
+}
+
+/** Preserve a definitive rejection, but do not interpret infrastructure failures as logout. */
+export function requireRefreshOutcome(response: Response): void {
+  if (response.ok) return;
+  if (response.status === 401) throw new ApiError("Session expired.", 401);
+  if (response.status === 403) throw new ApiError("Session refresh is forbidden.", 403);
+  throw new ApiError("Session refresh is temporarily unavailable.", 503);
 }

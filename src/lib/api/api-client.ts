@@ -6,7 +6,7 @@ import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
 import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
 import { getRequestEvent } from "@solidjs/web";
-import { refreshWithCsrfBootstrap, type RefreshResult } from "./oidc-refresh";
+import { refreshWithCsrfBootstrap, requireRefreshOutcome, type RefreshResult } from "./oidc-refresh";
 
 function resolveOidcLoginRedirectUrl(): string {
   if (import.meta.env.SSR) {
@@ -132,6 +132,15 @@ async function refreshOidcSession(
     });
   }
   return refreshInFlight;
+}
+
+/** Explicit refresh and request-triggered refresh share the same in-flight operation. */
+export async function refreshSessionTokens(): Promise<null> {
+  const event = import.meta.env.SSR ? getRequestEvent() : undefined;
+  const result = await refreshOidcSession(event?.request.headers.get("cookie") ?? null, event, event?.request ?? null)
+    .catch(() => { throw new ApiError("Session refresh is temporarily unavailable.", 503); });
+  requireRefreshOutcome(result.response);
+  return null;
 }
 
 /**
@@ -264,9 +273,10 @@ async function fetchResponse(
         );
 
         if (!isExcluded && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
-          try {
-            const refresh = await refreshOidcSession(headers.get("cookie"), event, scope ?? null);
-            if (refresh.response.ok && !fetchOptions.signal?.aborted) {
+          const refresh = await refreshOidcSession(headers.get("cookie"), event, scope ?? null)
+            .catch(() => { throw new ApiError("Session refresh is temporarily unavailable.", 503); });
+          if (fetchOptions.signal?.aborted) throw new ApiError("Request aborted", 0);
+          if (refresh.response.ok) {
               if (import.meta.env.SSR) {
                 for (const response of refresh.responses) applyRetryCookies(headers, response);
                 const newAccess = getUniversalCookie("bfAccessToken", headers);
@@ -283,12 +293,12 @@ async function fetchResponse(
                 authRefreshRetried: true,
                 headers,
               }, scope ?? null);
-            }
-          } catch {
-            // Refresh network failure — fall through to login redirect.
           }
+          // Only a definitive refresh rejection may trigger the original 401 path.
+          if (refresh.response.status !== 401) requireRefreshOutcome(refresh.response);
         }
 
+        if (fetchOptions.signal?.aborted) throw new ApiError("Request aborted", 0);
         if (!isExcluded) {
           // 1. Request-level hook
           const preventDefault = onAuthError?.(apiError) === false;
