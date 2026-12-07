@@ -2,6 +2,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import routes from "virtual:file-routes";
 import { createAPIHandler } from "filesystem-routing/api";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
+import { isProtectedDocumentPath } from "~/lib/auth/protected-path";
 import { verifySession } from "~/lib/auth/session-verification";
 import { ApiError } from "~/lib/api/types";
 import { getOidcLoginUrl, getOidcLoginUrlFromLocation } from "~/lib/auth/login-redirect";
@@ -31,7 +32,7 @@ const middleware: StartMiddleware = async (event, next) => {
     return redirectDocument(getOidcLoginUrl(safeReturnTo(url.searchParams.get("returnTo"))));
   }
 
-  if (pathname === "/app" || pathname.startsWith("/app/")) {
+  if (isProtectedDocumentPath(pathname)) {
     try {
       const headers = new Headers();
       const cookie = request.headers.get("cookie");

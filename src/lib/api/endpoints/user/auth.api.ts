@@ -10,6 +10,7 @@ export const authApi = {
     const data = await fetcher<unknown>("/api/v1/user/auth/oidc-check", {
       headers,
       strict: false,
+      recoverSession: true,
     });
     const parsed = authUserSchema.safeParse(data);
     if (!parsed.success) throw new ApiError("Invalid session response", 502);

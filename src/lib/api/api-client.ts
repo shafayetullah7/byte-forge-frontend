@@ -36,6 +36,8 @@ export interface FetchOptions extends RequestInit {
   csrfRetried?: boolean;
   /** @internal One-time OIDC refresh retry after 401 */
   authRefreshRetried?: boolean;
+  /** Permit an excluded session check to recover without auth redirects. */
+  recoverSession?: boolean;
 
   // Callbacks for specialized error handling
   /**
@@ -163,6 +165,7 @@ async function fetchResponse(
     onAuthError,
     csrfRetried = false,
     authRefreshRetried = false,
+    recoverSession = false,
     ...fetchOptions
   } = options;
 
@@ -272,7 +275,9 @@ async function fetchResponse(
           endpoint.includes(e)
         );
 
-        if (!isExcluded && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
+        const recoverExcludedCheck = recoverSession && endpoint === "/api/v1/user/auth/oidc-check" &&
+          (!import.meta.env.SSR || Boolean(getUniversalCookie("bfRefreshToken", headers)));
+        if ((!isExcluded || recoverExcludedCheck) && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
           const refresh = await refreshOidcSession(headers.get("cookie"), event, scope ?? null)
             .catch(() => { throw new ApiError("Session refresh is temporarily unavailable.", 503); });
           if (fetchOptions.signal?.aborted) throw new ApiError("Request aborted", 0);

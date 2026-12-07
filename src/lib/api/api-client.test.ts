@@ -162,4 +162,29 @@ describe("API transport requests", () => {
     await expect(refreshSessionTokens()).resolves.toBeNull();
     expect(request).toHaveBeenCalledTimes(2);
   });
+
+  it("recovers a session check explicitly without enabling automatic auth redirects", async () => {
+    const onAuthError = vi.fn();
+    request.mockResolvedValueOnce(failure(401, "Expired"))
+      .mockResolvedValueOnce(Response.json({ success: true, data: null }))
+      .mockResolvedValueOnce(Response.json({ success: true, data: "identity" }));
+    await expect(fetcher("/api/v1/user/auth/oidc-check", { recoverSession: true, strict: false, onAuthError })).resolves.toBe("identity");
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(onAuthError).not.toHaveBeenCalled();
+  });
+
+  it("does not loop when session verification still rejects after refresh", async () => {
+    const onAuthError = vi.fn();
+    request.mockResolvedValueOnce(failure(401, "Expired"))
+      .mockResolvedValueOnce(Response.json({ success: true, data: null }))
+      .mockResolvedValueOnce(failure(401, "Unauthorized"));
+    await expect(fetcher("/api/v1/user/auth/oidc-check", { recoverSession: true, onAuthError })).rejects.toMatchObject({ statusCode: 401 });
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(onAuthError).not.toHaveBeenCalled();
+  });
+
+  it("keeps a session recovery outage distinct from anonymous access", async () => {
+    request.mockResolvedValueOnce(failure(401, "Expired")).mockResolvedValueOnce(failure(503, "Unavailable"));
+    await expect(fetcher("/api/v1/user/auth/oidc-check", { recoverSession: true, strict: false })).rejects.toMatchObject({ statusCode: 503 });
+  });
 });
