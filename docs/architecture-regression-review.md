@@ -1,0 +1,27 @@
+# Phase 4.8 — Architecture regression verification
+
+## Evidence and baseline comparison
+
+Reviewed commit `4ac12ceb772614d6f9703815c66e6be27f6b65a2` and [candidate CI run 47775291710](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47775291710). Static architecture inventory and removed-fixture reference check passed. The source inventory reports 652 TypeScript modules including 41 test modules; zero mock modules, mock references, legacy authentication references, diagnostic log candidates or non-null assertion candidates. One explicit any, one suppression and two double assertions remain documented in [type-safety review](type-safety-review.md).
+
+| Module | Phase 0 source lines | Current source lines |
+| --- | ---: | ---: |
+| PlantWizardPage | 1000 | 647 |
+| Seller plant listing | 915 | 391 |
+| Seller API types | 949 | 929 |
+| Public plant detail | 637 | 665 |
+
+Line counts are indicators, not proof of reduced complexity. The public plant detail, campaign editor and seller API type definitions remain comparatively large. Review by responsibility and actual maintenance needs, not a fixed line threshold. Do not split mechanically.
+
+## Module boundaries
+
+Add a dependency-free static import graph report to the existing architecture inventory job. It resolves tracked local relative and ~ alias imports, reports strongly connected groups, shared-to-route imports and unresolved local references. Its synthetic fixture checks cycle grouping, self imports, aliases, index files, JS-extension mapping, type-only exclusion and unresolved imports. The fixture passed during implementation. The repository-wide graph has not yet run at this checkpoint. Review reported edges before changing modules: type-only imports, virtual/generated modules, dynamic imports and nonstandard declarations are not fully modeled. A route helper imported from shared code is a candidate for moving shared responsibilities, not necessarily a runtime defect.
+
+## Exit gates
+
+- Static source inventory: passed on the reviewed commit.
+- Known removed fixture references: passed on the reviewed commit; not a comprehensive dead-code proof.
+- Module graph: report and fixture implemented, pending candidate CI and review of actual findings.
+- Route discovery, both TypeScript compilers, lint, unit/component tests, production build, SSR/hydration and container verification: blocked before execution by dependency installation/release-age failures in the cited run.
+- Do not infer production bundle sizes, runtime behavior or zero circular dependencies from static reports.
+- No production source or dependency changes in this verification batch. Do not merge or deploy. Once the graph is reviewed, address outstanding Phase 3 install blockers and re-run all applicable Phase 4 exit gates before declaring Phase 4 verified.

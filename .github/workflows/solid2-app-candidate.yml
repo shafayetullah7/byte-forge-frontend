@@ -448,8 +448,12 @@ jobs:
         run: node scripts/capture-architecture-inventory.mjs | tee "$RUNNER_TEMP/architecture-inventory.json"
       - name: Check removed fixture references in source and tests
         run: node scripts/verify-removed-fixtures.mjs
+      - name: Inspect static module graph
+        run: node scripts/inspect-module-graph.mjs | tee "$RUNNER_TEMP/module-graph.json"
       - name: Preserve architecture inventory
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: architecture-inventory
-          path: ${{ runner.temp }}/architecture-inventory.json
+          path: |
+            ${{ runner.temp }}/architecture-inventory.json
+            ${{ runner.temp }}/module-graph.json
