@@ -1,7 +1,7 @@
 import { normalizeBoundaryError } from "~/components/errors";
 import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
 import { createStore } from "solid-js";
-import { action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
+import { action, useAction, useNavigate, useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
@@ -205,8 +205,8 @@ export function PlantWizardPage() {
 
   // ---- Server Action ----
   const savePlantTrigger = useAction(savePlantAction);
-  const plantSubmission = useSubmission(savePlantAction);
-  const isSubmitting = () => plantSubmission.pending;
+  const [isSubmitting, setIsSubmitting] = createSignal(false);
+  const [plantCreated, setPlantCreated] = createSignal(false);
 
   const [form, setForm] = createStore<PlantFormState>(createEmptyForm());
   const [isGeneratingAiDraft, setIsGeneratingAiDraft] = createSignal(false);
@@ -311,10 +311,11 @@ export function PlantWizardPage() {
   });
 
   // ---- Handle submission result ----
-  createEffect(() => plantSubmission.result, (result) => {
+  const handleSaveResult = (result: Awaited<ReturnType<typeof savePlantTrigger>>) => {
     if (!result) return;
 
     if (result.success === true) {
+      setPlantCreated(true);
       setValidationErrors([]);
       const plantId = result.id;
       if (plantId) {
@@ -335,7 +336,7 @@ export function PlantWizardPage() {
         toaster.error(msg);
       }
     }
-  });
+  };
 
   // Computed slug
   const computedSlug = createMemo(() => slugify(form.translations.en.name));
@@ -553,7 +554,8 @@ export function PlantWizardPage() {
   };
 
   // ---- Submission ----
-  const handleSubmit = (saveAsDraft: boolean) => {
+  const handleSubmit = async (saveAsDraft: boolean) => {
+    if (isSubmitting() || plantCreated()) return;
     const allErrors = validateAll();
     if (Object.keys(allErrors).length > 0 && !saveAsDraft) {
       const firstErrorStep = findFirstStepWithError(allErrors);
@@ -571,10 +573,16 @@ export function PlantWizardPage() {
       ...form,
       slug: effectiveSlug().trim(),
     });
-    savePlantTrigger({
-      dto,
-      saveAsDraft,
-    });
+    setIsSubmitting(true);
+    setValidationErrors([]);
+    try {
+      const result = await savePlantTrigger({ dto, saveAsDraft });
+      handleSaveResult(result);
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.products.newPlant.createFailed"));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // ---- Step Titles for Navigation ----
@@ -690,7 +698,7 @@ export function PlantWizardPage() {
           </Show>
 
       {/* Success Banner */}
-      <Show when={plantSubmission.result?.success === true}>
+      <Show when={plantCreated()}>
             <div class="bg-forest-50 dark:bg-forest-900/30 border border-forest-200 dark:border-forest-700 rounded-xl p-4 flex items-center gap-3">
               <svg class="w-5 h-5 text-forest-600 dark:text-forest-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -958,7 +966,7 @@ export function PlantWizardPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      disabled={isSubmitting()}
+                      disabled={isSubmitting() || plantCreated()}
                       onClick={() => handleSubmit(true)}
                     >
                       {t("seller.products.newPlant.submitDraft")}
@@ -966,7 +974,7 @@ export function PlantWizardPage() {
                     <Button
                       type="submit"
                       variant="accent"
-                      disabled={isSubmitting() || !canSubmitActive()}
+                      disabled={isSubmitting() || plantCreated() || !canSubmitActive()}
                       loading={isSubmitting()}
                     >
                       {isSubmitting()

@@ -1,6 +1,7 @@
 import { createSignal, For, Show, createMemo } from "solid-js";
 import { Errored } from "solid-js";
-import { action, useAction, useParams, useSubmission } from "@solidjs/router";
+import { normalizeBoundaryError } from "~/components/errors";
+import { action, useAction, useParams } from "@solidjs/router";
 import {
   ChatBubbleLeftRightIcon,
   CheckBadgeIcon,
@@ -48,12 +49,40 @@ export default function ProductReviewsRoute() {
   const summary = () => reviewsData()?.summary;
   const reviews = () => reviewsData()?.reviews ?? [];
   const reportTrigger = useAction(reportReviewAction);
-  const reportSubmission = useSubmission(reportReviewAction);
   const [reportingId, setReportingId] = createSignal<string | null>(null);
+  const [reportResults, setReportResults] = createSignal<Record<string, { success: boolean; error?: string }>>({});
+
+  const handleReport = async (reviewId: string) => {
+    if (reportingId()) return;
+    setReportingId(reviewId);
+    setReportResults((previous) => {
+      const next = { ...previous };
+      delete next[reviewId];
+      return next;
+    });
+    try {
+      const result = await reportTrigger({
+        productId: params.productId,
+        reviewId,
+        reason: "Seller requested policy review",
+      });
+      if (result) {
+        setReportResults((previous) => ({ ...previous, [reviewId]: result }));
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to report";
+      setReportResults((previous) => ({
+        ...previous,
+        [reviewId]: { success: false, error: message },
+      }));
+    } finally {
+      setReportingId(null);
+    }
+  };
 
   return (
     <Errored
-      fallback={(error) => <SectionErrorFallback error={error()} title="reviews" />}
+      fallback={(error) => <SectionErrorFallback error={normalizeBoundaryError(error())} title="reviews" />}
     >
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="space-y-6">
@@ -200,33 +229,26 @@ export default function ProductReviewsRoute() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      setReportingId(review.id);
-                      reportTrigger({
-                        productId: params.productId,
-                        reviewId: review.id,
-                        reason: "Seller requested policy review",
-                      });
-                    }}
-                    disabled={reportSubmission.pending === true && reportingId() === review.id}
+                    onClick={() => handleReport(review.id)}
+                    disabled={reportingId() !== null}
                     class="ml-auto text-xs rounded-md border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-2 py-1 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-60"
                   >
-                    {reportSubmission.pending === true && reportingId() === review.id
+                    {reportingId() === review.id
                       ? "Reporting..."
                       : "Report to Admin"}
                   </button>
                 </div>
-                <Show when={reportSubmission.result && reportingId() === review.id}>
+                <Show when={reportResults()[review.id]}>
                   <p
                     class={`mt-2 text-xs ${
-                      reportSubmission.result?.success === true
+                      reportResults()[review.id]?.success === true
                         ? "text-forest-700 dark:text-forest-300"
                         : "text-red-700 dark:text-red-300"
                     }`}
                   >
-                    {reportSubmission.result?.success === true
+                    {reportResults()[review.id]?.success === true
                       ? "Reported successfully"
-                      : reportSubmission.result?.error ?? "Failed to report"}
+                      : reportResults()[review.id]?.error ?? "Failed to report"}
                   </p>
                 </Show>
               </div>
