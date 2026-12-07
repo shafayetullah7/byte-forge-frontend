@@ -66,7 +66,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
   const [activeModal, setActiveModal] = createSignal<"restock" | "adjust" | "damaged" | null>(null);
   const [selectedVariant, setSelectedVariant] = createSignal<VariantInventoryDetail | null>(null);
-  const { pending: pending, tryStart, finish } = createMutationGate<"restock" | "adjust" | "damaged">();
+  const { pending, tryStart, finish } = createMutationGate<"restock" | "adjust" | "damaged">();
 
   const lowStockVariants = createMemo(() =>
     (inventory()?.variants ?? []).filter(

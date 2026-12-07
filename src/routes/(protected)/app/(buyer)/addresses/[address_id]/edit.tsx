@@ -40,7 +40,7 @@ const EditAddressPage: Component = () => {
     );
 
     const controller = useBuyerAddressForm(t);
-    const { form, setForm, setErrors, validate } = controller;
+    const { setForm, setErrors, validate } = controller;
 
     const [initializedId, setInitializedId] = createSignal<string>();
     const initialized = () => initializedId() === params.address_id;

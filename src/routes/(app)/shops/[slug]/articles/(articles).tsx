@@ -13,16 +13,19 @@ export const route = {
 
 export default function ShopArticlesPage() {
   const params = useParams<{ slug: string }>();
-  const { t } = useI18n();
-
-  if (!config.articlesEnabled) {
-    return (
-      <>
+  return (
+    <Show when={config.articlesEnabled} fallback={<>
         <Meta name="robots" content="noindex, nofollow" />
         <RouteRedirect href={`/shops/${params.slug}`} />
-      </>
-    );
-  }
+      </>}>
+      <ArticlesContent />
+    </Show>
+  );
+}
+
+function ArticlesContent() {
+  const params = useParams<{ slug: string }>();
+  const { t } = useI18n();
 
   const articles = createMemo(() => getShopArticles(params.slug), { deferStream: true });
 

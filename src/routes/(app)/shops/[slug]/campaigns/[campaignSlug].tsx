@@ -20,16 +20,19 @@ export const route = {
 
 export default function ShopCampaignDetailPage() {
   const params = useParams<{ slug: string; campaignSlug: string }>();
-  const { t } = useI18n();
-
-  if (!config.campaignsEnabled) {
-    return (
-      <>
+  return (
+    <Show when={config.campaignsEnabled} fallback={<>
         <Meta name="robots" content="noindex, nofollow" />
         <RouteRedirect href={`/shops/${params.slug}`} />
-      </>
-    );
-  }
+      </>}>
+      <CampaignDetailContent />
+    </Show>
+  );
+}
+
+function CampaignDetailContent() {
+  const params = useParams<{ slug: string; campaignSlug: string }>();
+  const { t } = useI18n();
 
   const campaignQuery = createMemo(async () => {
     try {

@@ -12,7 +12,7 @@ import ShopBrandingModal from "~/components/seller/ShopBrandingModal";
 import ShopInfoEditModal from "~/components/seller/ShopInfoEditModal";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
-import { getShop, getShopStatus } from "~/lib/context/shop-context";
+import { getShop } from "~/lib/context/shop-context";
 import { type UpdateAddressDto, type UpdateContactDto, type UpdateShopInfoDto } from "~/lib/api/endpoints/seller/shop-detail.api";
 import { ShopIcon, PlusIcon, BoltIcon, PackageIcon, EyeIcon, CheckCircleIcon } from "~/components/icons";
 import {
@@ -34,7 +34,7 @@ export default function MyShopPage() {
   const contactTrigger = useAction(updateContactAction);
   const brandingTrigger = useAction(updateBrandingAction);
   const shopInfoTrigger = useAction(updateShopInfoAction);
-  const { pending: pending, tryStart, finish } = createMutationGate<"address" | "contact" | "branding" | "shopInfo">();
+  const { pending, tryStart, finish } = createMutationGate<"address" | "contact" | "branding" | "shopInfo">();
   const shopData = createMemo(() => getShop(), { deferStream: true });
 
 

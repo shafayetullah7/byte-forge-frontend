@@ -16,12 +16,16 @@ export const route = {
 } satisfies RouteDefinition;
 
 export default function OffersPage() {
+  return (
+    <Show when={config.campaignsEnabled} fallback={<RouteRedirect href="/" />}>
+      <OffersContent />
+    </Show>
+  );
+}
+
+function OffersContent() {
   const { t } = useI18n();
   const campaigns = createMemo(() => listOffersCampaigns(), { deferStream: true });
-
-  if (!config.campaignsEnabled) {
-    return <RouteRedirect href="/" />;
-  }
 
   return (
     <SafeErrorBoundary
