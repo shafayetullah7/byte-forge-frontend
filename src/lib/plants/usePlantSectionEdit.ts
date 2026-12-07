@@ -66,7 +66,7 @@ export function usePlantSectionEdit(
     try {
       const result = await saveTrigger({ plantId, sectionId, form: cloneForm(form) });
       if (result?.success) {
-        invalidateAfterSectionSave(plantId, sectionId);
+        await invalidateAfterSectionSave(plantId, sectionId);
         if (closeEditor) resetEdit();
         toaster.success(t("seller.products.plantSection.saved"));
         return true;

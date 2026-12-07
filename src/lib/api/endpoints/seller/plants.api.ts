@@ -95,8 +95,8 @@ export const invalidatePlant = (id: string) =>
 export const invalidatePlants = () =>
   revalidate(getPlants.key);
 
-/** Plant mutations also affect the general seller product projections. */
-export const invalidateAllPlantCaches = (id: string) => Promise.all([
+/** Refresh client projections without turning a committed mutation into a failed write. */
+export const invalidateAllPlantCaches = (id: string) => Promise.allSettled([
   invalidatePlants(),
   invalidatePlant(id),
   revalidate(getProducts.key),

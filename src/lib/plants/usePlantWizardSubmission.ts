@@ -1,7 +1,7 @@
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, type Accessor } from "solid-js";
 import { useAction, useNavigate } from "@solidjs/router";
-import { invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
+import { invalidateAllPlantCaches } from "~/lib/api/endpoints/seller/plants.api";
 import { toaster } from "~/components/ui/Toast";
 import { toCreatePlantDto, type PlantFormState } from "~/lib/types/plant-form";
 import { findFirstStepWithError, type FormErrors } from "./plant-wizard-validation";
@@ -27,7 +27,7 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
   // A successful creation must not be repeated even before navigation finishes.
   let created = false;
 
-  const handleSaveResult = (result: Awaited<ReturnType<typeof savePlantTrigger>>) => {
+  const handleSaveResult = async (result: Awaited<ReturnType<typeof savePlantTrigger>>) => {
     if (!result) return;
 
     if (result.success === true) {
@@ -36,7 +36,7 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
       setValidationErrors([]);
       const plantId = result.id;
       if (plantId) {
-        invalidatePlants();
+        await invalidateAllPlantCaches(plantId);
         toaster.success(t("seller.products.newPlant.plantCreated"));
         navigate(`/app/seller/products/plants/${plantId}`);
       }
@@ -80,7 +80,7 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
         slug: effectiveSlug().trim(),
       });
       const result = await savePlantTrigger({ dto, saveAsDraft });
-      handleSaveResult(result);
+      await handleSaveResult(result);
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("seller.products.newPlant.createFailed"));
     } finally {

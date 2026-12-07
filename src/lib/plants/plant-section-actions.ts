@@ -27,8 +27,8 @@ export const savePlantSectionAction = action(async (payload: SavePlantSectionPay
 }, "save-plant-section-action");
 
 export function invalidateAfterSectionSave(plantId: string, sectionId: PlantSectionId) {
-  invalidateAllPlantCaches(plantId);
-  if (sectionTouchesVariants(sectionId)) {
-    invalidateInventory(plantId);
-  }
+  return Promise.allSettled([
+    invalidateAllPlantCaches(plantId),
+    ...(sectionTouchesVariants(sectionId) ? [invalidateInventory(plantId)] : []),
+  ]);
 }

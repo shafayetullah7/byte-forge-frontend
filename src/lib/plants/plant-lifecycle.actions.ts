@@ -1,7 +1,6 @@
 import { action } from "@solidjs/router";
 import {
   deletePlant,
-  invalidateAllPlantCaches,
   updatePlantStatus,
 } from "~/lib/api/endpoints/seller/plants.api";
 import type { PlantStatus } from "~/lib/api/types/seller.types";
@@ -16,7 +15,6 @@ export const updatePlantStatusAction = action(
     "use server";
     try {
       await updatePlantStatus(input.plantId, input.status);
-      invalidateAllPlantCaches(input.plantId);
       return { success: true };
     } catch (error) {
       const { statusCode, message, code } = normalizeApiError(error, "Plant operation failed");
@@ -31,7 +29,6 @@ export const deletePlantAction = action(
     "use server";
     try {
       await deletePlant(input.plantId);
-      invalidateAllPlantCaches(input.plantId);
       return { success: true };
     } catch (error) {
       const { statusCode, message, code } = normalizeApiError(error, "Plant operation failed");
