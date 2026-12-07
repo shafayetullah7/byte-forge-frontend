@@ -145,7 +145,7 @@ try {
     await check("request-local API headers " + identity, async () => {
       const matching = requests.filter(r => r.path === "/api/v1/user/auth/oidc-check" && r.identity === identity);
       assert.ok(matching.length >= 3, "Expected separate upstream session checks");
-      assert.ok(matching.every(r => r.authorization === "Bearer " + identity && r.locale === locale), "Incorrect forwarded identity or locale");
+      assert.ok(matching.every(r => r.authorization === undefined && r.locale === locale), "Ambient cookie converted to bearer or incorrect locale");
     });
   }
   const loginEndpoint = "http://127.0.0.1:" + apiPort + "/api/v1/user/auth/oidc/login";

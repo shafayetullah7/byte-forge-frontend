@@ -216,10 +216,9 @@ async function fetchResponse(
     if (xsrfToken) headers.set(USER_XSRF_HEADER, xsrfToken);
   }
 
-  const oidcAccessToken = getUniversalCookie("bfAccessToken", headers);
-  if (oidcAccessToken && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${oidcAccessToken}`);
-  }
+  // Cookie credentials must remain cookies so the API enforces its ambient
+  // credential CSRF policy. Only explicitly supplied bearer headers are bearer auth.
+  const explicitAuthorization = headers.has("Authorization");
 
   const makeRequest = (opts: RequestInit, currentHeaders: Headers) =>
     fetch(url, {
@@ -278,16 +277,13 @@ async function fetchResponse(
 
         const recoverExcludedCheck = recoverSession && endpoint === "/api/v1/user/auth/oidc-check" &&
           (!import.meta.env.SSR || Boolean(getUniversalCookie("bfRefreshToken", headers)));
-        if ((!isExcluded || recoverExcludedCheck) && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
+        if ((!isExcluded || recoverExcludedCheck) && !explicitAuthorization && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
           const refresh = await refreshOidcSession(headers.get("cookie"), event, scope ?? null)
             .catch(() => { throw new ApiError("Session refresh is temporarily unavailable.", 503); });
           if (fetchOptions.signal?.aborted) throw new ApiError("Request aborted", 0);
           if (refresh.response.ok) {
               if (import.meta.env.SSR) {
                 for (const response of refresh.responses) applyRetryCookies(headers, response);
-                const newAccess = getUniversalCookie("bfAccessToken", headers);
-                if (newAccess) headers.set("Authorization", `Bearer ${newAccess}`);
-                else headers.delete("Authorization");
               }
 
               const newXsrf = getUserXsrfToken(headers);

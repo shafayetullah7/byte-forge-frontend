@@ -130,12 +130,39 @@ describe("API transport requests", () => {
       .mockResolvedValueOnce(failure(401, "Expired"))
       .mockResolvedValueOnce(Response.json({ success: true, data: "ok" }));
     const proactive = refreshSessionTokens();
+    // The shared lock may queue the refresh before starting its fetch.
+    await vi.waitFor(() => {
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(String(request.mock.calls[0]?.[0])).toContain("/oidc/refresh");
+    });
     const protectedRead = fetcher<string>("/api/v1/orders", { strict: false });
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
     complete(Response.json({ success: true, data: null }));
     expect(await proactive).toBeNull();
     expect(await protectedRead).toBe("ok");
     expect(request.mock.calls.filter(call => String(call[0]).includes("/oidc/refresh"))).toHaveLength(1);
+  });
+
+  it("does not convert an ambient cookie into an explicit bearer credential", async () => {
+    document.cookie = "bfAccessToken=fixture-access; Path=/";
+    try {
+      request.mockResolvedValueOnce(Response.json({ success: true, data: "ok" }));
+      await expect(fetcher("/api/v1/orders", { method: "POST" })).resolves.toBe("ok");
+      expect(headersAt(request, 0).has("Authorization")).toBe(false);
+      expect(headersAt(request, 0).get("X-XSRF-TOKEN")).toBe("old");
+    } finally {
+      document.cookie = "bfAccessToken=; Max-Age=0; Path=/";
+    }
+  });
+
+  it("does not refresh or replace an explicitly supplied bearer credential", async () => {
+    request.mockResolvedValueOnce(failure(401, "Expired bearer"));
+    await expect(fetcher("/api/v1/orders", {
+      headers: { Authorization: "Bearer explicit" },
+      strict: false,
+    })).rejects.toMatchObject({ statusCode: 401 });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(headersAt(request, 0).get("Authorization")).toBe("Bearer explicit");
   });
 
   it("does not report an expired session for a refresh outage", async () => {
