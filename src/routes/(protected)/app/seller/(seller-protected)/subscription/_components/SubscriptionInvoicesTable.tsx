@@ -3,6 +3,7 @@ import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { ChevronRightIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
+import { safeWebUrl } from "~/lib/media/safe-url";
 import { getSellerSubscriptionInvoices } from "~/lib/api/endpoints/seller/subscription.api";
 import type { SubscriptionBillingProvider } from "~/lib/api/types/seller/subscription.types";
 import { formatBdtAmount, formatSubscriptionDate } from "./subscription-formatters";
@@ -101,7 +102,7 @@ export function SubscriptionInvoicesTable() {
                       </td>
                       <td class="px-3 py-3">
                         <Show
-                          when={invoice.receiptUrl}
+                          when={safeWebUrl(invoice.receiptUrl, true)}
                           fallback={
                             <span class="text-gray-400 dark:text-gray-500">{emptyLabel()}</span>
                           }

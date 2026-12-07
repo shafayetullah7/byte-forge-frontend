@@ -20,6 +20,21 @@ describe("cloudinaryUrl", () => {
     expect(cloudinaryUrl(undefined, "card")).toBe("");
   });
 
+  it("rejects unsafe media and does not transform lookalike hosts or query-only matches", () => {
+    expect(cloudinaryUrl("javascript:alert(1)", "card")).toBe("");
+    expect(cloudinaryUrl("data:text/html,example", "card")).toBe("");
+    expect(cloudinaryUrl("/images/local.png", "card")).toBe("/images/local.png");
+    for (const url of [
+      "https://res.cloudinary.com.evil.example/demo/image/upload/sample.jpg",
+      "https://other.example/image?url=https://res.cloudinary.com/demo/upload/sample.jpg",
+      "https://res.cloudinary.com/demo/image?path=/upload/sample.jpg",
+    ]) {
+      expect(cloudinaryUrl(url, "card")).toBe(url);
+      expect(cloudinaryBlurPlaceholder(url)).toBe("");
+      expect(cloudinarySrcSet(url, "card")).toBeUndefined();
+    }
+  });
+
   it("passes through non-Cloudinary urls", () => {
     const external = "https://images.unsplash.com/photo-123?w=400";
     expect(cloudinaryUrl(external, "card")).toBe(external);

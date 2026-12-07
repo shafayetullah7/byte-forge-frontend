@@ -1,3 +1,5 @@
+import { safeMediaUrl, safeWebUrl } from "./safe-url";
+
 export type CloudinaryPreset =
   | "thumb"
   | "card"
@@ -28,11 +30,15 @@ const PRESET_WIDTHS: Record<CloudinaryPreset, number> = {
 };
 
 function isCloudinaryUrl(url: string): boolean {
-  return url.includes("res.cloudinary.com") && url.includes("/upload/");
+  if (!safeWebUrl(url, true)) return false;
+  const parsed = new URL(url);
+  return parsed.host === "res.cloudinary.com" && parsed.pathname.includes("/upload/");
 }
 
 function injectTransform(url: string, transform: string): string {
-  return url.replace("/upload/", `/upload/${transform}/`);
+  const parsed = new URL(url);
+  parsed.pathname = parsed.pathname.replace("/upload/", `/upload/${transform}/`);
+  return parsed.toString();
 }
 
 function transformForWidth(preset: CloudinaryPreset, width: number): string {
@@ -59,11 +65,10 @@ export function cloudinaryUrl(
   url: string | null | undefined,
   preset: CloudinaryPreset,
 ): string {
-  if (!url) return "";
-  if (!isCloudinaryUrl(url)) {
-    return url;
-  }
-  return injectTransform(url, PRESETS[preset]);
+  const safe = safeMediaUrl(url);
+  if (!safe) return "";
+  if (!isCloudinaryUrl(safe)) return safe;
+  return injectTransform(safe, PRESETS[preset]);
 }
 
 /** Tiny blurred placeholder for progressive image loading */
