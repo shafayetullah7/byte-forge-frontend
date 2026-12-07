@@ -1,5 +1,5 @@
-import { useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
-import { Loading, createMemo, createEffect, createSignal } from "solid-js";
+import { useAction, type RouteDefinition } from "@solidjs/router";
+import { Loading, createMemo, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import ShopHeader from "~/components/seller/ShopHeader";
 import ShopStatusCard from "~/components/seller/ShopStatusCard";
@@ -19,6 +19,7 @@ import {
   updateBrandingAction,
   updateContactAction,
   updateShopInfoAction,
+  type ShopMutationResult,
 } from "./shop.actions";
 
 export const route = {
@@ -29,13 +30,10 @@ export default function MyShopPage() {
   const { t, locale } = useI18n();
   const [shouldCloseModal, setShouldCloseModal] = createSignal(false);
   const addressTrigger = useAction(updateAddressAction);
-  const addressSubmission = useSubmission(updateAddressAction);
   const contactTrigger = useAction(updateContactAction);
-  const contactSubmission = useSubmission(updateContactAction);
   const brandingTrigger = useAction(updateBrandingAction);
-  const brandingSubmission = useSubmission(updateBrandingAction);
   const shopInfoTrigger = useAction(updateShopInfoAction);
-  const shopInfoSubmission = useSubmission(updateShopInfoAction);
+  const [pending, setPending] = createSignal<"address" | "contact" | "branding" | "shopInfo" | null>(null);
   const shopData = createMemo(() => getShop(), { deferStream: true });
 
 
@@ -69,9 +67,9 @@ export default function MyShopPage() {
   };
 
   // Helper to handle address update errors
-  const handleAddressError = (errorData: any) => {
+  const handleAddressError = (errorData: Extract<ShopMutationResult, { success: false }>["error"]) => {
     if (errorData.validationErrors && errorData.validationErrors.length > 0) {
-      const fieldErrors = errorData.validationErrors.map((err: any) => {
+      const fieldErrors = errorData.validationErrors.map((err) => {
         const fieldName = mapFieldToLabel(err.field);
         return `${fieldName}: ${err.message}`;
       }).join('\n');
@@ -83,16 +81,43 @@ export default function MyShopPage() {
     }
   };
 
-  // Handle address update error (only once, not duplicated)
-  createEffect(() => addressSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      handleAddressError(result.error);
-    }
-  });
+  const [shouldCloseContactModal, setShouldCloseContactModal] = createSignal(false);
+  const [isContactModalOpen, setIsContactModalOpen] = createSignal(false);
+  const [shouldCloseBrandingModal, setShouldCloseBrandingModal] = createSignal(false);
+  const [isBrandingModalOpen, setIsBrandingModalOpen] = createSignal(false);
+  const [shouldCloseInfoModal, setShouldCloseInfoModal] = createSignal(false);
+  const [isInfoModalOpen, setIsInfoModalOpen] = createSignal(false);
 
-  // Handle address save
-  const handleSaveAddress = async (data: UpdateAddressDto) => {
-    // Clean up empty strings to undefined for optional fields
+  const runMutation = async (
+    kind: "address" | "contact" | "branding" | "shopInfo",
+    mutate: () => Promise<ShopMutationResult | undefined>,
+    onSuccess: () => void,
+    onError: (error: Extract<ShopMutationResult, { success: false }>["error"]) => void,
+    failureMessage: string,
+  ) => {
+    if (pending()) return;
+    setPending(kind);
+    try {
+      const result = await mutate();
+      if (result?.success === true) {
+        onSuccess();
+      } else if (result?.success === false) {
+        onError(result.error);
+      }
+      return result;
+    } catch (error) {
+      const result: ShopMutationResult = {
+        success: false,
+        error: { message: error instanceof Error ? error.message : failureMessage },
+      };
+      onError(result.error);
+      return result;
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const handleSaveAddress = (data: UpdateAddressDto) => {
     const cleanedData: UpdateAddressDto = {
       postalCode: data.postalCode?.trim() || undefined,
       latitude: data.latitude?.trim() || undefined,
@@ -100,115 +125,69 @@ export default function MyShopPage() {
       googleMapsLink: data.googleMapsLink?.trim() || undefined,
       translations: data.translations,
     };
-    
-    // Trigger the server action and await it
-    const result = await addressTrigger(cleanedData);
-    
-    // Return result so AddressEditModal knows if it succeeded
-    return result;
+    return runMutation(
+      "address",
+      () => addressTrigger(cleanedData),
+      () => setShouldCloseModal(true),
+      handleAddressError,
+      t("seller.shop.myShop.addressUpdateFailed"),
+    );
   };
 
-  // Contact modal state
-  const [shouldCloseContactModal, setShouldCloseContactModal] = createSignal(false);
-  const [isContactModalOpen, setIsContactModalOpen] = createSignal(false);
-
-  // Handle contact save
-  const handleSaveContact = async (data: UpdateContactDto) => {
-    // Clean up empty strings to undefined for optional fields
+  const handleSaveContact = (data: UpdateContactDto) => {
     const cleanedData: UpdateContactDto = {};
     (Object.keys(data) as Array<keyof UpdateContactDto>).forEach((key) => {
       const value = data[key];
-      if (value && typeof value === 'string') {
+      if (value && typeof value === "string") {
         cleanedData[key] = value.trim() || undefined;
       }
     });
-    
-    const result = await contactTrigger(cleanedData);
-    return result;
+    return runMutation(
+      "contact",
+      () => contactTrigger(cleanedData),
+      () => {
+        toaster.success(t("seller.shop.myShop.contactAndSocial.saveSuccess"));
+        setShouldCloseContactModal(true);
+      },
+      (error) => toaster.error(error.message || t("seller.shop.myShop.contactAndSocial.saveFailed")),
+      t("seller.shop.myShop.contactAndSocial.saveFailed"),
+    );
   };
 
-  // Handle contact error (only once, not duplicated)
-  createEffect(() => contactSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      toaster.error(result.error.message || t("seller.shop.myShop.contactAndSocial.saveFailed"));
-    }
-  });
-
-  // Handle contact success
-  createEffect(() => [contactSubmission.result, contactSubmission.pending] as const, ([result, pending]) => {
-    if (result?.success === true && !pending) {
-      toaster.success(t("seller.shop.myShop.contactAndSocial.saveSuccess"));
-      setShouldCloseContactModal(true);
-    }
-  });
-
-  // Handle contact modal close
   const handleContactModalClose = () => {
     setIsContactModalOpen(false);
     setShouldCloseContactModal(false);
   };
 
-  // Branding modal state
-  const [shouldCloseBrandingModal, setShouldCloseBrandingModal] = createSignal(false);
-  const [isBrandingModalOpen, setIsBrandingModalOpen] = createSignal(false);
+  const handleSaveBranding = (logoId: string | undefined, bannerId: string | undefined) =>
+    runMutation(
+      "branding",
+      () => brandingTrigger({ logoId, bannerId }),
+      () => {
+        toaster.success(t("seller.shop.myShop.branding.saveSuccess"));
+        setShouldCloseBrandingModal(true);
+      },
+      (error) => toaster.error(error.message || t("seller.shop.myShop.branding.saveFailed")),
+      t("seller.shop.myShop.branding.saveFailed"),
+    );
 
-  // Handle branding save (receives media IDs from modal)
-  const handleSaveBranding = async (logoId: string | undefined, bannerId: string | undefined) => {
-    const brandingData = {
-      logoId,
-      bannerId,
-    };
-    const result = await brandingTrigger(brandingData);
-    return result;
-  };
-
-  // Handle branding error
-  createEffect(() => brandingSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      toaster.error(result.error.message || t("seller.shop.myShop.branding.saveFailed"));
-    }
-  });
-
-  // Handle branding success
-  createEffect(() => [brandingSubmission.result, brandingSubmission.pending] as const, ([result, pending]) => {
-    if (result?.success === true && !pending) {
-      toaster.success(t("seller.shop.myShop.branding.saveSuccess"));
-      setShouldCloseBrandingModal(true);
-    }
-  });
-
-  // Handle branding modal close
   const handleBrandingModalClose = () => {
     setIsBrandingModalOpen(false);
     setShouldCloseBrandingModal(false);
   };
 
-  // Shop info modal state
-  const [shouldCloseInfoModal, setShouldCloseInfoModal] = createSignal(false);
-  const [isInfoModalOpen, setIsInfoModalOpen] = createSignal(false);
+  const handleSaveInfo = (data: UpdateShopInfoDto) =>
+    runMutation(
+      "shopInfo",
+      () => shopInfoTrigger(data),
+      () => {
+        toaster.success(t("seller.shop.myShop.shopInfo.saveSuccess"));
+        setShouldCloseInfoModal(true);
+      },
+      (error) => toaster.error(error.message || t("seller.shop.myShop.shopInfo.saveFailed")),
+      t("seller.shop.myShop.shopInfo.saveFailed"),
+    );
 
-  // Handle shop info save
-  const handleSaveInfo = async (data: UpdateShopInfoDto) => {
-    const result = await shopInfoTrigger(data);
-    return result;
-  };
-
-  // Handle shop info error
-  createEffect(() => shopInfoSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      toaster.error(result.error.message || t("seller.shop.myShop.shopInfo.saveFailed"));
-    }
-  });
-
-  // Handle shop info success
-  createEffect(() => [shopInfoSubmission.result, shopInfoSubmission.pending] as const, ([result, pending]) => {
-    if (result?.success === true && !pending) {
-      toaster.success(t("seller.shop.myShop.shopInfo.saveSuccess"));
-      setShouldCloseInfoModal(true);
-    }
-  });
-
-  // Handle shop info modal close
   const handleInfoModalClose = () => {
     setIsInfoModalOpen(false);
     setShouldCloseInfoModal(false);
@@ -364,7 +343,7 @@ export default function MyShopPage() {
                     onClose={handleContactModalClose}
                     onSave={handleSaveContact}
                     contact={shop.contact}
-                    isSaving={contactSubmission.pending}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseContactModal()}
                   />
 
@@ -374,7 +353,7 @@ export default function MyShopPage() {
                     onClose={handleBrandingModalClose}
                     onSave={handleSaveBranding}
                     shop={shop}
-                    isSaving={brandingSubmission.pending}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseBrandingModal()}
                   />
 
@@ -384,7 +363,7 @@ export default function MyShopPage() {
                     onClose={handleInfoModalClose}
                     onSave={handleSaveInfo}
                     shop={shop}
-                    isSaving={shopInfoSubmission.pending}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseInfoModal()}
                   />
 
@@ -392,7 +371,7 @@ export default function MyShopPage() {
                   <AddressCard 
                     address={shop.address}
                     onSave={handleSaveAddress}
-                    isSaving={addressSubmission.pending}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseModal()}
                     onClose={handleModalClose}
                   />
