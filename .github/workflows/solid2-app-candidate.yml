@@ -65,6 +65,8 @@ jobs:
             ${{ runner.temp }}/framework-inventory.json
       - name: Audit filesystem route discovery
         run: node scripts/audit-candidate-routes.mjs
+      - name: Inventory Solid 2 memo streaming choices
+        run: node scripts/audit-defer-stream.mjs
       - name: Verify server functions and middleware
         timeout-minutes: 3
         run: node scripts/verify-candidate-server.mjs

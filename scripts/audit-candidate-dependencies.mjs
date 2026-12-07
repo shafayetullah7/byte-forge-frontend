@@ -29,6 +29,8 @@ const direct = Object.fromEntries(Object.entries({ ...pkg.dependencies, ...pkg.d
 const legacyNames = ["@solidjs/start", "vinxi", "vite-plugin-solid", "nitropack"];
 const legacyPackages = legacyNames.filter(name => versions.has(name));
 const solidVersions = [...(versions.get("solid-js") ?? [])].sort();
+const corePackages = ["solid-js", "@solidjs/web", "@solidjs/signals", "@solidjs/diagnostics"];
+const coreVersions = Object.fromEntries(corePackages.map(name => [name, [...(versions.get(name) ?? [])].sort()]));
 const sourceAudit = spawnSync("git", ["grep", "-nE", String.raw`(from[[:space:]]*['"]|import\(['"]|reference types=['"])(@solidjs/start|vinxi|vite-plugin-solid|solid-js/web|solid-js/store)(/|['"])`, "--", "src"], { encoding: "utf8" });
 if (![0, 1].includes(sourceAudit.status)) throw Error(sourceAudit.stderr || "Source audit failed");
 function auditDependencies(productionOnly) {
@@ -50,12 +52,13 @@ function auditDependencies(productionOnly) {
   }
 }
 const security = { all: auditDependencies(false), production: auditDependencies(true) };
-const report = { direct, solidVersions, legacyPackages, legacySourceReferences: sourceAudit.stdout.trim().split("\n").filter(Boolean), security };
+const report = { direct, solidVersions, coreVersions, legacyPackages, legacySourceReferences: sourceAudit.stdout.trim().split("\n").filter(Boolean), security };
 console.log(JSON.stringify(report, null, 2));
 // Prevent framework regressions; security advisories remain reported separately
 // until the dependency remediation phase establishes a clean security baseline.
 const expectedSolidVersion = pkg.dependencies["solid-js"];
-if (solidVersions.length !== 1 || solidVersions[0] !== expectedSolidVersion || legacyPackages.length || sourceAudit.status === 0) {
-  console.error("Framework dependency audit failed: expected exactly Solid " + expectedSolidVersion + " with no legacy framework packages or imports.");
+const mismatchedCore = Object.entries(coreVersions).filter(([, resolved]) => resolved.length !== 1 || resolved[0] !== expectedSolidVersion);
+if (mismatchedCore.length || legacyPackages.length || sourceAudit.status === 0) {
+  console.error("Framework dependency audit failed: expected a single aligned Solid core version " + expectedSolidVersion + " with no legacy framework packages or imports.");
   process.exitCode = 1;
 }
