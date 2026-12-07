@@ -31,6 +31,7 @@ jobs:
           fi
           echo "No legacy useSubmission references in tracked application source."
       - name: Verify native compiler and compiler API
+        id: compiler_versions
         run: |
           pnpm exec tsc --version | grep -Fx 'Version 7.0.2'
           pnpm exec tsc6 --version | grep -E '^Version 6\.'
@@ -38,6 +39,7 @@ jobs:
       - name: Capture application typecheck
         run: pnpm typecheck
       - name: Verify compatibility compiler
+        if: ${{ !cancelled() && steps.compiler_versions.outcome == 'success' }}
         run: pnpm typecheck:compat
       - name: Build production client and server
         env:

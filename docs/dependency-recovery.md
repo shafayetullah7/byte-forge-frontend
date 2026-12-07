@@ -1,0 +1,28 @@
+# Phase 3 dependency recovery
+
+## Confirmed blocker
+
+[Run 47776579183](https://github.com/shafayetullah7/byte-forge-frontend/actions/runs/47776579183) on commit `330aa6189c6bd803e0c72d7bd972748cebba5504` failed frozen installs with ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION. The lockfile policy rejected solid-js, @solidjs/web, @solidjs/signals and @solidjs/diagnostics at 2.0.5. The consolidated candidate eligibility step additionally rejected both font packages at 5.3.1. No peer dependency incompatibility has yet been established by a successful installation attempt beyond the release-age gate.
+
+Latest npm registry eligibility evidence (UTC, December 7 2026):
+
+| Package | Version | Eligible at |
+| --- | --- | --- |
+| solid-js | 2.0.5 | 10:16:27.114 |
+| @solidjs/web | 2.0.5 | 10:16:33.740 |
+| @solidjs/signals | 2.0.5 | 10:17:22.070 |
+| @solidjs/diagnostics | 2.0.5 | 10:16:38.647 |
+| @fontsource-variable/plus-jakarta-sans | 5.3.1 | 13:29:25.281 |
+| @fontsource/noto-sans-bengali | 5.3.1 | 13:08:27.414 |
+
+The other six pinned styling/testing candidates passed the release-age report. The pnpm lockfile check and npm registry timestamp evidence differ slightly, so use the later registry timestamp when planning a rerun, with additional margin.
+
+## Recovery sequence
+
+1. Keep the exact committed lockfile and strict release-age policy unchanged. Do not add exceptions, downgrade packages or delete the lockfile merely because the releases are new.
+2. After 10:18 UTC (16:18 Dhaka), rerun the existing baseline, security and ecosystem jobs against the committed dependencies. Check actual strict peer resolution, both compilers, lint, unit/component tests, schema checks and builds. The compatibility compiler check is now independent of the native compiler result, provided the compiler version check succeeded; a failing native check still fails the job and blocks downstream normal build steps.
+3. After 13:30 UTC (19:30 Dhaka), rerun the consolidated styling/testing candidate against the same source. Re-check registry publication timestamps and all resolved transitive packages. Do not assume the candidate is compatible just because its direct dependencies are eligible.
+4. Resolve actual peer/compiler/runtime failures, if any. Only synchronize a candidate manifest and lockfile after its candidate checks pass and exact artifact hashes are verified.
+5. Rerun frozen install, security audit, typechecks, lint, tests, route discovery, production build, SSR/hydration and container verification on the committed result. Do not merge before verification.
+
+No package versions, lockfile, pnpm policy or production application source changed in this checkpoint.
