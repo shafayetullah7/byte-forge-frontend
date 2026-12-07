@@ -13,6 +13,7 @@ import {
   FilterBar,
   buildFilterParams,
 } from "./components";
+import { parseOrderPage, readOrderSearchParam } from "./components/utils";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -22,19 +23,10 @@ export default function OrdersPage() {
 
   // URL search params as source of truth
   const sp = searchParams;
-  const currentPage = (): number => Number(sp.page ?? 1);
-  const statusFilter = (): string => {
-    const val = sp.status;
-    return Array.isArray(val) ? val[0] : val ?? "";
-  };
-  const paymentFilter = (): string => {
-    const val = sp.payment;
-    return Array.isArray(val) ? val[0] : val ?? "";
-  };
-  const searchQuery = (): string => {
-    const val = sp.search;
-    return Array.isArray(val) ? val[0] : val ?? "";
-  };
+  const currentPage = () => parseOrderPage(sp.page);
+  const statusFilter = () => readOrderSearchParam(sp.status);
+  const paymentFilter = () => readOrderSearchParam(sp.payment);
+  const searchQuery = () => readOrderSearchParam(sp.search);
 
   // Debounced search - prevents network request on every keystroke
   const [deferredSearch, setDeferredSearch] = createSignal(searchQuery());

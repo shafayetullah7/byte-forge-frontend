@@ -18,6 +18,12 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const [isCancelModalOpen, setIsCancelModalOpen] = createSignal(false);
   const [isConfirmReceiptOpen, setIsConfirmReceiptOpen] = createSignal(false);
   const [reviewItem, setReviewItem] = createSignal<OrderItemDetail | null>(null);
+  const reviewDescription = () => {
+    const item = reviewItem();
+    return item
+      ? `Share your experience with ${item.productName}. Reviews are published after moderation.`
+      : "Share your experience with this product.";
+  };
   const [cancelReason, setCancelReason] = createSignal("");
   const [reviewRating, setReviewRating] = createSignal(5);
   const [reviewTitle, setReviewTitle] = createSignal("");
@@ -294,11 +300,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
         loading={isReviewing()}
         closeOnConfirm={false}
         title="Write a review"
-        description={
-          reviewItem()
-            ? `Share your experience with ${reviewItem()!.productName}. Reviews are published after moderation.`
-            : "Share your experience with this product."
-        }
+        description={reviewDescription()}
         confirmLabel="Submit review"
         cancelLabel={t("common.cancel")}
       >

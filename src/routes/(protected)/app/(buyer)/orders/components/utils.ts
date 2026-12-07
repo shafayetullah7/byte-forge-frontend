@@ -63,6 +63,17 @@ export function getOrderItemsPreview(items: { productName: string }[]): string {
   return items.slice(0, 2).map((i) => i.productName).join(", ") + (items.length > 2 ? ` +${items.length - 2}` : "");
 }
 
+export function readOrderSearchParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+export function parseOrderPage(value: string | string[] | undefined): number {
+  const raw = readOrderSearchParam(value);
+  if (!/^\d+$/.test(raw)) return 1;
+  const page = Number(raw);
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+
 export function buildFilterParams(params: {
   page: number;
   limit: number;
@@ -75,8 +86,8 @@ export function buildFilterParams(params: {
     limit: params.limit,
     sortBy: "createdAt",
     sortOrder: "desc",
-    orderStatus: (params.statusFilter || undefined) as OrderFilterParams["orderStatus"],
-    paymentStatus: (params.paymentFilter || undefined) as OrderFilterParams["paymentStatus"],
-    search: (params.searchQuery || undefined) as OrderFilterParams["search"],
+    orderStatus: params.statusFilter || undefined,
+    paymentStatus: params.paymentFilter || undefined,
+    search: params.searchQuery || undefined,
   };
 }
