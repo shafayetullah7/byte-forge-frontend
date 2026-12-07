@@ -31,16 +31,25 @@ const legacyPackages = legacyNames.filter(name => versions.has(name));
 const solidVersions = [...(versions.get("solid-js") ?? [])].sort();
 const sourceAudit = spawnSync("git", ["grep", "-nE", String.raw`(from[[:space:]]*['"]|import\(['"]|reference types=['"])(@solidjs/start|vinxi|vite-plugin-solid|solid-js/web|solid-js/store)(/|['"])`, "--", "src"], { encoding: "utf8" });
 if (![0, 1].includes(sourceAudit.status)) throw Error(sourceAudit.stderr || "Source audit failed");
-const audit = spawnSync("pnpm", ["audit", "--json"], { encoding: "utf8", timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
-let security;
-try {
-  const parsed = JSON.parse(audit.stdout);
-  security = { exitCode: audit.status, summary: parsed.metadata?.vulnerabilities ?? parsed.metadata ?? null,
-    advisories: Object.values(parsed.advisories ?? {}).map(({ module_name, severity, title, vulnerable_versions, patched_versions, url }) => ({ module_name, severity, title, vulnerable_versions, patched_versions, url })),
-    error: parsed.error ?? null };
-} catch {
-  security = { exitCode: audit.status, error: (audit.stderr || audit.stdout || "No audit output").slice(0, 1000) };
+function auditDependencies(productionOnly) {
+  const args = ["audit", "--json", ...(productionOnly ? ["--prod"] : [])];
+  const result = spawnSync("pnpm", args, { encoding: "utf8", timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
+  try {
+    const parsed = JSON.parse(result.stdout);
+    return {
+      exitCode: result.status,
+      summary: parsed.metadata?.vulnerabilities ?? null,
+      advisories: Object.values(parsed.advisories ?? {}).map(({ module_name, severity, title, vulnerable_versions, patched_versions, url, findings }) => ({
+        module_name, severity, title, vulnerable_versions, patched_versions, url,
+        findings: (findings ?? []).map(({ version, paths }) => ({ version, paths })),
+      })),
+      error: parsed.error ?? null,
+    };
+  } catch {
+    return { exitCode: result.status, error: (result.error?.message || result.stderr || result.stdout || "No audit output").slice(0, 1000) };
+  }
 }
+const security = { all: auditDependencies(false), production: auditDependencies(true) };
 const report = { direct, solidVersions, legacyPackages, legacySourceReferences: sourceAudit.stdout.trim().split("\n").filter(Boolean), security };
 console.log(JSON.stringify(report, null, 2));
 // Prevent framework regressions; security advisories remain reported separately

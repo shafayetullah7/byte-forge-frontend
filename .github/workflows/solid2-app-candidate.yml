@@ -285,3 +285,62 @@ jobs:
           path: |
             package.json
             pnpm-lock.yaml
+  security:
+    name: Dependency security remediation candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
+      - name: Audit committed lockfile before installation
+        run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/security/baseline"
+      - name: Inspect supported patched releases and parent ranges
+        run: |
+          npm view picomatch@2.3.2 version engines --json
+          npm view undici@7.30.1 version engines --json
+          npm view source-map-js@1.2.2 version engines --json
+          npm view zod@4.6.7 version engines dist.integrity --json
+          for pkg in micromatch@4.0.8 jsdom@29.0.2 @tailwindcss/node@4.1.18 css-tree@3.2.1 magicast@0.5.5; do
+            echo "Parent: $pkg"
+            npm view "$pkg" dependencies --json
+          done
+      - name: Resolve scoped patches in disposable checkout
+        run: |
+          pnpm add --save-exact --lockfile-only zod@4.6.7
+          pnpm update --depth 100 --lockfile-only picomatch source-map-js undici
+          git diff --exit-code -- pnpm-workspace.yaml
+          git diff -- package.json
+      - name: Audit candidate with zero-advisory gate
+        run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/security/candidate" --enforce
+      - name: Verify frozen installation and peer compatibility
+        run: |
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          git diff --exit-code -- pnpm-workspace.yaml
+      - name: Verify schema, type and application compatibility
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:3005
+          VITE_SITE_URL: https://candidate.example.invalid
+        run: |
+          node --test scripts/verify-candidate-schemas.mjs
+          pnpm typecheck
+          pnpm build
+          node scripts/verify-candidate-server.mjs
+      - name: Preserve verified security candidate
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-security-dependencies
+          path: |
+            package.json
+            pnpm-lock.yaml
+      - name: Preserve audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dependency-security-audit
+          path: ${{ runner.temp }}/security/
+          if-no-files-found: warn
