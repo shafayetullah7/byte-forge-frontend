@@ -11,8 +11,7 @@ import type {
   ShipSellerOrderRequest,
   UpdateSellerOrderStatusRequest,
 } from "~/lib/api/types/seller-orders.types";
-import { ApiError } from "~/lib/api/types";
-import { readApiErrorCode } from "~/lib/api/read-api-error-code";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type SellerOrderMutationResult =
   | { success: true }
@@ -31,7 +30,7 @@ async function runSellerOrderMutation(
     invalidateAllSellerOrderCaches(orderId);
     return { success: true };
   } catch (error) {
-    const apiError = error as ApiError;
+    const apiError = normalizeApiError(error, "Order operation failed");
     if (apiError.statusCode === 409) {
       revalidate(getSellerOrder.keyFor(orderId));
       invalidateAllSellerOrderCaches(orderId);
@@ -40,7 +39,7 @@ async function runSellerOrderMutation(
         stale: true,
         error: {
           statusCode: 409,
-          message: apiError.response?.message ?? apiError.message,
+          message: apiError.message,
         },
       };
     }
@@ -49,8 +48,8 @@ async function runSellerOrderMutation(
       success: false,
       error: {
         statusCode: apiError.statusCode,
-        message: apiError.response?.message ?? apiError.message,
-        code: readApiErrorCode(apiError.response),
+        message: apiError.message,
+        code: apiError.code,
       },
     };
   }

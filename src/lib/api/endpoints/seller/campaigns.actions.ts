@@ -7,21 +7,15 @@ import {
   updateSellerCampaign,
 } from "./campaigns.api";
 import type { CreateCampaignPayload, UpdateCampaignPayload } from "../../types/seller/campaigns.types";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type CampaignMutationResult =
   | { success: true; id?: string }
   | { success: false; error: { message: string; statusCode?: number } };
 
 function mutationError(error: unknown): CampaignMutationResult {
-  const apiError = error as ApiError;
-  return {
-    success: false,
-    error: {
-      statusCode: apiError.statusCode,
-      message: apiError.response?.message ?? apiError.message,
-    },
-  };
+  const { statusCode, message } = normalizeApiError(error, "Campaign operation failed");
+  return { success: false, error: { statusCode, message } };
 }
 
 export const createCampaignAction = action(

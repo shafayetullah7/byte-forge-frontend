@@ -4,7 +4,7 @@ import { useNavigate, action, useAction, useParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
 import { updateAddress, invalidateAddresses, getAddressById } from "~/lib/api/endpoints/buyer/address.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import type { buildBuyerAddressDto } from "~/lib/addresses/buyer-address-form";
@@ -24,15 +24,8 @@ const updateAddressAction = action(async (input: UpdateAddressActionData) => {
         invalidateAddresses();
         return { success: true };
     } catch (error) {
-        const apiError = error as ApiError;
-        return {
-            success: false,
-            error: {
-                statusCode: apiError.statusCode,
-                message: apiError.response?.message ?? apiError.message,
-                validationErrors: apiError.response?.validationErrors,
-            },
-        };
+        const { statusCode, message, validationErrors } = normalizeApiError(error, "Failed to update address");
+        return { success: false, error: { statusCode, message, validationErrors } };
     }
 }, "update-address-action");
 

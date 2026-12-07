@@ -4,7 +4,7 @@ import {
   removeCartItem,
   updateCartItem,
 } from "~/lib/api/endpoints/buyer/cart.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type CartMutationResult =
   | { success: true }
@@ -18,14 +18,8 @@ export const updateCartItemAction = action(
       invalidateAllCart();
       return { success: true };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Cart operation failed");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "update-cart-item",
@@ -39,14 +33,8 @@ export const removeCartItemAction = action(
       invalidateAllCart();
       return { success: true };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Cart operation failed");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "remove-cart-item",

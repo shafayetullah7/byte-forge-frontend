@@ -1,6 +1,5 @@
 import { action } from "@solidjs/router";
-import { ApiError } from "../../types";
-import { readApiErrorCode } from "../../read-api-error-code";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import type {
   CreateSubscriptionCheckoutPayload,
   RedeemSubscriptionCouponPayload,
@@ -25,12 +24,8 @@ export type SubscriptionMutationResult<T> =
   | { success: false; error: SubscriptionMutationError };
 
 function mutationError(error: unknown): SubscriptionMutationError {
-  const apiError = error as ApiError;
-  return {
-    statusCode: apiError.statusCode,
-    message: apiError.response?.message ?? apiError.message,
-    code: readApiErrorCode(apiError.response),
-  };
+  const { message, statusCode, code } = normalizeApiError(error, "Subscription operation failed");
+  return { message, statusCode, code };
 }
 
 export const redeemSubscriptionCouponAction = action(

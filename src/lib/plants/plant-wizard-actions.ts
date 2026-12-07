@@ -1,8 +1,7 @@
 import { action } from "@solidjs/router";
 import { createPlant } from "~/lib/api/endpoints/seller/plants.api";
 import { PRODUCT_STATUS, type CreatePlantRequest } from "~/lib/api/types/seller.types";
-import { ApiError } from "~/lib/api/types";
-import { readApiErrorCode } from "~/lib/api/read-api-error-code";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export interface SavePlantActionData {
   dto: Record<string, unknown>;
@@ -17,19 +16,7 @@ export function buildPlantSubmissionDto(data: SavePlantActionData): CreatePlantR
 }
 
 export function normalizePlantSubmissionError(error: unknown) {
-  const apiError = error instanceof ApiError ? error : undefined;
-  const apiResponse = apiError?.response;
-  return {
-    message: apiResponse?.message ?? (error instanceof Error ? error.message : "Failed to save plant"),
-    statusCode: apiError?.statusCode,
-    code: readApiErrorCode(apiResponse),
-    validationErrors:
-      apiResponse?.error &&
-      typeof apiResponse.error === "object" &&
-      "validationErrors" in apiResponse.error
-        ? apiResponse.error.validationErrors
-        : apiResponse?.validationErrors,
-  };
+  return normalizeApiError(error, "Failed to save plant");
 }
 
 export const savePlantAction = action(async (data: SavePlantActionData) => {
