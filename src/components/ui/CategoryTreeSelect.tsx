@@ -68,7 +68,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
   const size = () => props.size ?? "md";
 
   return (
-    <div data-category-tree-select class={`w-full relative ${props.class || ""}`}>
+    <div data-category-tree-select class={["w-full relative", props.class || ""]}>
       <Show when={props.label}>
         <label class={fieldLabelClass(size())}>
           {props.label}
@@ -89,18 +89,14 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
         })}
       >
         <span
-          class={`text-sm truncate ${
-            selectedNode()
+          class={["text-sm truncate", selectedNode()
               ? "text-gray-900 dark:text-gray-100 font-medium"
-              : "text-gray-400 dark:text-gray-500"
-          }`}
+              : "text-gray-400 dark:text-gray-500"]}
         >
           {displayLabel()}
         </span>
         <ChevronDownIcon
-          class={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${
-            isOpen() ? "rotate-180" : ""
-          }`}
+          class={["w-4 h-4 text-gray-400 flex-shrink-0 transition-transform", isOpen() ? "rotate-180" : ""]}
         />
       </button>
 
@@ -133,7 +129,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
                 >
                   <For each={filteredNodes()}>
                     {(node) => {
-                      const isSelected = props.value === node.id;
+                      const isSelected = () => props.value === node.id;
                       return (
                         <button
                           type="button"
@@ -142,16 +138,14 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
                             setIsOpen(false);
                             setSearchQuery("");
                           }}
-                          class={`w-full flex items-center gap-2 py-2 text-sm text-left transition-colors ${
-                            isSelected
+                          class={["w-full flex items-center gap-2 py-2 text-sm text-left transition-colors", isSelected()
                               ? "bg-forest-50 dark:bg-forest-900/40 text-forest-800 dark:text-forest-200"
-                              : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-forest-700"
-                          }`}
+                              : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-forest-700"]}
                         >
                           <div style={{ width: `${node.level * 16}px` }} class="flex-shrink-0" />
-                          <FolderIcon class={`w-3.5 h-3.5 flex-shrink-0 ${getIconColor(node.level)}`} />
+                          <FolderIcon class={["w-3.5 h-3.5 flex-shrink-0", getIconColor(node.level)]} />
                           <span class="flex-1 truncate">{node.name}</span>
-                          <Show when={isSelected}>
+                          <Show when={isSelected()}>
                             <CheckIcon class="w-4 h-4 text-forest-600 dark:text-forest-400 flex-shrink-0" />
                           </Show>
                         </button>

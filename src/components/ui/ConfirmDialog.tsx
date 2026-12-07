@@ -37,12 +37,8 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
       size="sm"
     >
       <div class="flex flex-col items-center text-center">
-        <div class={`w-12 h-12 rounded-full flex items-center justify-center mb-4 ${
-          isDanger() ? "bg-red-100 dark:bg-red-900/30" : "bg-gray-100 dark:bg-forest-700"
-        }`}>
-          <ExclamationCircleIcon class={`w-6 h-6 ${
-            isDanger() ? "text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"
-          }`} />
+        <div class={["w-12 h-12 rounded-full flex items-center justify-center mb-4", isDanger() ? "bg-red-100 dark:bg-red-900/30" : "bg-gray-100 dark:bg-forest-700"]}>
+          <ExclamationCircleIcon class={["w-6 h-6", isDanger() ? "text-red-600 dark:text-red-400" : "text-gray-500 dark:text-gray-400"]} />
         </div>
 
         <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
@@ -64,11 +60,9 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             type="button"
             onClick={handleConfirm}
             disabled={props.confirmDisabled || props.loading}
-            class={`flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm text-white transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${
-              isDanger()
+            class={["flex-1 px-4 py-2.5 rounded-xl font-semibold text-sm text-white transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2", isDanger()
                 ? "bg-red-600 hover:bg-red-700"
-                : "bg-forest-600 hover:bg-forest-700"
-            }`}
+                : "bg-forest-600 hover:bg-forest-700"]}
           >
             <Show when={props.loading}>
               <SpinnerIcon class="w-4 h-4 animate-spin" />

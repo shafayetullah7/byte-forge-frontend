@@ -81,7 +81,7 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
   const size = () => props.size ?? "md";
 
   return (
-    <div class={`relative w-full ${props.class || ""}`} ref={(element) => { containerRef = element; }}>
+    <div class={["relative w-full", props.class || ""]} ref={(element) => { containerRef = element; }}>
       <Show when={props.label}>
         <label class={fieldLabelClass(size())}>
           {props.label}
@@ -125,7 +125,7 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
             </button>
           </Show>
           <svg
-            class={`w-4 h-4 text-gray-400 dark:text-gray-500 transition-transform duration-200 ${isOpen() ? "rotate-180" : ""}`}
+            class={["w-4 h-4 text-gray-400 dark:text-gray-500 transition-transform duration-200", isOpen() ? "rotate-180" : ""]}
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 24 24"
             fill="none"
@@ -175,11 +175,9 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
               {(option) => (
                 <div
                   onClick={() => handleSelect(option.value)}
-                  class={`flex items-center gap-2 px-3 py-2.5 rounded-lg cursor-pointer body-base transition-all
-                    ${option.value === props.value
+                  class={["flex items-center gap-2 px-3 py-2.5 rounded-lg cursor-pointer body-base transition-all", option.value === props.value
                       ? "bg-forest-50 dark:bg-forest-900/50 text-forest-700 dark:text-sage-400 font-semibold"
-                      : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700 hover:pl-4"}
-                  `}
+                      : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700 hover:pl-4"]}
                 >
                   <div class="flex-1 truncate">
                     {option.label}

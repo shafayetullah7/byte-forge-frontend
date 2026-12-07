@@ -77,11 +77,9 @@ const TagButton: Component<{
     <button
       type="button"
       onClick={() => props.onToggle(props.tagId)}
-      class={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
-        isSel()
+      class={["inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all", isSel()
           ? "bg-forest-100 text-forest-800 dark:bg-forest-800 dark:text-forest-100 ring-1 ring-inset ring-forest-300 dark:ring-forest-600"
-          : "bg-white dark:bg-forest-800/50 text-gray-700 dark:text-gray-300 ring-1 ring-inset ring-gray-200 dark:ring-gray-700 hover:ring-forest-300 dark:hover:ring-forest-600 hover:bg-gray-50 dark:hover:bg-forest-800"
-      }`}
+          : "bg-white dark:bg-forest-800/50 text-gray-700 dark:text-gray-300 ring-1 ring-inset ring-gray-200 dark:ring-gray-700 hover:ring-forest-300 dark:hover:ring-forest-600 hover:bg-gray-50 dark:hover:bg-forest-800"]}
     >
       <span class="truncate">{props.tagName}</span>
     </button>
@@ -102,15 +100,11 @@ const TagButtonWithGroup: Component<{
       type="button"
       onClick={() => props.onToggle(props.tagId)}
       title={props.groupName}
-      class={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
-        isSel()
+      class={["inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all", isSel()
           ? "bg-forest-100 text-forest-800 dark:bg-forest-800 dark:text-forest-100 ring-1 ring-inset ring-forest-300 dark:ring-forest-600"
-          : "bg-white dark:bg-forest-800/50 text-gray-700 dark:text-gray-300 ring-1 ring-inset ring-gray-200 dark:ring-gray-700 hover:ring-forest-300 dark:hover:ring-forest-600 hover:bg-gray-50 dark:hover:bg-forest-800"
-      }`}
+          : "bg-white dark:bg-forest-800/50 text-gray-700 dark:text-gray-300 ring-1 ring-inset ring-gray-200 dark:ring-gray-700 hover:ring-forest-300 dark:hover:ring-forest-600 hover:bg-gray-50 dark:hover:bg-forest-800"]}
     >
-      <span class={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
-        GROUP_COLORS[props.colorIndex]
-      }`}>
+      <span class={["inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold", GROUP_COLORS[props.colorIndex]]}>
         {props.groupName}
       </span>
       <span class="truncate">{props.tagName}</span>
@@ -144,9 +138,7 @@ const SelectedTagPill: Component<{
       >
         <Show when={info()?.groupName}>
           {(groupName) => (
-            <span class={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
-              GROUP_COLORS[info()?.colorIndex ?? 0]
-            }`}>
+            <span class={["inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold", GROUP_COLORS[info()?.colorIndex ?? 0]]}>
               {groupName()}
             </span>
           )}
@@ -188,7 +180,7 @@ export function TagGroupSelector(props: TagGroupSelectorProps) {
   });
 
   return (
-    <div class={`space-y-3 ${props.class || ""}`}>
+    <div class={["space-y-3", props.class || ""]}>
       {/* Search + Selected Count */}
       <div class="flex items-center gap-3">
         <div class="relative flex-1">

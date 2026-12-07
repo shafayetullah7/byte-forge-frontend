@@ -1,4 +1,4 @@
-import { render, screen } from "@solidjs/testing-library";
+import { fireEvent, render, screen } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { describe, expect, it } from "vitest";
 import Button from "./Button";
@@ -8,9 +8,28 @@ import LinkButton from "./LinkButton";
 import Badge from "./Badge";
 import Card from "./Card";
 import { Select } from "./Select";
+import { FilterSelect } from "./FilterSelect";
 import { FileUpload } from "./FileUpload";
 
 describe("shared control reactive props", () => {
+  it("updates the open filter menu when selection changes externally", async () => {
+    const [value, setValue] = createSignal("all");
+    const options = [{ value: "all", label: "All" }, { value: "active", label: "Active" }];
+    render(() => <FilterSelect options={options} value={value()} onChange={setValue} />);
+    await flush();
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await flush();
+    const allOption = screen.getAllByRole("button", { name: "All" })[1];
+    const activeOption = screen.getByRole("button", { name: "Active" });
+    expect(allOption).toHaveClass("bg-forest-50");
+    expect(activeOption).not.toHaveClass("bg-forest-50");
+    setValue("active");
+    await flush();
+    expect(allOption).not.toHaveClass("bg-forest-50");
+    expect(activeOption).toHaveClass("bg-forest-50");
+    expect(screen.getAllByRole("button", { name: "Active" })).toContain(activeOption);
+  });
+
   it("forwards changing native field attributes without leaking custom props", async () => {
     const [disabled, setDisabled] = createSignal(false);
     const [name, setName] = createSignal("initial");
