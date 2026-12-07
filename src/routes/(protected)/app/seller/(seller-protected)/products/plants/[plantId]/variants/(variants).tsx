@@ -25,7 +25,7 @@ import { EditableSectionCard } from "~/routes/(protected)/app/seller/(seller-pro
 import { PlantSectionFieldEditor } from "../../components/PlantSectionFieldEditor";
 import { useI18n } from "~/i18n";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
-import type { PlantSectionId } from "~/lib/plants/plant-section-edit";
+import { isVariantSectionId, type PlantSectionId } from "~/lib/plants/plant-section-edit";
 
 export default function VariantsRoute() {
   const { t } = useI18n();
@@ -41,6 +41,10 @@ export default function VariantsRoute() {
   const sectionEdit = usePlantSectionEdit(params.plantId as string, plant);
 
   const variantSectionId = (id: string): PlantSectionId => `variant:${id}`;
+  const newVariantSectionId = () => {
+    const id = sectionEdit.editingSectionId();
+    return addingVariant() && id && isVariantSectionId(id) ? id : undefined;
+  };
 
   const handleAddVariant = () => {
     if (sectionEdit.isSaving() || addingVariant()) return;
@@ -109,28 +113,30 @@ export default function VariantsRoute() {
                 </Button>
               </div>
             }>
-              <Show when={addingVariant() && sectionEdit.editingSectionId()?.startsWith("variant:")}>
-                <EditableSectionCard
-                  title={t("seller.products.plantVariants.addVariant")}
-                  icon={<PlusIcon class="w-4 h-4 text-gray-400" />}
-                  isEditing
-                  isSaving={sectionEdit.isSaving()}
-                  onEdit={() => {}}
-                  onCancel={() => {
-                    sectionEdit.cancelEdit();
-                    setAddingVariant(false);
-                  }}
-                  onSave={handleSaveNewVariant}
-                  canEdit={false}
-                >
-                  <PlantSectionFieldEditor
-                    sectionId={sectionEdit.editingSectionId()!}
-                    form={sectionEdit.draftForm}
-                    setForm={sectionEdit.setDraftForm}
-                    errors={sectionEdit.errors()}
-                    plantId={plantData().id}
-                  />
-                </EditableSectionCard>
+              <Show when={newVariantSectionId()}>
+                {(newSectionId) => (
+                  <EditableSectionCard
+                    title={t("seller.products.plantVariants.addVariant")}
+                    icon={<PlusIcon class="w-4 h-4 text-gray-400" />}
+                    isEditing
+                    isSaving={sectionEdit.isSaving()}
+                    onEdit={() => {}}
+                    onCancel={() => {
+                      sectionEdit.cancelEdit();
+                      setAddingVariant(false);
+                    }}
+                    onSave={handleSaveNewVariant}
+                    canEdit={false}
+                  >
+                    <PlantSectionFieldEditor
+                      sectionId={newSectionId()}
+                      form={sectionEdit.draftForm}
+                      setForm={sectionEdit.setDraftForm}
+                      errors={sectionEdit.errors()}
+                      plantId={plantData().id}
+                    />
+                  </EditableSectionCard>
+                )}
               </Show>
 
               <For each={plantData().variants ?? []}>
@@ -206,10 +212,10 @@ export default function VariantsRoute() {
                                 <Show when={variant.plantAttributes}>
                                   {(attrs) => (
                                     <>
-                                      <DetailRow label={t("seller.products.newPlant.growthStageLabel")} value={getGrowthStageLabel(attrs().growthStage as any, t)} />
-                                      <DetailRow label={t("seller.products.newPlant.plantFormLabel")} value={getPlantFormLabel(attrs().plantForm as any, t)} />
-                                      <DetailRow label={t("seller.products.newPlant.variegationLabel")} value={getVariegationLabel(attrs().variegation as any, t)} />
-                                      <DetailRow label={t("seller.products.newPlant.leafDensityLabel")} value={getLeafDensityLabel(attrs().leafDensity as any, t)} />
+                                      <DetailRow label={t("seller.products.newPlant.growthStageLabel")} value={getGrowthStageLabel(attrs().growthStage, t)} />
+                                      <DetailRow label={t("seller.products.newPlant.plantFormLabel")} value={getPlantFormLabel(attrs().plantForm, t)} />
+                                      <DetailRow label={t("seller.products.newPlant.variegationLabel")} value={getVariegationLabel(attrs().variegation, t)} />
+                                      <DetailRow label={t("seller.products.newPlant.leafDensityLabel")} value={getLeafDensityLabel(attrs().leafDensity, t)} />
                                     </>
                                   )}
                                 </Show>
@@ -221,8 +227,8 @@ export default function VariantsRoute() {
                                       <DetailRow label={t("seller.products.newPlant.stemCountLabel")} value={attrs().stemCount} />
                                       <DetailRow label={t("seller.products.newPlant.currentHeightLabel")} value={attrs().currentHeight || "—"} />
                                       <DetailRow label={t("seller.products.newPlant.currentSpreadLabel")} value={attrs().currentSpread || "—"} />
-                                      <DetailRow label={t("seller.products.newPlant.propagationTypeLabel")} value={getPropagationLabel(attrs().propagationType as any, t)} />
-                                      <DetailRow label={t("seller.products.newPlant.containerTypeLabel")} value={`${getContainerTypeLabel(attrs().containerType as any, t)} (${attrs().containerSize || "—"})`} />
+                                      <DetailRow label={t("seller.products.newPlant.propagationTypeLabel")} value={getPropagationLabel(attrs().propagationType, t)} />
+                                      <DetailRow label={t("seller.products.newPlant.containerTypeLabel")} value={`${getContainerTypeLabel(attrs().containerType, t)} (${attrs().containerSize || "—"})`} />
                                     </>
                                   )}
                                 </Show>

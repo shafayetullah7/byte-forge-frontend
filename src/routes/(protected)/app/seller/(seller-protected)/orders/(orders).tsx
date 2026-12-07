@@ -18,6 +18,10 @@ export default function SellerOrdersRoute() {
   const filters = useSellerOrderFilters();
 
   const shop = createMemo(() => getShop(), { deferStream: true });
+  const shopNotActive = () => {
+    const status = shop()?.status;
+    return Boolean(status && status !== "ACTIVE");
+  };
 
   const ordersResponse = createMemo(() => getSellerOrders(filters.filterParams()), {
     deferStream: true,
@@ -59,7 +63,7 @@ export default function SellerOrdersRoute() {
           <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{t("seller.orders.subtitle")}</p>
         </div>
 
-        <Show when={shop()?.status && shop()!.status !== "ACTIVE"}>
+        <Show when={shopNotActive()}>
           <div class="rounded-xl border border-cream-300 dark:border-cream-700 bg-cream-50 dark:bg-cream-900/20 px-4 py-3 text-sm text-cream-800 dark:text-cream-200">
             {t("seller.orders.shopNotActiveBanner")}
           </div>

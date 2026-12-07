@@ -111,12 +111,17 @@ const CONTAINER_TYPE_KEYS: Record<ContainerType, string> = {
   [CONTAINER_TYPE.GROW_BAG]: "seller.products.newPlant.contGrowBag",
 };
 
+function hasOwnKey<T extends object>(object: T, key: PropertyKey): key is keyof T {
+  return Object.hasOwn(object, key);
+}
+
 function enumLabel<T extends string>(
-  value: T,
+  value: string | null | undefined,
   keys: Record<T, string>,
   fallbacks: Record<T, string>,
   t?: Translator,
 ): string {
+  if (value == null || !hasOwnKey(keys, value)) return "—";
   if (t) return t(keys[value]);
   return fallbacks[value];
 }
@@ -261,7 +266,7 @@ export function getGrowthRateLabel(value: GrowthRate, t?: Translator): string {
   }, t);
 }
 
-export function getGrowthStageLabel(value: GrowthStage, t?: Translator): string {
+export function getGrowthStageLabel(value: string | null | undefined, t?: Translator): string {
   return enumLabel(value, GROWTH_STAGE_KEYS, {
     [GROWTH_STAGE.SEEDLING]: "Seedling",
     [GROWTH_STAGE.JUVENILE]: "Juvenile",
@@ -270,7 +275,7 @@ export function getGrowthStageLabel(value: GrowthStage, t?: Translator): string 
   }, t);
 }
 
-export function getPlantFormLabel(value: PlantForm, t?: Translator): string {
+export function getPlantFormLabel(value: string | null | undefined, t?: Translator): string {
   return enumLabel(value, PLANT_FORM_KEYS, {
     [PLANT_FORM.UPRIGHT]: "Upright",
     [PLANT_FORM.TRAILING]: "Trailing",
@@ -280,7 +285,7 @@ export function getPlantFormLabel(value: PlantForm, t?: Translator): string {
   }, t);
 }
 
-export function getVariegationLabel(value: Variegation, t?: Translator): string {
+export function getVariegationLabel(value: string | null | undefined, t?: Translator): string {
   return enumLabel(value, VARIEGATION_KEYS, {
     [VARIEGATION.NONE]: "None",
     [VARIEGATION.VARIEGATED]: "Variegated",
@@ -290,7 +295,7 @@ export function getVariegationLabel(value: Variegation, t?: Translator): string 
   }, t);
 }
 
-export function getLeafDensityLabel(value: LeafDensity, t?: Translator): string {
+export function getLeafDensityLabel(value: string | null | undefined, t?: Translator): string {
   return enumLabel(value, LEAF_DENSITY_KEYS, {
     [LEAF_DENSITY.SPARSE]: "Sparse",
     [LEAF_DENSITY.MODERATE]: "Moderate",
@@ -298,7 +303,7 @@ export function getLeafDensityLabel(value: LeafDensity, t?: Translator): string 
   }, t);
 }
 
-export function getPropagationLabel(value: PropagationType, t?: Translator): string {
+export function getPropagationLabel(value: string | null | undefined, t?: Translator): string {
   return enumLabel(value, PROPAGATION_KEYS, {
     [PROPAGATION_TYPE.CUTTING]: "Cutting",
     [PROPAGATION_TYPE.SEED]: "Seed",
@@ -308,7 +313,7 @@ export function getPropagationLabel(value: PropagationType, t?: Translator): str
   }, t);
 }
 
-export function getContainerTypeLabel(value: ContainerType, t?: Translator): string {
+export function getContainerTypeLabel(value: string | null | undefined, t?: Translator): string {
   return enumLabel(value, CONTAINER_TYPE_KEYS, {
     [CONTAINER_TYPE.NURSERY_POT]: "Nursery Pot",
     [CONTAINER_TYPE.DECORATIVE_POT]: "Decorative Pot",
