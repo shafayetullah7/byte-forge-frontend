@@ -12,42 +12,43 @@ export interface CheckoutPaymentMethodOption {
   description: string | null;
 }
 
-export interface PriceBreakdown {
-  subtotal: string;
-  shipping: string;
-  tax: string;
-  total: string;
-  shopBreakdowns: ShopPriceBreakdown[];
-}
-
-export interface ShopPriceBreakdown {
-  shopId: string;
-  shopName: string;
-  items: CheckoutCartItem[];
-  itemsSubtotal: string;
-  shippingCost: string;
-}
-
-export interface CheckoutCartItem {
-  id: string;
-  variantId: string;
-  quantity: number;
-  price: string;
-  lineTotal: string;
-  productName: string;
-  productSlug: string;
-  shopId: string;
-  shopName: string;
-  thumbnail: { id: string; url: string } | null;
-  stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock';
-  availableQuantity: number | null;
-  variantTitle?: string;
-  sku?: string;
-}
-
-export interface PriceBreakdownResponse {
-  breakdown: PriceBreakdown;
-}
+const moneySchema = z.string().regex(/^\d+(?:\.\d{1,2})?$/);
+const checkoutCartItemSchema = z.object({
+  id: z.string().min(1),
+  variantId: z.string().min(1),
+  quantity: z.number().int().positive(),
+  price: moneySchema,
+  lineTotal: moneySchema,
+  productName: z.string(),
+  productSlug: z.string(),
+  shopId: z.string(),
+  shopName: z.string(),
+  thumbnail: z.object({ id: z.string(), url: z.string() }).nullable(),
+  stockStatus: z.enum(["in_stock", "low_stock", "out_of_stock"]),
+  availableQuantity: z.number().int().nonnegative().nullable(),
+  variantTitle: z.string().optional(),
+  sku: z.string().optional(),
+});
+const shopPriceBreakdownSchema = z.object({
+  shopId: z.string(),
+  shopName: z.string(),
+  items: z.array(checkoutCartItemSchema),
+  itemsSubtotal: moneySchema,
+  shippingCost: moneySchema,
+});
+export const priceBreakdownResponseSchema = z.object({
+  breakdown: z.object({
+    subtotal: moneySchema,
+    shipping: moneySchema,
+    tax: moneySchema,
+    total: moneySchema,
+    shopBreakdowns: z.array(shopPriceBreakdownSchema),
+  }),
+});
+export type PriceBreakdownResponse = z.infer<typeof priceBreakdownResponseSchema>;
+export type PriceBreakdown = PriceBreakdownResponse["breakdown"];
+export type ShopPriceBreakdown = z.infer<typeof shopPriceBreakdownSchema>;
+export type CheckoutCartItem = z.infer<typeof checkoutCartItemSchema>;
 
 export interface PlaceOrderItem {
   id: string;

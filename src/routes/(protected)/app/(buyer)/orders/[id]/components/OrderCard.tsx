@@ -12,6 +12,7 @@ import { PackageIcon, XCircleIcon, CheckCircleIcon } from "~/components/icons";
 import { OrderTimeline, OrderItemsSection, OrderSummaryWithPayment, ShopInfoCard, ShippingAddressCompact, formatFullDate, buildTimelineFromHistory } from "./index";
 import { cancelOrderAction, confirmDeliveryAction, submitReviewAction } from "../actions";
 import { OrderStatusBanner } from "./OrderStatusBanner";
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 
 export function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const { t } = useI18n();
@@ -43,13 +44,13 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const cancelTrigger = useAction(cancelOrderAction);
   const confirmDeliveryTrigger = useAction(confirmDeliveryAction);
   const submitReviewTrigger = useAction(submitReviewAction);
-  const [isCancelling, setIsCancelling] = createSignal(false);
-  const [isConfirming, setIsConfirming] = createSignal(false);
-  const [isReviewing, setIsReviewing] = createSignal(false);
+  const mutation = createMutationGate<"cancel" | "confirm" | "review">();
+  const isCancelling = () => mutation.pending() === "cancel";
+  const isConfirming = () => mutation.pending() === "confirm";
+  const isReviewing = () => mutation.pending() === "review";
 
   const executeCancel = async () => {
-    if (isCancelling()) return;
-    setIsCancelling(true);
+    if (!canCancel() || !mutation.tryStart("cancel")) return;
     try {
       const result = await cancelTrigger({
         orderId: props.order.id,
@@ -66,13 +67,12 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("buyer.orders.details.cancelFailed"));
     } finally {
-      setIsCancelling(false);
+      mutation.finish();
     }
   };
 
   const executeConfirmReceipt = async () => {
-    if (isConfirming()) return;
-    setIsConfirming(true);
+    if (!canConfirmReceipt() || !mutation.tryStart("confirm")) return;
     try {
       const result = await confirmDeliveryTrigger({
         orderId: props.order.id,
@@ -87,14 +87,13 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("buyer.orders.details.confirmReceiptFailed"));
     } finally {
-      setIsConfirming(false);
+      mutation.finish();
     }
   };
 
   const executeSubmitReview = async () => {
     const item = reviewItem();
-    if (!item || isReviewing()) return;
-    setIsReviewing(true);
+    if (!item?.canReview || !mutation.tryStart("review")) return;
     try {
       const result = await submitReviewTrigger({
         groupId: props.groupId,
@@ -115,7 +114,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : "Failed to submit review");
     } finally {
-      setIsReviewing(false);
+      mutation.finish();
     }
   };
 
@@ -215,7 +214,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
                   variant="primary"
                   class="w-full"
                   loading={isConfirming()}
-                  disabled={isConfirming()}
+                  disabled={mutation.pending() !== null}
                   onClick={() => setIsConfirmReceiptOpen(true)}
                 >
                   <CheckCircleIcon class="w-4 h-4" />
@@ -226,7 +225,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
               <Show when={canCancel()}>
                 <button
                   onClick={() => setIsCancelModalOpen(true)}
-                  disabled={isCancelling()}
+                  disabled={mutation.pending() !== null}
                   class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-semibold text-sm transition-colors shadow-sm"
                 >
                   <XCircleIcon class="w-4 h-4" />

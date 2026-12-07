@@ -11,6 +11,7 @@ import { getPublicShippingRate } from "~/lib/api/endpoints/public/shops.api";
 import {
   ShieldCheckIcon,
   PackageIcon,
+  SparklesIcon,
 } from "~/components/icons";
 
 const OrderSummary: Component<{

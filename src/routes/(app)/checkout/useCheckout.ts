@@ -101,6 +101,8 @@ export function useCheckout() {
     () =>
       selectedAddressId() !== null &&
       selectedItems().length > 0 &&
+      !isPending(priceBreakdown) &&
+      breakdown() !== undefined &&
       paymentMethods().length > 0 &&
       paymentMethods().some((method) => method.key === selectedPaymentMethod()) &&
       orderNotes().trim().length <= MAX_ORDER_NOTES_LENGTH
