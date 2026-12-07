@@ -1,3 +1,4 @@
+import { For } from "solid-js";
 import { SproutIcon, MapPinIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
@@ -82,23 +83,27 @@ export function Footer() {
             </div>
           </div>
 
-          {footerSections.map((section) => (
-            <div>
-              <h4 class="h6 text-white mb-4">{t(section.headerKey)}</h4>
-              <ul class="space-y-3">
-                {section.links.map((link) => (
-                  <li>
-                    <a
-                      href={link.href}
-                      class="body-small text-cream-300 hover:text-white transition-standard"
-                    >
-                      {t(link.labelKey)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <For each={footerSections}>
+            {(section) => (
+              <div>
+                <h4 class="h6 text-white mb-4">{t(section.headerKey)}</h4>
+                <ul class="space-y-3">
+                  <For each={section.links}>
+                    {(link) => (
+                      <li>
+                        <a
+                          href={link.href}
+                          class="body-small text-cream-300 hover:text-white transition-standard"
+                        >
+                          {t(link.labelKey)}
+                        </a>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </div>
+            )}
+          </For>
         </div>
       </div>
 

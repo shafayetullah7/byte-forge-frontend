@@ -1,3 +1,4 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { collectKnownFieldErrors } from "~/lib/utils/validation-errors";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
@@ -48,7 +49,8 @@ function ContactEditModalForm(props: ContactEditModalProps) {
     })));
   const [errors, setErrors] = createSignal<Partial<Record<keyof ContactFormData, string>>>({});
   const [submitted, setSubmitted] = createSignal(false);
-  const [saving, setSaving] = createSignal(false);
+  const { pending, tryStart, finish } = createMutationGate<"save">();
+  const saving = () => pending() !== null;
 
   function validate(draft: ContactFormData) {
     const result = contactSchema.safeParse(draft);
@@ -72,12 +74,11 @@ function ContactEditModalForm(props: ContactEditModalProps) {
     if (saving() || props.isSaving) return;
     setSubmitted(true);
     const draft = values();
-    if (!validate(draft)) return;
-    setSaving(true);
+    if (!validate(draft) || !tryStart("save")) return;
     try {
       await handleSubmit(draft);
     } finally {
-      setSaving(false);
+      finish();
     }
   }
 

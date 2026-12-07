@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from "solid-js";
+import { For, createMemo, createSignal } from "solid-js";
 import {
   ShoppingBagIcon,
   ShopIcon,
@@ -120,60 +120,62 @@ export function HowItWorks() {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {steps().map((item, index) => {
-            const Icon = item.icon;
-            const isLast = index < steps().length - 1;
-            const isBuyer = activeTab() === "buyer";
-            const title = () => t(item.titleKey);
-            const description = () => t(item.descriptionKey);
-
-            return (
-              <div class="relative">
-                <div class="flat-card p-8 text-center relative z-10">
-                  <div
-                    class={`w-16 h-16 mx-auto mb-6 rounded-2xl flex items-center justify-center ${
-                      isBuyer
-                        ? "bg-forest-100 dark:bg-forest-800"
-                        : "bg-terracotta-100 dark:bg-terracotta-800"
-                    }`}
-                  >
-                    <Icon
-                      class={`w-8 h-8 ${
-                        isBuyer
+          <For each={steps()}>
+            {(item) => {
+              const Icon = item.icon;
+              const hasNext = () => steps().at(-1) !== item;
+              const isBuyer = () => activeTab() === "buyer";
+              const title = () => t(item.titleKey);
+              const description = () => t(item.descriptionKey);
+  
+              return (
+                <div class="relative">
+                  <div class="flat-card p-8 text-center relative z-10">
+                    <div
+                      class={`w-16 h-16 mx-auto mb-6 rounded-2xl flex items-center justify-center ${
+                        isBuyer()
+                          ? "bg-forest-100 dark:bg-forest-800"
+                          : "bg-terracotta-100 dark:bg-terracotta-800"
+                      }`}
+                    >
+                      <Icon
+                        class={`w-8 h-8 ${
+                          isBuyer()
+                            ? "text-forest-600 dark:text-forest-400"
+                            : "text-terracotta-600 dark:text-terracotta-400"
+                        }`}
+                      />
+                    </div>
+  
+                    <span
+                      class={`body-small font-bold ${
+                        isBuyer()
                           ? "text-forest-600 dark:text-forest-400"
                           : "text-terracotta-600 dark:text-terracotta-400"
                       }`}
-                    />
-                  </div>
-
-                  <span
-                    class={`body-small font-bold ${
-                      isBuyer
-                        ? "text-forest-600 dark:text-forest-400"
-                        : "text-terracotta-600 dark:text-terracotta-400"
-                    }`}
-                  >
-                    {item.step}
-                  </span>
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      class="h4 mt-2 mb-3 block hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded"
                     >
-                      {title()}
-                    </a>
-                  ) : (
-                    <h3 class="h4 mt-2 mb-3">{title()}</h3>
+                      {item.step}
+                    </span>
+                    {item.href ? (
+                      <a
+                        href={item.href}
+                        class="h4 mt-2 mb-3 block hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded"
+                      >
+                        {title()}
+                      </a>
+                    ) : (
+                      <h3 class="h4 mt-2 mb-3">{title()}</h3>
+                    )}
+                    <p class="body-small text-gray-600 dark:text-gray-400">{description()}</p>
+                  </div>
+  
+                  {hasNext() && (
+                    <div class="hidden md:block absolute top-1/2 -right-4 w-8 border-t-2 border-dashed border-cream-300 dark:border-forest-700" />
                   )}
-                  <p class="body-small text-gray-600 dark:text-gray-400">{description()}</p>
                 </div>
-
-                {isLast && (
-                  <div class="hidden md:block absolute top-1/2 -right-4 w-8 border-t-2 border-dashed border-cream-300 dark:border-forest-700" />
-                )}
-              </div>
-            );
-          })}
+              );
+            }}
+          </For>
         </div>
       </div>
     </section>

@@ -55,9 +55,11 @@ export default function OffersPage() {
             when={campaigns() !== undefined}
             fallback={
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {Array.from({ length: 4 }).map(() => (
-                  <div class="h-64 rounded-xl bg-cream-200 dark:bg-forest-800 animate-pulse" />
-                ))}
+                <For each={Array.from({ length: 4 })} keyed={false}>
+                  {() => (
+                    <div class="h-64 rounded-xl bg-cream-200 dark:bg-forest-800 animate-pulse" />
+                  )}
+                </For>
               </div>
             }
           >
