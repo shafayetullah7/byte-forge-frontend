@@ -74,6 +74,24 @@ describe("API transport requests", () => {
     expect(onAuthError).not.toHaveBeenCalled();
   });
 
+  it("bootstraps CSRF for the refresh endpoint before retrying the original request", async () => {
+    request.mockResolvedValueOnce(failure(401, "Expired"))
+      .mockImplementationOnce(async () => {
+        document.cookie = "bf-xsrf-token=bootstrap; Path=/";
+        return failure(403, "Invalid CSRF token");
+      })
+      .mockImplementationOnce(async () => {
+        document.cookie = "bf-xsrf-token=rotated; Path=/";
+        return Response.json({ success: true, data: null });
+      })
+      .mockResolvedValueOnce(Response.json({ success: true, data: "ok" }));
+    expect(await fetcher<string>("/api/v1/orders", { method: "POST", strict: false })).toBe("ok");
+    expect(request).toHaveBeenCalledTimes(4);
+    expect(headersAt(request, 1).get("X-XSRF-TOKEN")).toBe("old");
+    expect(headersAt(request, 2).get("X-XSRF-TOKEN")).toBe("bootstrap");
+    expect(headersAt(request, 3).get("X-XSRF-TOKEN")).toBe("rotated");
+  });
+
   it("rejects terminal 401 once with both callbacks when redirect is disabled", async () => {
     const onError = vi.fn();
     const onAuthError = vi.fn(() => false);

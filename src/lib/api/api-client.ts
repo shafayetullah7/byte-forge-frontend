@@ -6,6 +6,7 @@ import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
 import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
 import { getRequestEvent } from "@solidjs/web";
+import { refreshWithCsrfBootstrap, type RefreshResult } from "./oidc-refresh";
 
 function resolveOidcLoginRedirectUrl(): string {
   if (import.meta.env.SSR) {
@@ -83,27 +84,50 @@ function getUserXsrfToken(headers?: Headers): string | undefined {
 
 const OIDC_REFRESH_PATH = "/api/v1/user/auth/oidc/refresh";
 
-let refreshInFlight: Promise<Response> | null = null;
+let refreshInFlight: Promise<RefreshResult> | null = null;
 let loginRedirectStarted = false;
 
-function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
+async function postOidcRefresh(cookieHeader: string | null, event?: ReturnType<typeof getRequestEvent>): Promise<RefreshResult> {
   const refreshHeaders = new Headers();
-  if (cookieHeader) refreshHeaders.set("cookie", cookieHeader);
-  const xsrf = getUserXsrfToken(refreshHeaders);
-  if (xsrf) refreshHeaders.set(USER_XSRF_HEADER, xsrf);
-  return fetch(`${config.api.baseUrl}${OIDC_REFRESH_PATH}`, {
-    method: "POST",
-    credentials: "include",
-    headers: refreshHeaders,
+  if (import.meta.env.SSR && cookieHeader) refreshHeaders.set("cookie", cookieHeader);
+  return refreshWithCsrfBootstrap({
+    readToken: () => getUserXsrfToken(refreshHeaders),
+    post: (token) => {
+      if (token) refreshHeaders.set(USER_XSRF_HEADER, token);
+      else refreshHeaders.delete(USER_XSRF_HEADER);
+      return fetch(buildURL(config.api.baseUrl, OIDC_REFRESH_PATH), {
+        method: "POST",
+        credentials: "include",
+        headers: new Headers(refreshHeaders),
+      });
+    },
+    receive: async (response) => {
+      if (!import.meta.env.SSR) return;
+      applyRetryCookies(refreshHeaders, response);
+      if (event) {
+        try {
+          const { propagateSetCookies } = await import("./api-client.server");
+          await propagateSetCookies(event, response);
+        } catch (error) {
+          console.warn("[API] Failed to propagate cookies during SSR refresh", error);
+        }
+      }
+    },
   });
 }
 
-function refreshOidcSession(cookieHeader: string | null): Promise<Response> {
+async function refreshOidcSession(
+  cookieHeader: string | null,
+  event: ReturnType<typeof getRequestEvent>,
+  scope: object | null,
+): Promise<RefreshResult> {
   if (import.meta.env.SSR) {
-    return postOidcRefresh(cookieHeader);
+    if (!scope) return postOidcRefresh(cookieHeader, event);
+    const { coordinateRequestRefresh } = await import("./api-client.server");
+    return coordinateRequestRefresh(scope, () => postOidcRefresh(cookieHeader, event));
   }
   if (!refreshInFlight) {
-    refreshInFlight = postOidcRefresh(cookieHeader).finally(() => {
+    refreshInFlight = postOidcRefresh(null).finally(() => {
       refreshInFlight = null;
     });
   }
@@ -122,6 +146,7 @@ function refreshOidcSession(cookieHeader: string | null): Promise<Response> {
 async function fetchResponse(
   endpoint: string,
   options: Omit<FetchOptions, "responseType" | "unwrapData"> = {},
+  scope?: object | null,
 ): Promise<Response> {
   const {
     params,
@@ -150,6 +175,10 @@ async function fetchResponse(
     const { getRequestEvent } = await import("@solidjs/web");
     try {
       event = getRequestEvent();
+      // Only share refresh for the incoming request identity, never explicit credentials.
+      if (scope === undefined) {
+        scope = event && !headers.has("cookie") && !headers.has("Authorization") ? event.request : null;
+      }
       if (event && !headers.has("cookie")) {
         const cookie = event.request.headers.get("cookie");
         if (cookie) headers.set("cookie", cookie);
@@ -182,7 +211,7 @@ async function fetchResponse(
   const makeRequest = (opts: RequestInit, currentHeaders: Headers) =>
     fetch(url, {
       ...opts,
-      headers: currentHeaders,
+      headers: new Headers(currentHeaders),
       credentials: "include",
     });
 
@@ -199,7 +228,7 @@ async function fetchResponse(
       if (
         response.status === 403 &&
         isUnsafeMethod &&
-        canRetry &&
+        canRetry && !fetchOptions.signal?.aborted &&
         !csrfRetried
       ) {
         const csrfMessage = readApiRetryMessage(body);
@@ -223,7 +252,7 @@ async function fetchResponse(
               ...options,
               csrfRetried: true,
               headers,
-            });
+            }, scope ?? null);
           }
         }
       }
@@ -234,22 +263,12 @@ async function fetchResponse(
           endpoint.includes(e)
         );
 
-        if (!isExcluded && !authRefreshRetried && canRetry) {
+        if (!isExcluded && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
           try {
-            const refreshResponse = await refreshOidcSession(
-              headers.get("cookie"),
-            );
-            if (import.meta.env.SSR && event) {
-              try {
-                const { propagateSetCookies } = await import("./api-client.server");
-                await propagateSetCookies(event, refreshResponse);
-              } catch (e) {
-                console.warn("[API] Failed to propagate cookies during SSR refresh", e);
-              }
-            }
-            if (refreshResponse.ok) {
+            const refresh = await refreshOidcSession(headers.get("cookie"), event, scope ?? null);
+            if (refresh.response.ok && !fetchOptions.signal?.aborted) {
               if (import.meta.env.SSR) {
-                applyRetryCookies(headers, refreshResponse);
+                for (const response of refresh.responses) applyRetryCookies(headers, response);
                 const newAccess = getUniversalCookie("bfAccessToken", headers);
                 if (newAccess) headers.set("Authorization", `Bearer ${newAccess}`);
                 else headers.delete("Authorization");
@@ -263,7 +282,7 @@ async function fetchResponse(
                 ...options,
                 authRefreshRetried: true,
                 headers,
-              });
+              }, scope ?? null);
             }
           } catch {
             // Refresh network failure — fall through to login redirect.
