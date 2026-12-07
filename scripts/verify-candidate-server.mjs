@@ -111,6 +111,10 @@ try {
       assert.ok(matching.every(r => r.authorization === "Bearer " + identity && r.locale === locale), "Incorrect forwarded identity or locale");
     });
   }
+  if (process.env.CANDIDATE_BROWSER_MODULE) {
+    const { verifyBrowser } = await import("./verify-candidate-browser.mjs");
+    await verifyBrowser({ origin, check });
+  }
 } finally {
   if (child && child.exitCode === null) {
     child.kill("SIGTERM");

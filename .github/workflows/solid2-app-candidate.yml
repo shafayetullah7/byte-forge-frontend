@@ -53,3 +53,14 @@ jobs:
       - name: Verify server functions and middleware
         timeout-minutes: 3
         run: node scripts/verify-candidate-server.mjs
+      - name: Prepare isolated browser test runner
+        timeout-minutes: 3
+        run: |
+          npm install --prefix "$RUNNER_TEMP/candidate-browser" --ignore-scripts --no-audit --no-fund playwright@1.51.0
+          command -v google-chrome
+          google-chrome --version
+      - name: Verify SSR and browser hydration
+        timeout-minutes: 5
+        env:
+          CANDIDATE_BROWSER_MODULE: ${{ runner.temp }}/candidate-browser/node_modules/playwright/index.mjs
+        run: node scripts/verify-candidate-server.mjs

@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+
+export async function verifyBrowser({ origin, check }) {
+  const { chromium } = await import(pathToFileURL(process.env.CANDIDATE_BROWSER_MODULE).href);
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  console.log("Browser version:", browser.version());
+  const helpTitle = "Help Center";
+  const banglaTitle = "সহায়তা কেন্দ্র";
+  const codTitle = "ক্যাশ অন ডেলিভারি (COD)";
+  try {
+    await check("SSR content and metadata without JavaScript", async () => {
+      const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: "light" });
+      try {
+        const page = await context.newPage();
+        const response = await page.goto(origin + "/help");
+        assert.equal(response.status(), 200);
+        assert.equal(await page.locator("h1").innerText(), helpTitle);
+        assert.equal(await page.title(), helpTitle + " — Byte Forge");
+        assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://candidate.example.invalid/help");
+      } finally { await context.close(); }
+    });
+
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    const assetFailures = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => {
+      if (["error", "warning"].includes(message.type()) && /hydrat|mismatch/i.test(message.text())) errors.push(message.text());
+    });
+    page.on("response", response => {
+      if (response.url().startsWith(origin + "/") && ["script", "stylesheet"].includes(response.request().resourceType()) && response.status() >= 400) {
+        assetFailures.push(response.status() + " " + new URL(response.url()).pathname);
+      }
+    });
+    page.on("requestfailed", request => {
+      if (request.url().startsWith(origin + "/") && ["script", "stylesheet"].includes(request.resourceType())) assetFailures.push(request.failure()?.errorText);
+    });
+    try {
+      await check("hydrated theme control and cookie persistence", async () => {
+        await page.goto(origin + "/help");
+        await page.getByRole("heading", { name: helpTitle, exact: true }).waitFor();
+        const toggle = page.getByRole("button", { name: "Toggle theme", exact: true }).and(page.locator(":visible"));
+        await toggle.click();
+        await page.waitForFunction(() => document.documentElement.classList.contains("dark") && document.cookie.includes("theme=dark"));
+        await toggle.click();
+        await page.waitForFunction(() => !document.documentElement.classList.contains("dark") && document.cookie.includes("theme=light"));
+        await toggle.click();
+        await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+      });
+      await check("hydrated locale switch and reactive page metadata", async () => {
+        const bn = page.getByRole("button", { name: "BN", exact: true }).and(page.locator(":visible"));
+        await bn.click();
+        await page.getByRole("heading", { name: banglaTitle, exact: true }).waitFor();
+        await page.waitForFunction(title => document.title === title + " — Byte Forge" && document.cookie.includes("locale=bn"), banglaTitle);
+        assert.equal(await bn.getAttribute("aria-pressed"), "true");
+      });
+      await check("client navigation without document reload", async () => {
+        await page.evaluate(() => { window.__candidateNavigationMarker = "same-document"; });
+        await Promise.all([
+          page.waitForURL("**/help/cod"),
+          page.locator('a[href="/help/cod"]').and(page.locator(":visible")).first().click(),
+        ]);
+        await page.getByRole("heading", { name: codTitle, exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.__candidateNavigationMarker), "same-document");
+        await page.waitForFunction(title => document.title === title + " — Byte Forge", codTitle);
+        await page.goBack();
+        await page.getByRole("heading", { name: banglaTitle, exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.__candidateNavigationMarker), "same-document");
+      });
+      await check("locale and theme survive a full reload", async () => {
+        await page.reload();
+        await page.getByRole("heading", { name: banglaTitle, exact: true }).waitFor();
+        assert.equal(await page.locator("html").getAttribute("lang"), "bn");
+        assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")));
+      });
+      await check("no browser exceptions, hydration mismatch or failed assets", async () => {
+        assert.deepEqual(errors, []);
+        assert.deepEqual(assetFailures, []);
+      });
+    } finally { await context.close(); }
+  } finally { await browser.close(); }
+}
