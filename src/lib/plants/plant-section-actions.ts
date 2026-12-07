@@ -17,7 +17,7 @@ export interface SavePlantSectionPayload {
 export const savePlantSectionAction = action(async (payload: SavePlantSectionPayload) => {
   "use server";
   try {
-    await updatePlant(payload.plantId, toUpdatePlantDto(payload.form) as never);
+    await updatePlant(payload.plantId, toUpdatePlantDto(payload.form));
     return { success: true as const, id: payload.plantId };
   } catch (error: unknown) {
     const err = error as {

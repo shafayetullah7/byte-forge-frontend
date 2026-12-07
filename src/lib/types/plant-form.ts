@@ -1,3 +1,5 @@
+import type { CreatePlantRequest, UpdatePlantRequest, PlantVariantInput, ProductTranslationInput } from "~/lib/api/types/seller.types";
+
 // ========================
 // Plant Form Types
 // ========================
@@ -200,8 +202,10 @@ function variantHasAttributes(v: PlantVariantForm): boolean {
 // Transform: Form State → Backend DTO
 // ========================
 
-export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> {
-  const translations: Array<Record<string, unknown>> = [
+export function toCreatePlantDto(form: PlantFormState): CreatePlantRequest {
+  const thumbnailId = form.thumbnail.id;
+  if (!thumbnailId) throw new Error("Thumbnail ID is required");
+  const translations: ProductTranslationInput[] = [
     {
       locale: "en",
       name: form.translations.en.name,
@@ -221,7 +225,7 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
 
   const variants = form.variants.map((v) => {
     const trackInventory = v.trackInventory;
-    const variant: Record<string, unknown> = {
+    const variant: PlantVariantInput = {
       sku: clean(v.sku),
       price: typeof v.price === "number" ? v.price : 0,
       inventoryCount:
@@ -264,7 +268,7 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
     return variant;
   });
 
-  const careGuide: Record<string, unknown> | undefined = hasCareSection(form.careGuide.en) || hasCareSection(form.careGuide.bn)
+  const careGuide: CreatePlantRequest["careGuide"] = hasCareSection(form.careGuide.en) || hasCareSection(form.careGuide.bn)
     ? {
         ...(hasCareSection(form.careGuide.en)
           ? {
@@ -301,7 +305,7 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
 
   return {
     ...(form.slug.trim() && { slug: form.slug.trim() }),
-    thumbnailId: form.thumbnail.id,
+    thumbnailId,
     status: form.status,
     translations,
     plantDetails: {
@@ -343,23 +347,18 @@ export function isServerUuid(id: string): boolean {
   return SERVER_UUID_REGEX.test(id);
 }
 
-export function toUpdatePlantDto(form: PlantFormState): Record<string, unknown> {
+export function toUpdatePlantDto(form: PlantFormState): UpdatePlantRequest {
   const dto = toCreatePlantDto(form);
-  const variants = form.variants.map((formVariant, index) => {
-    const variant = { ...(dto.variants as Record<string, unknown>[])[index] };
+  const variants = dto.variants.map((input, index) => {
+    const variant = { ...input };
     delete variant.inventoryCount;
     delete variant.trackInventory;
     delete variant.lowStockThreshold;
-    if (isServerUuid(formVariant.id)) {
-      variant.id = formVariant.id;
-    }
-    return variant;
+    const id = form.variants[index]?.id;
+    return { ...variant, ...(id && isServerUuid(id) ? { id } : {}) };
   });
 
-  return {
-    ...dto,
-    variants,
-  };
+  return { ...dto, variants };
 }
 
 export function fromPlantDetailToForm(plant: import("~/lib/api/types/seller.types").PlantDetail): PlantFormState {

@@ -77,13 +77,13 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
       return;
     }
 
-    const dto = toCreatePlantDto({
-      ...form,
-      slug: effectiveSlug().trim(),
-    });
     if (!tryStart("save")) return;
     setValidationErrors([]);
     try {
+      const dto = toCreatePlantDto({
+        ...form,
+        slug: effectiveSlug().trim(),
+      });
       const result = await savePlantTrigger({ dto, saveAsDraft });
       handleSaveResult(result);
     } catch (error) {

@@ -4,7 +4,7 @@ import { PRODUCT_STATUS, type CreatePlantRequest } from "~/lib/api/types/seller.
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export interface SavePlantActionData {
-  dto: Record<string, unknown>;
+  dto: CreatePlantRequest;
   saveAsDraft: boolean;
 }
 
@@ -12,7 +12,7 @@ export function buildPlantSubmissionDto(data: SavePlantActionData): CreatePlantR
   return {
     ...data.dto,
     status: data.saveAsDraft ? PRODUCT_STATUS.DRAFT : PRODUCT_STATUS.ACTIVE,
-  } as unknown as CreatePlantRequest;
+  };
 }
 
 export function normalizePlantSubmissionError(error: unknown) {

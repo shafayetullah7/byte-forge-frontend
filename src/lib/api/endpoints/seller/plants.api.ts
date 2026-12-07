@@ -4,6 +4,7 @@ import type {
   PlantListResponse,
   PlantFilter,
   CreatePlantRequest,
+  UpdatePlantRequest,
   CreatePlantResponse,
   PlantDetail,
   PlantStatus,
@@ -111,7 +112,7 @@ export const createPlant = async (data: CreatePlantRequest): Promise<CreatePlant
  */
 export const updatePlant = async (
   id: string,
-  data: CreatePlantRequest | { status: PlantStatus },
+  data: UpdatePlantRequest | { status: PlantStatus },
 ): Promise<PlantDetail> => {
   return fetcher<PlantDetail>(`/api/v1/user/seller/plants/${id}`, {
     method: "PATCH",

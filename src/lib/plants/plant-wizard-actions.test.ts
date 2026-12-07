@@ -1,3 +1,4 @@
+import { createEmptyForm, toCreatePlantDto } from "~/lib/types/plant-form";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "~/lib/api/types";
 import { buildPlantSubmissionDto, normalizePlantSubmissionError } from "./plant-wizard-actions";
@@ -7,7 +8,7 @@ vi.mock("~/lib/api/endpoints/seller/plants.api", () => ({ createPlant: vi.fn() }
 
 describe("plant submission action helpers", () => {
   it("sets draft and active status without mutating the submitted DTO", () => {
-    const dto = { status: "ARCHIVED", slug: "plant" };
+    const dto = toCreatePlantDto({ ...createEmptyForm(), thumbnail: { id: "thumbnail", url: null }, status: "ARCHIVED", slug: "plant" });
     expect(buildPlantSubmissionDto({ dto, saveAsDraft: true })).toMatchObject({ status: "DRAFT", slug: "plant" });
     expect(buildPlantSubmissionDto({ dto, saveAsDraft: false })).toMatchObject({ status: "ACTIVE", slug: "plant" });
     expect(dto.status).toBe("ARCHIVED");

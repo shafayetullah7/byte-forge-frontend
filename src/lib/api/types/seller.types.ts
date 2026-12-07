@@ -405,18 +405,6 @@ export interface PlantDetailsInput {
 }
 
 /**
- * Plant variant attributes input (matches backend plantVariantAttributesSchema)
- */
-export interface PlantVariantAttributesInput {
-  growthStage?: string;
-  plantForm?: string;
-  variegation?: string;
-  propagationType?: string;
-  containerType?: string;
-  bundleType?: string;
-}
-
-/**
  * Plant variant input (matches backend productVariantSchema)
  */
 export interface PlantVariantInput {
@@ -429,6 +417,7 @@ export interface PlantVariantInput {
   isActive?: boolean;
   plantAttributes?: PlantVariantAttributesInput;
   mediaIds?: string[];
+  translations: { en: { title?: string }; bn: { title?: string } };
 }
 
 /**
@@ -460,6 +449,11 @@ export interface CreatePlantRequest {
     bn?: CareGuideInput;
   };
 }
+
+/** Catalog updates exclude inventory fields and can reference existing variants. */
+export type UpdatePlantVariantInput = Omit<PlantVariantInput, "inventoryCount" | "trackInventory" | "lowStockThreshold"> & { id?: string };
+
+export type UpdatePlantRequest = Omit<CreatePlantRequest, "variants"> & { variants: UpdatePlantVariantInput[] };
 
 /**
  * Create plant response (backend returns { id })
