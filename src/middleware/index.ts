@@ -3,6 +3,7 @@ import routes from "virtual:file-routes";
 import { createAPIHandler } from "filesystem-routing/api";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { isProtectedDocumentPath } from "~/lib/auth/protected-path";
+import { requiresPrivateResponse } from "~/lib/auth/private-response";
 import { verifySession } from "~/lib/auth/session-verification";
 import { ApiError } from "~/lib/api/types";
 import { getOidcLoginUrl, getOidcLoginUrlFromLocation } from "~/lib/auth/login-redirect";
@@ -23,9 +24,13 @@ const middleware: StartMiddleware = async (event, next) => {
   event.locals.sessionId = null;
   delete event.locals.verifiedPageSession;
   const request = event.request;
+  const url = new URL(request.url);
+  // Protect credential-bearing documents and RPC responses before streaming.
+  if (requiresPrivateResponse(url.pathname, request.headers)) {
+    event.response.headers.set("Cache-Control", "private, no-store");
+  }
   if (request.method !== "GET" && request.method !== "HEAD") return next();
 
-  const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/+$/, "").toLowerCase() || "/";
   if (pathname === "/dashboard") return redirectDocument("/app");
   if (pathname === "/login" && shouldAutoRedirectToOidcLogin(url.searchParams.get("oidc_error"))) {
