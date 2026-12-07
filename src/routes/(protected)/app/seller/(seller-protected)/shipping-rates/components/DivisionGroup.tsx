@@ -90,9 +90,7 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
 
             return (
               <div
-                class={`flex items-center gap-3 px-5 py-3 transition-colors ${
-                  isSelected() ? "bg-terracotta-50 dark:bg-terracotta-900/20" : "hover:bg-cream-50 dark:hover:bg-forest-900/30"
-                }`}
+                class={["flex items-center gap-3 px-5 py-3 transition-colors", isSelected() ? "bg-terracotta-50 dark:bg-terracotta-900/20" : "hover:bg-cream-50 dark:hover:bg-forest-900/30"]}
               >
                 <input
                   type="checkbox"
@@ -138,11 +136,9 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
                       disabled={props.isSaving}
                       onInput={(e) => props.onCostChange(item.districtId, e.currentTarget.value)}
                       onBlur={() => props.onBlur(item.districtId)}
-                      class={`${
-                        itemConfigured()
+                      class={itemConfigured()
                           ? "border-cream-200 dark:border-forest-600 bg-white dark:bg-forest-800"
-                          : "border-dashed border-cream-300 dark:border-forest-500 bg-cream-50 dark:bg-forest-900/50 text-gray-500 dark:text-gray-400"
-                      }`}
+                          : "border-dashed border-cream-300 dark:border-forest-500 bg-cream-50 dark:bg-forest-900/50 text-gray-500 dark:text-gray-400"}
                     />
                   </div>
                   <div class="flex items-center gap-2 w-32">
@@ -153,11 +149,9 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
                       disabled={props.isSaving}
                       onInput={(e) => props.onCostPerKgChange(item.districtId, e.currentTarget.value)}
                       onBlur={() => props.onBlur(item.districtId)}
-                      class={`${
-                        isCostPerKgConfigured(item)
+                      class={isCostPerKgConfigured(item)
                           ? "border-cream-200 dark:border-forest-600 bg-white dark:bg-forest-800"
-                          : "border-dashed border-cream-300 dark:border-forest-500 bg-cream-50 dark:bg-forest-900/50 text-gray-500 dark:text-gray-400"
-                      }`}
+                          : "border-dashed border-cream-300 dark:border-forest-500 bg-cream-50 dark:bg-forest-900/50 text-gray-500 dark:text-gray-400"}
                     />
                   </div>
                 </div>

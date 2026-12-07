@@ -23,11 +23,9 @@ const AddressTabs: Component<AddressTabsProps> = (props) => {
                   {(tab) => (
                       <button
                           onClick={() => props.onTabChange(tab)}
-                          class={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
-                              props.activeTab === tab
+                          class={["px-4 py-2 text-sm font-semibold rounded-lg transition-colors", props.activeTab === tab
                                   ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-cream-50"
-                                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
-                          }`}
+                                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"]}
                       >
                           {tab === "all"
                               ? t("buyer.addresses.tabs.all")

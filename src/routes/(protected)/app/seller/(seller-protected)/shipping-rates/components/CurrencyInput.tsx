@@ -19,9 +19,7 @@ export const CurrencyInput: Component<CurrencyInputProps> = (props) => {
   return (
     <div class={size() === "sm" ? "relative flex-1" : "relative"}>
       <span
-        class={`absolute top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm ${
-          size() === "sm" ? "left-2.5" : "left-3"
-        }`}
+        class={["absolute top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 text-sm", size() === "sm" ? "left-2.5" : "left-3"]}
       >
         ৳
       </span>

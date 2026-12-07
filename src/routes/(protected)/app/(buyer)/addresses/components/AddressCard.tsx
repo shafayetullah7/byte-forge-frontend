@@ -31,11 +31,9 @@ const AddressCard: Component<AddressCardProps> = (props) => {
                         </div>
                     )}
                     <span
-                        class={`px-3 py-1 text-xs font-semibold rounded-full ${
-                            isShipping()
+                        class={["px-3 py-1 text-xs font-semibold rounded-full", isShipping()
                                 ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300"
-                                : "bg-sage-100 dark:bg-sage-900/40 text-sage-800 dark:text-sage-300"
-                        }`}
+                                : "bg-sage-100 dark:bg-sage-900/40 text-sage-800 dark:text-sage-300"]}
                     >
                         {isShipping()
                             ? t("buyer.addresses.types.shipping")

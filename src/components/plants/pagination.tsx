@@ -40,11 +40,9 @@ export function Pagination(props: {
                 ) : (
                   <button
                     onClick={() => props.setCurrentPage(page as number)}
-                    class={`w-9 h-9 rounded-lg text-sm font-medium transition-colors ${
-                      props.currentPage() === page
+                    class={["w-9 h-9 rounded-lg text-sm font-medium transition-colors", props.currentPage() === page
                         ? "bg-forest-600 text-white shadow-sm"
-                        : "border border-cream-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"
-                    }`}
+                        : "border border-cream-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"]}
                   >
                     {page}
                   </button>
