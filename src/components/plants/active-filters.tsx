@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { XIcon } from "~/components/icons";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
-import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "../../routes/(app)/plants/constants";
+import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "~/lib/plants/plant-display";
 
 function findCategoryName(tree: CategoryTree[], id: string): string | undefined {
   for (const node of tree) {

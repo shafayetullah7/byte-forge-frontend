@@ -1,4 +1,4 @@
-import { PaginationParams } from "../types";
+import type { PaginationParams } from "./pagination.types";
 
 export type AddressType = "shipping" | "billing";
 

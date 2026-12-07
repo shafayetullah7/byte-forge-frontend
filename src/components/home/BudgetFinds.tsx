@@ -16,7 +16,7 @@ import {
   listBudgetFindPlants,
   listFeaturedPlants,
 } from "~/lib/public-plants/public-plant.service";
-import { PlantCard } from "~/routes/(app)/plants/plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 
 export function BudgetFinds() {
   const { t } = useI18n();

@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { Component } from "solid-js";
 import type { PublicShopProduct } from "~/lib/types/public/shops.types";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl, cloudinarySizes, cloudinarySrcSet } from "~/lib/media/cloudinary-url";
 
 export const ShopProductCard: Component<{

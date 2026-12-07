@@ -4,7 +4,7 @@ import type {
   PublicShopCampaign,
   PublicShopCampaignHighlights,
 } from "~/lib/types/public/shops.types";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 const STATUS_STYLES: Record<string, string> = {

@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { MagnifyingGlassIcon, FilterIcon, XIcon, ChevronDownIcon } from "~/components/icons";
 import { fieldControlClass } from "~/components/ui";
-import { SORT_OPTIONS } from "../../routes/(app)/plants/constants";
+import { SORT_OPTIONS } from "~/lib/plants/plant-display";
 
 export function FilterToolbar(props: {
   searchQuery: () => string;

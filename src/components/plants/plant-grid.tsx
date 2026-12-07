@@ -3,7 +3,7 @@ import { useI18n } from "~/i18n";
 import type { PublicPlantListItem } from "~/lib/api/types/public/plants.types";
 import { LeafIcon } from "~/components/icons";
 import { Button } from "~/components/ui";
-import { PlantCard } from "../../routes/(app)/plants/plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 
 export function PlantGrid(props: {
   plants: () => PublicPlantListItem[];

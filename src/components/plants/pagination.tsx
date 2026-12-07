@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { ChevronLeftIcon, ChevronRightIcon } from "~/components/icons";
-import { getPageNumbers } from "../../routes/(app)/plants/constants";
+import { getPageNumbers } from "~/lib/utils/pagination";
 
 export function Pagination(props: {
   currentPage: () => number;

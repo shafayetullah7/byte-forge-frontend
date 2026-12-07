@@ -7,7 +7,7 @@ import {
   homeSectionAttrs,
 } from "~/lib/analytics/home-analytics";
 import { listFeaturedPlants } from "~/lib/public-plants/public-plant.service";
-import { PlantCard } from "~/routes/(app)/plants/plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 
 export function FeaturedListings() {
   const { t } = useI18n();

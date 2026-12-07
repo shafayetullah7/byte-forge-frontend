@@ -3,7 +3,7 @@ import type { Component } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { PublicShopListItem } from "~/lib/types/public/shops.types";
 import { VerifiedBadge, ActiveStatusBadge } from "./ReputationBadge";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 export const ShopDiscoveryCard: Component<{

@@ -79,6 +79,9 @@ function inspectModuleGraph(entries) {
     staticEdges: [...edges.values()].reduce((sum, targets) => sum + targets.size, 0),
     circularGroups: cycles.sort((a, b) => a[0].localeCompare(b[0])),
     sharedToRoutes: sharedToRoutes.sort(bySource),
+    routeHelperConsumers: [...edges].flatMap(([source, targets]) => [...targets]
+      .filter(target => /^src\/routes\/\(app\)\/plants\/(?:constants\.ts|plant-card\.tsx)$/.test(target))
+      .map(target => ({ source, target }))).sort(bySource),
     unresolvedLocalImports: unresolved.sort(bySource),
     limitations: ["Static declaration heuristics; not a parser, compiler or bundler.", "Excludes explicit type-only declarations, dynamic imports, virtual modules and generated framework routes. Comments and unusual syntax can produce false positives or misses.", "Unresolved local imports may be assets or generated files. Cycles and route imports are review candidates, not automatic defects."]
   };

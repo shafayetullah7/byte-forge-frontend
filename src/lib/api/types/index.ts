@@ -42,15 +42,7 @@ export interface ApiErrorResponse {
 
 export type { PaginationMeta } from "./pagination.types";
 
-/**
- * Pagination query parameters
- */
-export interface PaginationParams {
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-}
+export type { PaginationParams } from "./pagination.types";
 
 /**
  * Paginated response structure
