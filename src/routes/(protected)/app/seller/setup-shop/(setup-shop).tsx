@@ -1,7 +1,7 @@
 import { createSignal, createEffect, Show, Loading, createMemo } from "solid-js";
 import { createStore } from "solid-js";
 import { slugify } from "~/lib/utils/slugify";
-import { useNavigate, action, useSubmission, useAction, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, action, useAction, type RouteDefinition } from "@solidjs/router";
 import { redirect } from "@solidjs/web";
 import { Button, FieldGroup, ImageUpload, Input, Textarea, fieldControlClass } from "~/components/ui";
 import { getShop } from "~/lib/context/shop-context";
@@ -11,6 +11,8 @@ import { getShopSlugPrefix } from "~/lib/seo/meta";
 import { useImageUpload } from "~/lib/hooks/useImageUpload";
 import type { ApplyAsSellerRequest, ShopTranslationInput } from "~/lib/api/types/seller.types";
 import { sellerApi } from "~/lib/api/endpoints/seller";
+import { ApiError } from "~/lib/api/types";
+import { readApiErrorCode } from "~/lib/api/read-api-error-code";
 import type { Locale } from "~/i18n";
 
 /**
@@ -27,7 +29,22 @@ export const route = {
  */
 const applyAsSellerAction = action(async (formData: ApplyAsSellerRequest) => {
     "use server";
-    await sellerApi.shops.create(formData);
+    try {
+        await sellerApi.shops.create(formData);
+    } catch (error) {
+        const apiError = error instanceof ApiError ? error : undefined;
+        const response = apiError?.response;
+        return {
+            success: false as const,
+            error: {
+                statusCode: apiError?.statusCode,
+                code: readApiErrorCode(response),
+                message: response?.message ?? (error instanceof Error ? error.message : undefined),
+                validationMessage: response?.validationErrors?.[0]?.message ??
+                    (typeof response?.error === "object" ? response.error.validationErrors?.[0]?.message : undefined),
+            },
+        };
+    }
     // Revalidate shop query and redirect in a single flight
     // This ensures the updated shop data is fetched immediately
     throw redirect("/app/seller/my-shop", { revalidate: getShop.key });
@@ -41,7 +58,7 @@ export default function SetupShop() {
     const { t } = useI18n();
     const shop = createMemo(() => getShop(), { deferStream: true });
     const applyTrigger = useAction(applyAsSellerAction);
-    const submission = useSubmission(applyAsSellerAction);
+    const [isSubmitting, setIsSubmitting] = createSignal(false);
 
     // Form field errors for inline validation
     const [errors, setErrors] = createSignal<Record<string, string>>({});
@@ -97,46 +114,38 @@ export default function SetupShop() {
         },
     });
 
-    // Handle submission error with specific error code handling
-    createEffect(() => submission.error, (submissionError) => {
-        if (submissionError) {
-            const error = submissionError as any;
-            const errorData = error.response;
-            const errorCode = errorData?.error;
-            
-            // Handle network errors (no response from server)
-            if (error.statusCode === 0) {
-                toaster.error(t("seller.shop.errors.networkError"));
-                return;
-            }
-            
-            // Handle specific error codes based on backend response
-            if (errorCode === 'DUPLICATE_ENTRY') {
-                // User already owns a shop
+    const handleSubmissionError = (error: {
+        statusCode?: number;
+        code?: string;
+        message?: string;
+        validationMessage?: string;
+    }) => {
+        if (error.statusCode === 0) {
+            toaster.error(t("seller.shop.errors.networkError"));
+            return;
+        }
+
+        switch (error.code) {
+            case "DUPLICATE_ENTRY":
                 toaster.error(t("seller.shop.errors.alreadyExists"));
-            } else if (errorCode === 'VALIDATION_ERROR') {
-                // Extract first validation error message
-                const validationMsg = errorData.validationErrors?.[0]?.message 
-                    || errorData.message 
-                    || t("seller.shop.errors.validationFailed");
-                // Check if it's a translation key
-                toaster.error(validationMsg.includes('.') ? t(validationMsg) : validationMsg);
-            } else if (errorCode === 'FORBIDDEN') {
-                // Media not owned by user
+                break;
+            case "VALIDATION_ERROR": {
+                const message = error.validationMessage || error.message || t("seller.shop.errors.validationFailed");
+                toaster.error(message.includes(".") ? t(message) : message);
+                break;
+            }
+            case "FORBIDDEN":
                 toaster.error(t("seller.shop.errors.mediaNotOwned"));
-            } else if (errorCode === 'NOT_FOUND') {
-                // Media not found
+                break;
+            case "NOT_FOUND":
                 toaster.error(t("seller.shop.errors.mediaNotFound"));
-            } else {
-                // Fallback to generic message
-                const message = errorData?.message || error.message;
-                const displayMessage = message?.includes('.') 
-                    ? t(message) 
-                    : message || t("seller.shop.createFailed");
-                toaster.error(displayMessage);
+                break;
+            default: {
+                const message = error.message;
+                toaster.error(message?.includes(".") ? t(message) : message || t("seller.shop.createFailed"));
             }
         }
-    });
+    };
 
     // Validate form
     const validateCurrentStep = (): boolean => {
@@ -168,8 +177,9 @@ export default function SetupShop() {
     };
 
     // Handle final form submission
-    const handleSubmit = (e: Event) => {
+    const handleSubmit = async (e: Event) => {
         e.preventDefault();
+        if (isSubmitting()) return;
 
         // Validate form
         if (!validateCurrentStep()) {
@@ -199,7 +209,19 @@ export default function SetupShop() {
             translations: translationsPayload,
         };
 
-        applyTrigger(payload);
+        setIsSubmitting(true);
+        try {
+            const result = await applyTrigger(payload);
+            if (result?.success === false) {
+                handleSubmissionError(result.error);
+            }
+        } catch (error) {
+            handleSubmissionError({
+                message: error instanceof Error ? error.message : undefined,
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -434,9 +456,10 @@ export default function SetupShop() {
                                                 type="submit"
                                                 variant="accent"
                                                 class="w-full"
-                                                disabled={submission.pending}
+                                                disabled={isSubmitting()}
+                                                loading={isSubmitting()}
                                             >
-                                                {submission.pending ? "Creating Shop..." : "Create Shop"}
+                                                {isSubmitting() ? "Creating Shop..." : "Create Shop"}
                                             </Button>
                                         </div>
                                     </div>
