@@ -1,3 +1,4 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { normalizeBoundaryError } from "~/components/errors";
 import { useAction } from "@solidjs/router";
 import { Loading, createMemo, createSignal, Show, For } from "solid-js";
@@ -65,7 +66,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
   const [activeModal, setActiveModal] = createSignal<"restock" | "adjust" | "damaged" | null>(null);
   const [selectedVariant, setSelectedVariant] = createSignal<VariantInventoryDetail | null>(null);
-  const [pending, setPending] = createSignal<"restock" | "adjust" | "damaged" | null>(null);
+  const { pending: pending, tryStart, finish } = createMutationGate<"restock" | "adjust" | "damaged">();
 
   const lowStockVariants = createMemo(() =>
     (inventory()?.variants ?? []).filter(
@@ -109,7 +110,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
       return { success: false, error: { message: t("seller.products.inventoryDetail.noVariantSelected") } };
     }
     const id = productId();
-    setPending(kind);
+    if (!tryStart(kind)) return;
     try {
       const result = await mutate(id, variant.variantId);
       if (result?.success === true) {
@@ -131,7 +132,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
       toaster.error(message);
       return { success: false, error: { message } };
     } finally {
-      setPending(null);
+      finish();
     }
   };
 

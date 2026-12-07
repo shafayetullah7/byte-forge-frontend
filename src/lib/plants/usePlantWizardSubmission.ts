@@ -1,3 +1,4 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, type Accessor } from "solid-js";
 import { useAction, useNavigate } from "@solidjs/router";
 import { invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
@@ -19,11 +20,11 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
   const { form, effectiveSlug, collectValidationErrors, setErrors, goToStep, t } = options;
   const navigate = useNavigate();
   const savePlantTrigger = useAction(savePlantAction);
-  const [isSubmitting, setIsSubmitting] = createSignal(false);
+  const { pending, tryStart, finish } = createMutationGate<"save">();
+  const isSubmitting = () => pending() !== null;
   const [plantCreated, setPlantCreated] = createSignal(false);
   const [validationErrors, setValidationErrors] = createSignal<{ field: string; message: string }[]>([]);
-  // A synchronous lock prevents reentrant submissions before reactive updates flush.
-  let inFlight = false;
+  // A successful creation must not be repeated even before navigation finishes.
   let created = false;
 
   const handleSaveResult = (result: Awaited<ReturnType<typeof savePlantTrigger>>) => {
@@ -62,7 +63,7 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
 
   // ---- Submission ----
   const handleSubmit = async (saveAsDraft: boolean) => {
-    if (inFlight || created) return;
+    if (created || isSubmitting()) return;
     const allErrors = validateAll();
     if (Object.keys(allErrors).length > 0 && !saveAsDraft) {
       const firstErrorStep = findFirstStepWithError(allErrors);
@@ -80,8 +81,7 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
       ...form,
       slug: effectiveSlug().trim(),
     });
-    inFlight = true;
-    setIsSubmitting(true);
+    if (!tryStart("save")) return;
     setValidationErrors([]);
     try {
       const result = await savePlantTrigger({ dto, saveAsDraft });
@@ -89,8 +89,7 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("seller.products.newPlant.createFailed"));
     } finally {
-      inFlight = false;
-      setIsSubmitting(false);
+      finish();
     }
   };
 

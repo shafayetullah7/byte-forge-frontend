@@ -1,3 +1,4 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { action, useAction, revalidate } from "@solidjs/router";
 import {
   createSignal,
@@ -72,7 +73,7 @@ export default function ShippingRatesPage() {
   const [pendingCosts, setPendingCosts] = createStore<Record<string, PendingEntry>>({});
 
   const updateRatesAction = useAction(updateShippingRatesAction);
-  const [saving, setSaving] = createSignal<{ kind: "all" | "bulk" | "district"; ids: string[] } | null>(null);
+  const { pending: saving, tryStart, finish } = createMutationGate<{ kind: "all" | "bulk" | "district"; ids: string[] }>();
   const isSaving = () => saving() !== null;
   const savingIds = createMemo(() => new Set(saving()?.ids ?? []));
 
@@ -125,7 +126,7 @@ export default function ShippingRatesPage() {
     onSuccess: () => void,
   ) => {
     if (isSaving() || input.rates.length === 0) return;
-    setSaving({ kind, ids: input.rates.map((rate) => rate.districtId) });
+    if (!tryStart({ kind, ids: input.rates.map((rate) => rate.districtId) })) return;
     try {
       const result = await updateRatesAction(input);
       if (result?.success === true) {
@@ -137,7 +138,7 @@ export default function ShippingRatesPage() {
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("seller.shippingRates.updateFailed"));
     } finally {
-      setSaving(null);
+      finish();
     }
   };
 

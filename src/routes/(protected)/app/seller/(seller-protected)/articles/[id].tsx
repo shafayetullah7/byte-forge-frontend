@@ -1,3 +1,4 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
 import { useNavigate, useParams, useAction, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
@@ -86,7 +87,7 @@ export default function SellerArticleEditorPage() {
   const submitTrigger = useAction(submitArticleAction);
   const archiveTrigger = useAction(archiveArticleAction);
   const deleteTrigger = useAction(deleteArticleAction);
-  const [mutation, setMutation] = createSignal<"save" | "submit" | "archive" | "delete" | null>(null);
+  const { pending: mutation, tryStart, finish } = createMutationGate<"save" | "submit" | "archive" | "delete">();
   const busy = () => mutation() !== null;
 
   const runMutation = async (
@@ -94,13 +95,13 @@ export default function SellerArticleEditorPage() {
     execute: () => Promise<void>,
   ) => {
     if (busy()) return;
-    setMutation(kind);
+    if (!tryStart(kind)) return;
     try {
       await execute();
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
-      setMutation(null);
+      finish();
     }
   };
 

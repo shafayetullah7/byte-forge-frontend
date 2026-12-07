@@ -1,3 +1,4 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { useAction, type RouteDefinition } from "@solidjs/router";
 import { Loading, createMemo, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
@@ -33,7 +34,7 @@ export default function MyShopPage() {
   const contactTrigger = useAction(updateContactAction);
   const brandingTrigger = useAction(updateBrandingAction);
   const shopInfoTrigger = useAction(updateShopInfoAction);
-  const [pending, setPending] = createSignal<"address" | "contact" | "branding" | "shopInfo" | null>(null);
+  const { pending: pending, tryStart, finish } = createMutationGate<"address" | "contact" | "branding" | "shopInfo">();
   const shopData = createMemo(() => getShop(), { deferStream: true });
 
 
@@ -96,7 +97,7 @@ export default function MyShopPage() {
     failureMessage: string,
   ) => {
     if (pending()) return;
-    setPending(kind);
+    if (!tryStart(kind)) return;
     try {
       const result = await mutate();
       if (result?.success === true) {
@@ -113,7 +114,7 @@ export default function MyShopPage() {
       onError(result.error);
       return result;
     } finally {
-      setPending(null);
+      finish();
     }
   };
 
