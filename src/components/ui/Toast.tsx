@@ -54,15 +54,14 @@ export function Toaster() {
         <For each={toasts()}>
           {(toast) => (
             <div
-              class="pointer-events-auto min-w-[300px] max-w-sm rounded-lg shadow-lg border p-4 transition-all duration-300 animate-in slide-in-from-right-full fade-in"
-              classList={{
+              class={["pointer-events-auto min-w-[300px] max-w-sm rounded-lg shadow-lg border p-4 transition-all duration-300 animate-in slide-in-from-right-full fade-in", {
                 "bg-white border-forest-200 text-forest-800 dark:bg-forest-900 dark:border-forest-700 dark:text-forest-100":
                   toast.type === "success",
                 "bg-white border-red-200 text-red-800 dark:bg-red-950 dark:border-red-900 dark:text-red-100":
                   toast.type === "error",
                 "bg-white border-cream-300 text-cream-800 dark:bg-cream-900 dark:border-cream-700 dark:text-cream-100":
                   toast.type === "info",
-              }}
+              }]}
             >
               <div class="flex items-start gap-3">
                 <Show when={toast.type === "success"}>
