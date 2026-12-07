@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { VariantCatalogFields, type VariantStore } from "~/routes/(protected)/app/seller/(seller-protected)/products/plants/components/sections/VariantCatalogFields";
 import { createEmptyVariant } from "~/lib/types/plant-form";
 
-const { upload } = vi.hoisted(() => ({ upload: vi.fn() }));
-vi.mock("@solidjs/router", () => ({ useAction: () => upload }));
-vi.mock("~/lib/media/media.actions", () => ({ uploadMediaAction: {} }));
+const { upload, removeUpload } = vi.hoisted(() => ({ upload: vi.fn(), removeUpload: vi.fn(async () => ({ success: true })) }));
+vi.mock("@solidjs/router", () => ({ useAction: (action: unknown) => action === "delete-media" ? removeUpload : upload }));
+vi.mock("~/lib/media/media.actions", () => ({ uploadMediaAction: "upload-media", deleteMediaAction: "delete-media" }));
 vi.mock("~/lib/media/prepare-image-for-upload", () => ({
   prepareImageForUpload: async (file: File) => file,
 }));
@@ -77,5 +77,6 @@ describe("variant catalog reactivity", () => {
     await waitFor(() => expect(container.querySelector('input[type="file"]')).not.toBeDisabled());
     expect(variants()[0].id).toBe("b");
     expect(variants()[0].mediaIds).toEqual([]);
+    await waitFor(() => expect(removeUpload).toHaveBeenCalledWith({ id: "media-a" }));
   });
 });
