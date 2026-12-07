@@ -114,6 +114,17 @@ try {
       assert.equal(await response.text(), "Invalid request origin.");
     }
   });
+  await check("storefront document security headers", async () => {
+    for (const path of ["/about", "/app/settings", "/candidate-nonexistent-page/deep"]) {
+      const response = await request(path);
+      assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(response.headers.get("x-frame-options"), "DENY");
+      assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+      assert.match(response.headers.get("permissions-policy") ?? "", /camera=\(\)/);
+      assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+      await response.arrayBuffer();
+    }
+  });
   await check("robots middleware GET", async () => {
     const response = await request("/robots.txt");
     assert.equal(response.status, 200);
