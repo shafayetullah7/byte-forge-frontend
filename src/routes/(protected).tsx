@@ -1,15 +1,12 @@
 import { useLocation } from "@solidjs/router";
-import { createEffect, ParentComponent, Errored } from "solid-js";
+import { createEffect, ParentComponent, Errored, Show } from "solid-js";
 import { Meta } from "@solidjs/meta";
-import { useSession, goToLoginFromLocation } from "~/lib/auth";
-import { requireAuth } from "~/lib/auth/guards";
+import { useSession, goToLoginFromLocation, getSession } from "~/lib/auth";
 import { ApiError } from "~/lib/api";
 
-/**
- * Server-side route guard
- */
+/** Prime the session query for client navigation; middleware guards documents. */
 export const route = {
-    load: () => requireAuth(),
+    preload: () => getSession(),
 };
 
 const ProtectedLayout: ParentComponent = (props) => {
@@ -80,7 +77,7 @@ const ProtectedLayout: ParentComponent = (props) => {
             }}
         >
             <Meta name="robots" content="noindex, nofollow" />
-            {props.children}
+            <Show when={user()}>{props.children}</Show>
         </Errored>
     );
 };

@@ -1,11 +1,47 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import routes from "virtual:file-routes";
 import { createAPIHandler } from "filesystem-routing/api";
+import { authApi } from "~/lib/api/endpoints/user/auth.api";
+import { getOidcLoginUrl, getOidcLoginUrlFromLocation } from "~/lib/auth/login-redirect";
+import { safeReturnTo } from "~/lib/auth/return-to";
+import { shouldAutoRedirectToOidcLogin } from "~/lib/auth/oidc-error";
 
-// Authentication is determined by the API session check in protected route guards.
+function redirectDocument(location: string): Response {
+  return new Response(null, {
+    status: 302,
+    headers: { Location: location, "Cache-Control": "private, no-store" },
+  });
+}
+
+// Enforce document-level authentication before SSR. RPC and mutation
+// authorization remains the responsibility of the API and server functions.
 const middleware: StartMiddleware = async (event, next) => {
   event.locals.isAuthenticated = false;
   event.locals.sessionId = null;
+  const request = event.request;
+  if (request.method !== "GET" && request.method !== "HEAD") return next();
+
+  const url = new URL(request.url);
+  const pathname = url.pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  if (pathname === "/dashboard") return redirectDocument("/app");
+  if (pathname === "/login" && shouldAutoRedirectToOidcLogin(url.searchParams.get("oidc_error"))) {
+    return redirectDocument(getOidcLoginUrl(safeReturnTo(url.searchParams.get("returnTo"))));
+  }
+
+  if (pathname === "/app" || pathname.startsWith("/app/")) {
+    try {
+      const headers = new Headers();
+      const cookie = request.headers.get("cookie");
+      if (cookie) headers.set("cookie", cookie);
+      const user = await authApi.oidcCheck(headers);
+      if (!user?.id) return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
+      event.locals.verifiedPageSession = user;
+      event.locals.isAuthenticated = true;
+    } catch {
+      return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
+    }
+    event.response.headers.set("Cache-Control", "private, no-store");
+  }
   return next();
 };
 

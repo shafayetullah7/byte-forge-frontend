@@ -1,8 +1,7 @@
 import { Show, onSettled } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
-import { getRequestEvent } from "@solidjs/web";
 import { parseReturnToParam, safeReturnTo } from "~/lib/auth/return-to";
-import { goToLogin, loginRedirect, getOidcLoginUrl } from "~/lib/auth/login-redirect";
+import { goToLogin, getOidcLoginUrl } from "~/lib/auth/login-redirect";
 import {
   oidcErrorMessageKey,
   parseOidcErrorParam,
@@ -17,26 +16,6 @@ function resolveLoginReturnTo(
   const raw = Array.isArray(returnToParam) ? returnToParam[0] : returnToParam;
   return parseReturnToParam(raw) ?? safeReturnTo(raw, "/");
 }
-
-function oidcErrorFromUrl(url: string): string | null {
-  return new URL(url).searchParams.get("oidc_error");
-}
-
-export const route = {
-  load: () => {
-    const event = getRequestEvent();
-    if (event?.request.url) {
-      const url = new URL(event.request.url);
-      if (!shouldAutoRedirectToOidcLogin(oidcErrorFromUrl(event.request.url))) {
-        return;
-      }
-      loginRedirect(
-        resolveLoginReturnTo(url.searchParams.get("returnTo") ?? undefined),
-      );
-    }
-    loginRedirect("/");
-  },
-};
 
 /**
  * `/login` — OIDC start unless `oidc_error` is present (show message, do not loop).

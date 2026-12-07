@@ -1,11 +1,13 @@
 import { createEffect } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { isServer, redirect } from "@solidjs/web";
+import { isServer, httpStatus, httpHeader } from "@solidjs/web";
 
 /** Internal route redirect; replace the current history entry. */
 export default function RouteRedirect(props: { href: string }) {
   if (isServer) {
-    throw redirect(props.href);
+    httpStatus(302);
+    httpHeader("Location", props.href);
+    return null;
   }
 
   const navigate = useNavigate();

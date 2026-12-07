@@ -1,4 +1,6 @@
 import { createMemo } from "solid-js";
+import { getRequestEvent } from "@solidjs/web";
+import type { AuthUser } from "~/lib/api/types/auth.types";
 import { query, action } from "@solidjs/router";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
@@ -21,6 +23,8 @@ function logSessionCheckFailure(error: unknown): void {
 export const getSession = query(async () => {
   "use server";
   try {
+    const verified = getRequestEvent()?.locals.verifiedPageSession as AuthUser | undefined;
+    if (verified) return verified;
     return await authApi.oidcCheck();
   } catch (error) {
     logSessionCheckFailure(error);
