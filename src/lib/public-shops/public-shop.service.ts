@@ -1,10 +1,5 @@
 import { query, revalidate } from "@solidjs/router";
 import {
-  MOCK_SHOP_LIST,
-  MOCK_COMMUNITY_METRICS,
-  MOCK_SHOP_STATISTICS,
-} from "~/lib/mocks/public-shops";
-import {
   getPublicShops,
   getPublicShopBySlug,
   getPublicShopProducts,
@@ -46,13 +41,6 @@ import type {
   PublicShopReviewSummary,
   PublicShopStatistics,
 } from "~/lib/types/public/shops.types";
-
-const DEFAULT_DELAY_MS = 200;
-
-async function maybeDelay(simulateNetwork = true): Promise<void> {
-  if (!simulateNetwork) return;
-  await new Promise((r) => setTimeout(r, DEFAULT_DELAY_MS));
-}
 
 function applyProductCategoryFilter(
   result: PaginatedResult<PublicShopProduct>,
@@ -170,33 +158,29 @@ export const getShopArticles = query(
   "public-shop-articles-mapped",
 );
 
-export async function getShopStatistics(slug: string): Promise<PublicShopStatistics | null> {
-  await maybeDelay();
-  return MOCK_SHOP_STATISTICS[slug] ?? null;
+// No statistics or community analytics endpoints exist in the current API.
+// Keep the nullable contract for callers; never substitute fabricated metrics.
+export async function getShopStatistics(_slug: string): Promise<PublicShopStatistics | null> {
+  return null;
 }
 
-export async function getShopCommunityMetrics(
-  slug: string,
-): Promise<PublicShopCommunityMetrics | null> {
-  await maybeDelay();
-  return MOCK_COMMUNITY_METRICS[slug] ?? null;
+export async function getShopCommunityMetrics(_slug: string): Promise<PublicShopCommunityMetrics | null> {
+  return null;
 }
 
-export async function getSimilarShops(
-  slug: string,
-  limit = 4,
-): Promise<PublicShopListItem[]> {
-  await maybeDelay();
-  const current = MOCK_SHOP_LIST.find((s) => s.slug === slug);
-  if (!current) return [];
-
-  return MOCK_SHOP_LIST.filter(
-    (s) =>
-      s.slug !== slug &&
-      s.isVerified &&
-      (s.category === current.category || s.division === current.division),
-  ).slice(0, limit);
-}
+export const getSimilarShops = query(
+  async (slug: string, limit = 4): Promise<PublicShopListItem[]> => {
+    "use server";
+    if (limit <= 0) return [];
+    const current = await getShopBySlug(slug);
+    if (!current?.division) return [];
+    const result = await listShops({ page: 1, limit: 50 });
+    return result.data.filter(shop =>
+      shop.slug !== slug && shop.isVerified && shop.division === current.division
+    ).slice(0, limit);
+  },
+  "public-shop-similar",
+);
 
 export const publicShopService = {
   listShops,

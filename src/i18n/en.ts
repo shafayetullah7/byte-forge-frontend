@@ -1505,6 +1505,9 @@ export const dict = {
       },
       // Product Overview
       productOverview: {
+        metricsUnavailable: "Views, total orders and revenue are not available yet.",
+        activityHistory: "Activity history",
+        activityUnavailable: "Product activity history is not available yet.",
         inventory: "Inventory",
         unitsTotal: "units total",
         variants: "Variants",

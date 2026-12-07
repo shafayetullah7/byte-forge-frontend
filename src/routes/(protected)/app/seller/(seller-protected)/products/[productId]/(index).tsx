@@ -6,7 +6,6 @@ import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
 import { getSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
 import { buildSellerOrderHref, filterOrdersByProduct, flattenProductOrderRows } from "~/lib/orders/seller-order.utils";
 import { getStatusVariant, formatPrice, formatCurrency, getStatusLabel } from "./helpers";
-import { MOCK_PRODUCT_STATS } from "./mock-data";
 import { OrderStatusBadge } from "~/components/orders";
 import Badge from "~/components/ui/Badge";
 import { PackageIcon, DollarSignIcon, CubeIcon, EyeIcon, ShoppingBagIcon, StarIcon, AlertTriangleIcon, ClipboardListIcon, CheckCircleIcon, XCircleIcon, PencilIcon, ArchiveIcon, ArrowPathIcon, TrashIcon, ArrowTopRightOnSquareIcon } from "~/components/icons";
@@ -34,8 +33,6 @@ export default function ProductOverviewRoute() {
     () => getProductOverview(params.productId as string),
     { deferStream: true },
   );
-
-  const stats = MOCK_PRODUCT_STATS;
 
   const sellerOrdersResponse = createMemo(
     () => getSellerOrders({ limit: 50 }),
@@ -136,35 +133,30 @@ export default function ProductOverviewRoute() {
       </div>
 
       {/* Performance Stats */}
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">{t("seller.products.productOverview.metricsUnavailable")}</p>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard
           icon={<EyeIcon class="w-5 h-5 text-forest-600 dark:text-forest-400" />}
           label={t("seller.products.productOverview.totalViews")}
-          value={stats.totalViews.toLocaleString()}
-          change={t("seller.products.productOverview.thisMonth", stats.viewsThisMonth)}
-          changeType="positive"
+          value={t("common.notAvailable")}
           color="forest"
         />
         <StatCard
           icon={<ShoppingBagIcon class="w-5 h-5 text-cream-600 dark:text-cream-400" />}
           label={t("seller.products.productOverview.totalOrders")}
-          value={stats.totalOrders}
-          change={t("seller.products.productOverview.thisMonth", stats.ordersThisMonth)}
-          changeType="positive"
+          value={t("common.notAvailable")}
           color="cream"
         />
         <StatCard
           icon={<DollarSignIcon class="w-5 h-5 text-terracotta-600 dark:text-terracotta-400" />}
           label={t("seller.products.productOverview.totalRevenue")}
-          value={formatPrice(stats.totalRevenue)}
-          change={`+${formatPrice(stats.revenueThisMonth)} ${t("seller.products.productOverview.thisMonth", 0).replace("+", "")}`}
-          changeType="positive"
+          value={t("common.notAvailable")}
           color="terracotta"
         />
         <StatCard
           icon={<StarIcon class="w-5 h-5 text-cream-500" />}
           label={t("seller.products.productOverview.avgRating")}
-          value={`${stats.avgRating} (${t("seller.products.productOverview.reviews", stats.totalReviews)})`}
+          value={reviewSummary()?.total ? `${reviewSummary()!.average.toFixed(1)} (${t("seller.products.productOverview.reviews", reviewSummary()!.total)})` : t("common.notAvailable")}
           color="sage"
         />
       </div>

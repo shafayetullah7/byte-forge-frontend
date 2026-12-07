@@ -1508,6 +1508,9 @@ export const dict = {
       },
       // Product Overview
       productOverview: {
+        metricsUnavailable: "ভিউ, মোট অর্ডার ও আয়ের তথ্য এখনো উপলব্ধ নয়।",
+        activityHistory: "কার্যকলাপের ইতিহাস",
+        activityUnavailable: "পণ্যের কার্যকলাপের ইতিহাস এখনো উপলব্ধ নয়।",
         inventory: "ইনভেন্টরি",
         unitsTotal: "মোট ইউনিট",
         variants: "ভেরিয়েন্ট",
