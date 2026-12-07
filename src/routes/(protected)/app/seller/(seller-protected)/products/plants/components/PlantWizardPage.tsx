@@ -11,15 +11,10 @@ import { usePlantSelectOptions } from "~/lib/plants/plantSelectOptions";
 import { collectPlantValidationErrors, findFirstStepWithError, stepHasValidationErrors, type FormErrors } from "~/lib/plants/plant-wizard-validation";
 import { useImageUpload } from "~/lib/hooks/useImageUpload";
 import { toaster } from "~/components/ui/Toast";
-import { createPlant, generatePlantDraft, getPlantAiDraftStatus, invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
+import { createPlant, invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
 import { ApiError } from "~/lib/api";
 import { readApiErrorCode } from "~/lib/api/read-api-error-code";
-import {
-  hasPlantAiDraftSignals,
-  isPhotoOnlyPlantAiRequest,
-  mergePlantAiDraftIntoForm,
-  toPlantAiDraftRequest,
-} from "~/lib/plants/merge-plant-ai-draft";
+import { usePlantAiDraft } from "~/lib/plants/usePlantAiDraft";
 import { PlantAiDraftCard } from "./PlantAiDraftCard";
 import { SunIcon, ChevronLeftIcon, SpinnerIcon } from "~/components/icons";
 import { StepIndicator } from "../new/StepIndicator";
@@ -88,16 +83,6 @@ export function PlantWizardPage() {
   // ---- Tags ----
   const tags = createMemo(() => getTags());
 
-  const plantAiStatus = createMemo(async () => {
-    try {
-      return await getPlantAiDraftStatus();
-    } catch {
-      return { enabled: false };
-    }
-  });
-
-  const plantAiEnabled = createMemo(() => plantAiStatus()?.enabled === true);
-
   const {
     lightOptions,
     wateringOptions,
@@ -138,10 +123,6 @@ export function PlantWizardPage() {
   const [plantCreated, setPlantCreated] = createSignal(false);
 
   const [form, setForm] = createStore<PlantFormState>(createEmptyForm());
-  const [isGeneratingAiDraft, setIsGeneratingAiDraft] = createSignal(false);
-  const [aiDraftApplied, setAiDraftApplied] = createSignal(false);
-  const [aiVariantFilled, setAiVariantFilled] = createSignal(false);
-
   // Thumbnail upload — hook handles upload logic, state syncs to form via callbacks
   const thumbnailUpload = useImageUpload({
     maxSizeMB: 3,
@@ -160,74 +141,22 @@ export function PlantWizardPage() {
     () => !!(thumbnailUpload.preview() || form.thumbnail.id),
   );
 
-  const canGenerateAiDraft = createMemo(() =>
-    hasPlantAiDraftSignals(
-      toPlantAiDraftRequest(form, { localeHint: locale() }),
-    ),
-  );
-
-  const isPhotoOnlyAiDraft = createMemo(() =>
-    isPhotoOnlyPlantAiRequest(
-      toPlantAiDraftRequest(form, { localeHint: locale() }),
-    ),
-  );
-
-  const resolvePlantAiErrorMessage = (error: unknown): string => {
-    if (!(error instanceof ApiError)) {
-      return t("seller.products.newPlant.aiDraft.failed");
-    }
-
-    switch (error.statusCode) {
-      case 503:
-        return error.message || t("seller.products.newPlant.aiDraft.disabled");
-      case 429:
-        return t("seller.products.newPlant.aiDraft.rateLimited");
-      case 422:
-        return t("seller.products.newPlant.aiDraft.rejected");
-      case 400:
-        return error.message || t("seller.products.newPlant.aiDraft.imageError");
-      case 502:
-      case 504:
-        return error.message || t("seller.products.newPlant.aiDraft.failed");
-      default:
-        return error.message || t("seller.products.newPlant.aiDraft.failed");
-    }
-  };
-
-  const handleGenerateAiDraft = async () => {
-    if (!canGenerateAiDraft() || isGeneratingAiDraft()) return;
-
-    setIsGeneratingAiDraft(true);
-    try {
-      const request = toPlantAiDraftRequest(form, { localeHint: locale() });
-      const draft = await generatePlantDraft(request);
-      const merged = mergePlantAiDraftIntoForm(form, draft);
-
-      setForm((draft) => { draft["translations"] = merged.translations; });
-      setForm((draft) => { draft["plantDetails"] = merged.plantDetails; });
-      setForm((draft) => { draft["careGuide"] = merged.careGuide; });
-      setForm((draft) => { draft["variants"] = merged.variants; });
-      if (!isSlugManual()) {
-        setForm((draft) => { draft["slug"] = merged.slug; });
-      }
-
-      const thumbnailMediaId = request.thumbnailMediaId;
-      if (thumbnailMediaId) {
-        setForm((draft) => { draft.thumbnail = {
-          id: form.thumbnail.id ?? thumbnailMediaId,
-          url: form.thumbnail.url ?? thumbnailUpload.preview() ?? null,
-        }; });
-      }
-
-      setAiVariantFilled(Boolean(draft.defaultVariant));
-      setAiDraftApplied(true);
-      toaster.success(t("seller.products.newPlant.aiDraft.success"));
-    } catch (error) {
-      toaster.error(resolvePlantAiErrorMessage(error));
-    } finally {
-      setIsGeneratingAiDraft(false);
-    }
-  };
+  const {
+    plantAiEnabled,
+    canGenerateAiDraft,
+    isPhotoOnlyAiDraft,
+    isGeneratingAiDraft,
+    aiDraftApplied,
+    aiVariantFilled,
+    handleGenerateAiDraft,
+  } = usePlantAiDraft({
+    form,
+    setForm: (update) => setForm(update),
+    locale,
+    t,
+    isSlugManual,
+    thumbnailPreview: thumbnailUpload.preview,
+  });
 
   onSettled(() => {
     const stepParam = searchParams.step;
