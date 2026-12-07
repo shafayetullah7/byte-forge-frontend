@@ -1,6 +1,7 @@
 import { useLocation } from "@solidjs/router";
 import { createEffect, ParentComponent, Errored, Show } from "solid-js";
 import { Meta } from "@solidjs/meta";
+import { httpStatus } from "@solidjs/web";
 import { useSession, goToLoginFromLocation, getSession } from "~/lib/auth";
 import { ApiError } from "~/lib/api";
 
@@ -44,12 +45,7 @@ const ProtectedLayout: ParentComponent = (props) => {
                     return null;
                 }
 
-                // Show error screen for other errors
-                const errorMessage = error instanceof Error
-                    ? error.message
-                    : typeof error === "string"
-                        ? error
-                        : "An unexpected error occurred";
+                httpStatus(500);
 
                 return (
                     <div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-forest-900">
@@ -58,13 +54,8 @@ const ProtectedLayout: ParentComponent = (props) => {
                                 Something went wrong
                             </h1>
                             <p class="text-gray-600 dark:text-gray-400 mb-6">
-                                {errorMessage}
+                                An unexpected error occurred. Please try again.
                             </p>
-                            <div class="mb-6 p-4 bg-gray-100 dark:bg-forest-800 rounded-lg text-left overflow-auto max-h-64">
-                                <p class="text-xs font-mono text-gray-700 dark:text-gray-300 break-all whitespace-pre-wrap">
-                                    {(error instanceof Error ? error.stack : undefined) || JSON.stringify(error, null, 2)}
-                                </p>
-                            </div>
                             <button
                                 onClick={reset}
                                 class="px-4 py-2 bg-terracotta-600 text-white rounded-lg hover:bg-terracotta-700 transition-colors"

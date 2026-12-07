@@ -1,4 +1,4 @@
-import { boundaryErrorMessage } from "~/components/errors/boundary-message";
+import { httpStatus } from "@solidjs/web";
 import { For, Show, createSignal, Loading, Errored, createMemo } from "solid-js";
 import { useParams, action, useAction, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
@@ -63,6 +63,11 @@ const addToCartAction = action(async (data: { variantId: string; quantity: numbe
     };
   }
 }, "add-to-cart-action");
+
+function ResourceErrorStatus() {
+  httpStatus(500);
+  return <Meta name="robots" content="noindex, nofollow" />;
+}
 
 export default function PlantDetailPage() {
   const { t } = useI18n();
@@ -266,8 +271,9 @@ export default function PlantDetailPage() {
 
   return (
     <Errored
-      fallback={(error) => (
+      fallback={() => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
+          <ResourceErrorStatus />
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full text-center">
             <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4">
               <LeafIcon class="w-8 h-8 text-red-600 dark:text-red-400" />
@@ -276,7 +282,7 @@ export default function PlantDetailPage() {
               {t("public.plants.error.title")}
             </h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-              {boundaryErrorMessage(error()) || t("public.plants.error.message")}
+              {t("public.plants.error.message")}
             </p>
             <Button onClick={() => window.location.reload()} variant="primary">
               {t("public.plants.error.retry")}

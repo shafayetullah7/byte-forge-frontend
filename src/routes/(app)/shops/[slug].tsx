@@ -2,6 +2,7 @@ import { createEffect, Show, createMemo , createSignal } from "solid-js";
 import { useParams, useSearchParams, useNavigate, useAction, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
+import { httpStatus } from "@solidjs/web";
 import { useI18n } from "~/i18n";
 import { getShopBySlug } from "~/lib/public-shops/public-shop.service";
 import type { PublicShopDetailSection } from "~/lib/types/public/shops.types";
@@ -128,9 +129,10 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
   return (
     <SafeErrorBoundary
-      fallback={(err, reset) => (
-        <InlineErrorFallback error={err} reset={reset} label="shop detail" />
-      )}
+      fallback={(err, reset) => {
+        httpStatus(500);
+        return <><Meta name="robots" content="noindex, nofollow" /><InlineErrorFallback error={err} reset={reset} label="shop detail" /></>;
+      }}
     >
       <Show
         when={shop() !== undefined && shop()}

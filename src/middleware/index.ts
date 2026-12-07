@@ -2,6 +2,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import routes from "virtual:file-routes";
 import { createAPIHandler } from "filesystem-routing/api";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
+import { ApiError } from "~/lib/api/types";
 import { getOidcLoginUrl, getOidcLoginUrlFromLocation } from "~/lib/auth/login-redirect";
 import { safeReturnTo } from "~/lib/auth/return-to";
 import { shouldAutoRedirectToOidcLogin } from "~/lib/auth/oidc-error";
@@ -37,8 +38,15 @@ const middleware: StartMiddleware = async (event, next) => {
       if (!user?.id) return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
       event.locals.verifiedPageSession = user;
       event.locals.isAuthenticated = true;
-    } catch {
-      return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
+    } catch (error) {
+      if (error instanceof ApiError && [401, 403].includes(error.statusCode)) {
+        return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
+      }
+      console.error("[auth middleware] Session verification unavailable", error instanceof ApiError ? error.statusCode : "unknown");
+      return new Response("Service temporarily unavailable. Please try again.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" },
+      });
     }
     event.response.headers.set("Cache-Control", "private, no-store");
   }

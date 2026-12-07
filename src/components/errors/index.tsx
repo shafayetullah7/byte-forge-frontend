@@ -56,7 +56,7 @@ export function InlineErrorFallback(props: {
             Failed to load {props.label || "content"}
           </h3>
           <p class="text-sm text-red-600 dark:text-red-400 mt-1">
-            {props.error.message}
+            {import.meta.env.DEV ? props.error.message : "Something went wrong. Please try again."}
           </p>
           <button
             onClick={() => props.reset()}
@@ -98,7 +98,7 @@ export function ErrorDisplay(props: { error: Error; onRetry?: () => void }) {
         </h2>
       </div>
       <p class="text-sm text-red-600 dark:text-red-400 mb-4">
-        {props.error.message}
+        {import.meta.env.DEV ? props.error.message : "Something went wrong. Please try again."}
       </p>
       {props.onRetry && (
         <button

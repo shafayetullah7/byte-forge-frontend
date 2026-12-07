@@ -38,6 +38,7 @@ const mock = createServer((req, res) => {
     return;
   }
   if (url.pathname === "/api/v1/user/auth/oidc-check") {
+    if ((req.headers.cookie ?? "").includes("bfAccessToken=fixture-unavailable")) return send({ message: "CANDIDATE_INTERNAL_ERROR_MARKER" }, 503);
     if (!identity) return send({ message: "Unauthenticated fixture request" }, 401);
     res.setHeader("Set-Cookie", [
       "candidate-access=" + identity + "; Path=/; HttpOnly",
@@ -51,6 +52,12 @@ const mock = createServer((req, res) => {
   }
   if (url.pathname === "/api/v1/user/buyer/cart/count") {
     return send({ success: true, data: { itemsCount: 1, totalQuantity: identity === "fixture-alice" ? 7 : 3 } });
+  }
+  if (["/api/v1/plants/candidate-missing", "/api/v1/shops/candidate-missing"].includes(url.pathname)) {
+    return send({ message: "Resource not found" }, 404);
+  }
+  if (["/api/v1/plants/candidate-unavailable", "/api/v1/shops/candidate-unavailable"].includes(url.pathname)) {
+    return send({ message: "CANDIDATE_INTERNAL_ERROR_MARKER", details: "CANDIDATE_PRIVATE_STACK_MARKER" }, 503);
   }
   if (url.pathname === "/api/v1/plants" || url.pathname === "/api/v1/shops") {
     return send({ success: true, data: [{ slug: url.pathname.endsWith("plants") ? "candidate-fern" : "candidate-nursery" }],
@@ -172,6 +179,38 @@ try {
     assert.ok([301, 302, 303, 307, 308].includes(response.status), "Expected dashboard redirect, got " + response.status);
     assert.equal(new URL(response.headers.get("location"), origin).pathname, "/app");
     await response.arrayBuffer();
+  });
+  for (const [path, title] of [
+    ["/candidate-nonexistent-page/deep", "Page not found"],
+    ["/plants/candidate-missing", "Plant not found"],
+    ["/shops/candidate-missing", "Shop not found"],
+  ]) {
+    await check("404 document and noindex: " + path, async () => {
+      const response = await request(path);
+      const html = await response.text();
+      assert.equal(response.status, 404, "Incorrect status for " + path);
+      assert.ok(html.includes(title), "Missing not-found message");
+      assert.match(html, /noindex, nofollow/);
+    });
+  }
+  for (const path of ["/plants/candidate-unavailable", "/shops/candidate-unavailable"]) {
+    await check("upstream failure status and safe error: " + path, async () => {
+      const response = await request(path);
+      const html = await response.text();
+      assert.ok(response.status >= 500 && response.status < 600, "Expected 5xx, got " + response.status);
+      assert.ok(!html.includes("CANDIDATE_INTERNAL_ERROR_MARKER"), "Internal API error exposed");
+      assert.ok(!html.includes("CANDIDATE_PRIVATE_STACK_MARKER"), "Internal API details exposed");
+      assert.ok(!html.includes("Resource not found"), "Outage presented as 404");
+    });
+  }
+  await check("session verification outage does not redirect to login", async () => {
+    const response = await request("/app/settings", { headers: { cookie: "bfAccessToken=fixture-unavailable" } });
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("location"), null);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    const body = await response.text();
+    assert.ok(!body.includes("CANDIDATE_INTERNAL_ERROR_MARKER"));
+    assert.ok(!body.includes("Settings"));
   });
   if (process.env.CANDIDATE_BROWSER_MODULE) {
     const { verifyBrowser } = await import("./verify-candidate-browser.mjs");
