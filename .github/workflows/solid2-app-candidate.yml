@@ -64,3 +64,28 @@ jobs:
         env:
           CANDIDATE_BROWSER_MODULE: ${{ runner.temp }}/candidate-browser/node_modules/playwright/index.mjs
         run: node scripts/verify-candidate-server.mjs
+      - name: Build production Alpine image
+        timeout-minutes: 10
+        run: |
+          docker build --target production \
+            --build-arg VITE_API_BASE_URL=http://127.0.0.1:3005 \
+            --build-arg VITE_SITE_URL=https://candidate.example.invalid \
+            -t byteforge-frontend:candidate .
+          docker image inspect byteforge-frontend:candidate --format '{{.Size}}'
+      - name: Verify production runtime isolation
+        run: |
+          docker run --rm --entrypoint sh byteforge-frontend:candidate -ec '
+            test "$(id -u)" != 0
+            test ! -d src
+            test ! -d .output
+            test ! -e node_modules/typescript
+            test ! -e node_modules/vite
+            test -s dist/server/node.js
+            test -d dist/client
+            test "$(node --version)" = v26.14.0
+          '
+      - name: Verify HTTP contract inside production container
+        timeout-minutes: 4
+        env:
+          CANDIDATE_DOCKER_IMAGE: byteforge-frontend:candidate
+        run: node scripts/verify-candidate-server.mjs

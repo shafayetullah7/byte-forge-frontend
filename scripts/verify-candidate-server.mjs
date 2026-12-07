@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -73,11 +73,17 @@ async function check(name, run) {
   catch (error) { failures++; report.push({ name, passed: false, message: error instanceof Error ? error.message : String(error) }); }
 }
 let child;
+const image = process.env.CANDIDATE_DOCKER_IMAGE;
+const containerName = "byteforge-candidate-" + process.pid;
 let log = "";
 try {
   mock.listen(apiPort, "127.0.0.1");
   await once(mock, "listening");
-  child = spawn(process.execPath, ["dist/server/node.js"], {
+  const runtime = image ? "docker" : process.execPath;
+  const args = image
+    ? ["run", "--rm", "--name", containerName, "--network", "host", "-e", "PORT=" + appPort, image]
+    : ["dist/server/node.js"];
+  child = spawn(runtime, args, {
     env: { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(appPort) },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -87,6 +93,13 @@ try {
     if (child.exitCode !== null) throw new Error("Production server exited: " + child.exitCode);
     try { const ready = await request("/robots.txt"); await ready.arrayBuffer(); break; }
     catch { if (attempt >= 39) throw new Error("Production server not reachable"); await delay(250); }
+  }
+  if (image) {
+    await check("container health endpoint", async () => {
+      const response = await request("/health");
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /status.{0,40}ok/);
+    });
   }
   await check("robots middleware GET", async () => {
     const response = await request("/robots.txt");
@@ -217,6 +230,7 @@ try {
     await verifyBrowser({ origin, check, requests, loginEndpoint });
   }
 } finally {
+  if (image) spawnSync("docker", ["rm", "-f", containerName], { stdio: "ignore", timeout: 10000 });
   if (child && child.exitCode === null) {
     child.kill("SIGTERM");
     await Promise.race([once(child, "exit"), delay(2000)]);
