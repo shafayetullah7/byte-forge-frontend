@@ -18,7 +18,7 @@ describe("shared control reactive props", () => {
     render(() => (
       <>
         <Input label="Input field" name={name()} value={value()} disabled={disabled()} size="sm" />
-        <Textarea label="Text area" name={name()} value={value()} disabled={disabled()} size="lg" />
+        <Textarea label="Text area" name={name()} value={value()} disabled={disabled()} size="md" />
       </>
     ));
     await flush();

@@ -49,8 +49,8 @@ export function Select(props: SelectProps) {
         value={props.value ?? ""}
         class={[fieldControlClass({ size: size(), error: !!props.error }), props.class]}
         required={props.required}
-        aria-invalid={props.error ? "true" : (local["aria-invalid"] ?? "false")}
-        aria-describedby={props.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
+        aria-invalid={props.error ? "true" : (props["aria-invalid"] ?? "false")}
+        aria-describedby={props.error ? [props["aria-describedby"], errorId()].filter(Boolean).join(" ") : props["aria-describedby"]}
       >
         <option value="" disabled>
           {props.placeholder || "Select an option"}

@@ -1,4 +1,4 @@
-import { type Component, createMemo, createRenderEffect, createSignal } from "solid-js";
+import { Show, type Component, createMemo, createRenderEffect, createSignal } from "solid-js";
 import { reconcile } from "solid-js";
 import { useNavigate, action, useAction, useParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
@@ -148,15 +148,9 @@ const EditAddressPage: Component = () => {
                 </div>
 
                 {/* Loading State */}
-                {(() => {
-                    if (!initialized()) {
-                        return <AddressSkeleton />;
-                    }
-
-                    return (
-                        <BuyerAddressForm controller={controller} t={t} isSubmitting={isSubmitting} onSubmit={handleSubmit} />
-                    );
-                })()}
+                <Show when={initialized()} fallback={<AddressSkeleton />}>
+                    <BuyerAddressForm controller={controller} t={t} isSubmitting={isSubmitting} onSubmit={handleSubmit} />
+                </Show>
             </div>
         </div>
         </SafeErrorBoundary>

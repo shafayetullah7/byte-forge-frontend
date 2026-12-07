@@ -50,11 +50,8 @@ export default function ConfirmationPage() {
     return methods.find((entry) => entry.key === method) ?? null;
   });
 
-  if (!orderNumber()) {
-    return <RouteRedirect href="/cart" />;
-  }
-
   return (
+    <Show when={orderNumber()} fallback={<RouteRedirect href="/cart" />}>
     <Errored
       fallback={(readError) => {
         const error = readError();
@@ -174,5 +171,6 @@ export default function ConfirmationPage() {
         </div>
       </Loading>
     </Errored>
+    </Show>
   );
 }

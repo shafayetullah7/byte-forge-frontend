@@ -1,4 +1,4 @@
-import { For, Component, createMemo, Loading, createSignal } from "solid-js";
+import { Show, For, Component, createMemo, Loading, createSignal } from "solid-js";
 import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
 import { action, useAction } from "@solidjs/router";
@@ -161,32 +161,26 @@ const AddressesPage: Component = () => {
                 </div>
 
                 <Loading fallback={<AddressSkeleton />}>
-                    {(() => {
-                        const list = addresses();
-                        if (!list) return null;
-
-                        const shipping = list.filter((a) => a.type === "shipping");
-                        const billing = list.filter((a) => a.type === "billing");
-
-                        return (
+                    <Show when={addresses()}>
+                        {(list) => (
                             <>
                                 {/* Tabs */}
                                 <AddressTabs
                                     activeTab={filters.tab}
                                     onTabChange={(tab) => setFilters((draft) => { draft["tab"] = tab; })}
                                     counts={{
-                                        all: list.length,
-                                        shipping: shipping.length,
-                                        billing: billing.length,
+                                        all: list().length,
+                                        shipping: list().filter((a) => a.type === "shipping").length,
+                                        billing: list().filter((a) => a.type === "billing").length,
                                     }}
                                 />
 
                                 {/* Address Cards */}
-                                {list.length === 0 ? (
+                                {list().length === 0 ? (
                                     <AddressEmptyState />
                                 ) : (
                                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        <For each={list}>
+                                        <For each={list()}>
                                           {(address) => (
                                               <AddressCard
                                                   address={address}
@@ -199,8 +193,8 @@ const AddressesPage: Component = () => {
                                     </div>
                                 )}
                             </>
-                        );
-                    })()}
+                        )}
+                    </Show>
                 </Loading>
             </div>
             </div>

@@ -88,8 +88,8 @@ export default function Input(props: InputProps) {
           maxlength={maxLength()}
           minlength={minLength()}
           onInput={onInputHandler}
-          aria-invalid={props.error ? "true" : (local["aria-invalid"] ?? "false")}
-          aria-describedby={props.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
+          aria-invalid={props.error ? "true" : (props["aria-invalid"] ?? "false")}
+          aria-describedby={props.error ? [props["aria-describedby"], errorId()].filter(Boolean).join(" ") : props["aria-describedby"]}
         />
         <Show when={hasCounter()}>
           <span class={[fieldCounter, isNearLimit() ? fieldCounterWarn : fieldCounterIdle]}>

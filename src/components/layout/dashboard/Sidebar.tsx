@@ -94,7 +94,7 @@ const PlainNavItem: Component<{
         <a
             href={props.link.href}
             class={baseClasses()}
-            onClick={props.onClick}
+            onClick={() => props.onClick()}
             aria-current={isActive() ? "page" : undefined}
             target={props.link.openInNewTab ? "_blank" : undefined}
             rel={props.link.openInNewTab ? "noopener noreferrer" : undefined}
@@ -141,7 +141,7 @@ const ParentNavItem: Component<{
                 <a
                     href={props.link.href}
                     class="flex items-center min-w-0 flex-1 px-3 py-3 text-sm font-semibold cursor-pointer"
-                    onClick={props.onClick}
+                    onClick={() => props.onClick()}
                     aria-current={isActive() ? "page" : undefined}
                 >
                     <props.link.icon
@@ -191,7 +191,7 @@ const ParentNavItem: Component<{
                             <PlainNavItem
                                 link={child}
                                 brandColor={props.brandColor}
-                                onClick={props.onClick}
+                                onClick={() => props.onClick()}
                                 variant="child"
                             />
                         )}
