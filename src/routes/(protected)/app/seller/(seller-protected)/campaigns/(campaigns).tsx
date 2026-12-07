@@ -10,7 +10,7 @@ import {
   archiveCampaignAction,
   deleteCampaignAction,
 } from "~/lib/api/endpoints/seller/campaigns.actions";
-import { useAction, useSubmission } from "@solidjs/router";
+import { useAction } from "@solidjs/router";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { toaster } from "~/components/ui/Toast";
 import {
@@ -52,8 +52,7 @@ export default function SellerCampaignsPage() {
 
   const archiveTrigger = useAction(archiveCampaignAction);
   const deleteTrigger = useAction(deleteCampaignAction);
-  const archiveSubmission = useSubmission(archiveCampaignAction);
-  const deleteSubmission = useSubmission(deleteCampaignAction);
+  const [isMutating, setIsMutating] = createSignal(false);
 
   const meta = () => campaigns()?.meta;
   const totalPages = () => meta()?.pages ?? 1;
@@ -67,20 +66,27 @@ export default function SellerCampaignsPage() {
 
   const handleLifecycleConfirm = async () => {
     const pending = pendingAction();
-    if (!pending) return;
-    const result =
-      pending.type === "archive"
-        ? await archiveTrigger(pending.id)
-        : await deleteTrigger(pending.id);
-    if (result?.success) {
-      toaster.success(
+    if (!pending || isMutating()) return;
+    setIsMutating(true);
+    try {
+      const result =
         pending.type === "archive"
-          ? t("seller.campaigns.archived")
-          : t("seller.campaigns.deleted"),
-      );
-      setPendingAction(null);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+          ? await archiveTrigger(pending.id)
+          : await deleteTrigger(pending.id);
+      if (result?.success) {
+        toaster.success(
+          pending.type === "archive"
+            ? t("seller.campaigns.archived")
+            : t("seller.campaigns.deleted"),
+        );
+        setPendingAction(null);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setIsMutating(false);
     }
   };
 
@@ -176,9 +182,10 @@ export default function SellerCampaignsPage() {
                             <button
                               type="button"
                               class="text-gray-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "archive" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "archive" });
+                              }}
                             >
                               {t("seller.campaigns.archive")}
                             </button>
@@ -187,9 +194,10 @@ export default function SellerCampaignsPage() {
                             <button
                               type="button"
                               class="text-terracotta-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "delete" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "delete" });
+                              }}
                             >
                               {t("seller.campaigns.delete")}
                             </button>
@@ -233,7 +241,7 @@ export default function SellerCampaignsPage() {
         {(pending) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!isMutating()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -252,7 +260,7 @@ export default function SellerCampaignsPage() {
                 : t("seller.campaigns.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={isMutating()}
           />
         )}
       </Show>

@@ -1,4 +1,4 @@
-import { useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useAction, type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerArticles } from "~/lib/api/endpoints/seller/articles.api";
@@ -51,8 +51,7 @@ export default function SellerArticlesPage() {
 
   const archiveTrigger = useAction(archiveArticleAction);
   const deleteTrigger = useAction(deleteArticleAction);
-  const archiveSubmission = useSubmission(archiveArticleAction);
-  const deleteSubmission = useSubmission(deleteArticleAction);
+  const [isMutating, setIsMutating] = createSignal(false);
 
   const meta = () => articles()?.meta;
   const totalPages = () => meta()?.pages ?? 1;
@@ -66,20 +65,27 @@ export default function SellerArticlesPage() {
 
   const handleLifecycleConfirm = async () => {
     const pending = pendingAction();
-    if (!pending) return;
-    const result =
-      pending.type === "archive"
-        ? await archiveTrigger(pending.id)
-        : await deleteTrigger(pending.id);
-    if (result?.success) {
-      toaster.success(
+    if (!pending || isMutating()) return;
+    setIsMutating(true);
+    try {
+      const result =
         pending.type === "archive"
-          ? t("seller.articles.archived")
-          : t("seller.articles.deleted"),
-      );
-      setPendingAction(null);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+          ? await archiveTrigger(pending.id)
+          : await deleteTrigger(pending.id);
+      if (result?.success) {
+        toaster.success(
+          pending.type === "archive"
+            ? t("seller.articles.archived")
+            : t("seller.articles.deleted"),
+        );
+        setPendingAction(null);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setIsMutating(false);
     }
   };
 
@@ -172,9 +178,10 @@ export default function SellerArticlesPage() {
                             <button
                               type="button"
                               class="text-gray-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "archive" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "archive" });
+                              }}
                             >
                               {t("seller.articles.archive")}
                             </button>
@@ -183,9 +190,10 @@ export default function SellerArticlesPage() {
                             <button
                               type="button"
                               class="text-terracotta-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "delete" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "delete" });
+                              }}
                             >
                               {t("seller.articles.delete")}
                             </button>
@@ -229,7 +237,7 @@ export default function SellerArticlesPage() {
         {(pending) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!isMutating()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -248,7 +256,7 @@ export default function SellerArticlesPage() {
                 : t("seller.articles.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={isMutating()}
           />
         )}
       </Show>

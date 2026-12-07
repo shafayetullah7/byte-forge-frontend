@@ -1,5 +1,5 @@
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
-import { useNavigate, useParams, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, useParams, useAction, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -86,12 +86,23 @@ export default function SellerArticleEditorPage() {
   const submitTrigger = useAction(submitArticleAction);
   const archiveTrigger = useAction(archiveArticleAction);
   const deleteTrigger = useAction(deleteArticleAction);
-  const createSubmission = useSubmission(createArticleAction);
-  const updateSubmission = useSubmission(updateArticleAction);
-  const submitSubmission = useSubmission(submitArticleAction);
-  const archiveSubmission = useSubmission(archiveArticleAction);
-  const deleteSubmission = useSubmission(deleteArticleAction);
-  const saveSubmission = () => (isNew() ? createSubmission : updateSubmission);
+  const [mutation, setMutation] = createSignal<"save" | "submit" | "archive" | "delete" | null>(null);
+  const busy = () => mutation() !== null;
+
+  const runMutation = async (
+    kind: "save" | "submit" | "archive" | "delete",
+    execute: () => Promise<void>,
+  ) => {
+    if (busy()) return;
+    setMutation(kind);
+    try {
+      await execute();
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setMutation(null);
+    }
+  };
 
   const moderationStatus = () => articleQuery()?.data?.moderationStatus;
   const editable = () => isNew() || (moderationStatus() ? isContentEditable(moderationStatus()!) : false);
@@ -135,25 +146,30 @@ export default function SellerArticleEditorPage() {
     translations: translations(),
   });
 
-  const handleSave = async () => {
+  const handleSave = () => {
+    if (busy() || !editable()) return;
     const draftErrors = validateArticleDraft(formState(), validationMessages());
     setErrors(draftErrors);
     if (Object.keys(draftErrors).length > 0) return;
 
     const payload = buildPayload();
-    const result = isNew()
-      ? await createTrigger(payload)
-      : await updateTrigger({ id: params.id, payload });
-    if (result?.success) {
-      toaster.success(t("seller.articles.saved"));
-      if (isNew() && result.id) navigate(`/app/seller/articles/${result.id}`);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
-    }
+    const creating = isNew();
+    const id = params.id;
+    return runMutation("save", async () => {
+      const result = creating
+        ? await createTrigger(payload)
+        : await updateTrigger({ id, payload });
+      if (result?.success) {
+        toaster.success(t("seller.articles.saved"));
+        if (creating && result.id) navigate(`/app/seller/articles/${result.id}`);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    });
   };
 
-  const handleSubmit = async () => {
-    if (isNew()) return;
+  const handleSubmit = () => {
+    if (busy() || isNew() || !canSubmit()) return;
     const submitErrors = validateArticleSubmit(formState(), validationMessages());
     setErrors(submitErrors);
     if (Object.keys(submitErrors).length > 0) {
@@ -161,31 +177,41 @@ export default function SellerArticleEditorPage() {
       return;
     }
 
-    const saveResult = await updateTrigger({ id: params.id, payload: buildPayload() });
-    if (!saveResult?.success) {
-      toaster.error(saveResult?.error?.message ?? t("common.error"));
-      return;
-    }
+    const id = params.id;
+    const payload = buildPayload();
+    return runMutation("submit", async () => {
+      const saveResult = await updateTrigger({ id, payload });
+      if (!saveResult?.success) {
+        toaster.error(saveResult?.error?.message ?? t("common.error"));
+        return;
+      }
 
-    const result = await submitTrigger(params.id);
-    if (result?.success) toaster.success(t("seller.articles.submitted"));
-    else toaster.error(result?.error?.message ?? t("common.error"));
+      const result = await submitTrigger(id);
+      if (result?.success) toaster.success(t("seller.articles.submitted"));
+      else toaster.error(result?.error?.message ?? t("common.error"));
+    });
   };
 
-  const handleLifecycleConfirm = async () => {
+  const handleLifecycleConfirm = () => {
     const action = pendingAction();
-    if (!action || isNew()) return;
-    const result =
-      action === "archive"
-        ? await archiveTrigger(params.id)
-        : await deleteTrigger(params.id);
-    if (result?.success) {
-      toaster.success(action === "archive" ? t("seller.articles.archived") : t("seller.articles.deleted"));
+    if (busy() || !action || isNew()) return;
+    if (action === "archive" ? !canArchive() : !canDelete()) {
       setPendingAction(null);
-      if (action === "delete") navigate("/app/seller/articles");
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+      return;
     }
+    const id = params.id;
+    return runMutation(action, async () => {
+      const result = action === "archive"
+        ? await archiveTrigger(id)
+        : await deleteTrigger(id);
+      if (result?.success) {
+        toaster.success(action === "archive" ? t("seller.articles.archived") : t("seller.articles.deleted"));
+        setPendingAction(null);
+        if (action === "delete") navigate("/app/seller/articles");
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    });
   };
 
   const submitReady = createMemo(() => isArticleSubmitReady(formState()));
@@ -378,7 +404,7 @@ export default function SellerArticleEditorPage() {
         </Show>
         <div class="flex flex-wrap gap-3">
           <Show when={editable()}>
-            <Button onClick={handleSave} disabled={saveSubmission().pending}>
+            <Button onClick={handleSave} disabled={busy()} loading={mutation() === "save"}>
               {t("seller.articles.save")}
             </Button>
           </Show>
@@ -386,7 +412,8 @@ export default function SellerArticleEditorPage() {
             <Button
               variant="outline"
               onClick={handleSubmit}
-              disabled={submitSubmission.pending || !submitReady()}
+              disabled={busy() || !submitReady()}
+              loading={mutation() === "submit"}
             >
               {t("seller.articles.submit")}
             </Button>
@@ -404,7 +431,7 @@ export default function SellerArticleEditorPage() {
             <Button
               variant="outline"
               onClick={() => setPendingAction("archive")}
-              disabled={archiveSubmission.pending}
+              disabled={busy()}
             >
               {t("seller.articles.archive")}
             </Button>
@@ -413,7 +440,7 @@ export default function SellerArticleEditorPage() {
             <Button
               variant="destructive"
               onClick={() => setPendingAction("delete")}
-              disabled={deleteSubmission.pending}
+              disabled={busy()}
             >
               {t("seller.articles.delete")}
             </Button>
@@ -425,7 +452,7 @@ export default function SellerArticleEditorPage() {
         {(action) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!busy()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -442,7 +469,7 @@ export default function SellerArticleEditorPage() {
               action() === "archive" ? t("seller.articles.archive") : t("seller.articles.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={mutation() === "archive" || mutation() === "delete"}
           />
         )}
       </Show>
