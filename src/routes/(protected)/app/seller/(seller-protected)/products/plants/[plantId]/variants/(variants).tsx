@@ -43,18 +43,19 @@ export default function VariantsRoute() {
   const variantSectionId = (id: string): PlantSectionId => `variant:${id}`;
 
   const handleAddVariant = () => {
+    if (sectionEdit.isSaving() || addingVariant()) return;
     const data = plant();
     if (!data) return;
     const form = clonePlantForm(fromPlantDetailToForm(data));
     const newVariant = createEmptyVariant();
     newVariant.isBase = form.variants.length === 0;
     form.variants = [...form.variants, newVariant];
-    sectionEdit.setDraftForm(form);
-    sectionEdit.startEdit(variantSectionId(newVariant.id));
+    sectionEdit.startEdit(variantSectionId(newVariant.id), form);
     setAddingVariant(true);
   };
 
   const handleRemoveVariant = async (variantId: string) => {
+    if (sectionEdit.isSaving()) return;
     const data = plant();
     if (!data) return;
 
@@ -77,8 +78,7 @@ export default function VariantsRoute() {
 
   const handleSaveNewVariant = async () => {
     await sectionEdit.save();
-    setAddingVariant(false);
-    invalidateInventory(params.plantId as string);
+    if (!sectionEdit.editingSectionId()) setAddingVariant(false);
   };
 
   return (
@@ -93,7 +93,7 @@ export default function VariantsRoute() {
         {(plantData) => (
           <div class="space-y-6">
             <div class="flex justify-end">
-              <Button variant="outline" class="inline-flex items-center gap-2" onClick={handleAddVariant}>
+              <Button variant="outline" class="inline-flex items-center gap-2" onClick={handleAddVariant} disabled={sectionEdit.isSaving() || addingVariant()}>
                 <PlusIcon class="w-4 h-4" />
                 {t("seller.products.plantVariants.addVariant")}
               </Button>
@@ -103,7 +103,7 @@ export default function VariantsRoute() {
               <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 p-8 text-center">
                 <PackageIcon class="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto" />
                 <p class="text-gray-500 dark:text-gray-400 mt-3">{t("seller.products.plantVariants.noVariants")}</p>
-                <Button variant="accent" class="mt-4 inline-flex items-center gap-2" onClick={handleAddVariant}>
+                <Button variant="accent" class="mt-4 inline-flex items-center gap-2" onClick={handleAddVariant} disabled={sectionEdit.isSaving() || addingVariant()}>
                   <PlusIcon class="w-4 h-4" />
                   {t("seller.products.plantVariants.addVariant")}
                 </Button>
@@ -157,6 +157,7 @@ export default function VariantsRoute() {
                       isEditing={isEditing()}
                       isSaving={sectionEdit.isSaving()}
                       onEdit={() => {
+                        if (sectionEdit.isSaving()) return;
                         setAddingVariant(false);
                         sectionEdit.startEdit(sectionId);
                       }}
@@ -297,7 +298,7 @@ export default function VariantsRoute() {
 
       <ConfirmDialog
         isOpen={variantToRemove() !== null}
-        onClose={() => setVariantToRemove(null)}
+        onClose={() => { if (!sectionEdit.isSaving()) setVariantToRemove(null); }}
         onConfirm={() => {
           const id = variantToRemove();
           if (id) void handleRemoveVariant(id);

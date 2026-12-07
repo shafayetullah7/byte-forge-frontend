@@ -1,5 +1,6 @@
+import { normalizeBoundaryError } from "~/components/errors";
 
-export function PageErrorFallback(props: { error: Error; title?: string; backHref?: string; backLabel?: string }) {
+export function PageErrorFallback(props: { error: unknown; title?: string; backHref?: string; backLabel?: string }) {
   return (
     <div class="min-h-screen flex items-center justify-center p-6">
       <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-8 max-w-md w-full">
@@ -11,7 +12,7 @@ export function PageErrorFallback(props: { error: Error; title?: string; backHre
           </svg>
           <h2 class="text-lg font-semibold text-red-900 dark:text-red-300">{props.title || "Failed to Load"}</h2>
         </div>
-        <p class="text-sm text-red-700 dark:text-red-400 mb-4">{props.error?.toString() || "An unexpected error occurred."}</p>
+        <p class="text-sm text-red-700 dark:text-red-400 mb-4">{normalizeBoundaryError(props.error).toString() || "An unexpected error occurred."}</p>
         <div class="flex gap-2">
           <button
             onClick={() => window.location.reload()}

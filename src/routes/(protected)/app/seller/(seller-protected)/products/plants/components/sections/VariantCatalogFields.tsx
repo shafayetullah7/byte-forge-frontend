@@ -1,4 +1,4 @@
-import { createEffect, Show, createSignal, createMemo, Index, For } from "solid-js";
+import { createEffect, Show, createSignal, createMemo, For } from "solid-js";
 import { useAction } from "@solidjs/router";
 import { PlusIcon, TrashIcon, ClipboardDocumentIcon } from "~/components/icons";
 import { Select, type SelectOption } from "~/components/ui/Select";
@@ -323,11 +323,11 @@ export function VariantCatalogFields(props: {
       </Show>
 
       {/* Variant Cards */}
-      <Index each={visibleVariants()}>
+      <For each={visibleVariants()} keyed={(variant) => variant.id}>
         {(variant, visibleIndex) => {
           const i = () => props.variantFilterId
             ? props.variants.findIndex((v) => v.id === variant().id)
-            : visibleIndex;
+            : visibleIndex();
           const isLastBase = () => variant().isBase && props.variants.filter(v => v.isBase).length === 1;
 
           const updateVariant = (update: (item: VariantStore) => VariantStore) => {
@@ -410,7 +410,7 @@ export function VariantCatalogFields(props: {
                   <div class="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); props.duplicateVariant(i()); }}
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); const index = i(); if (index >= 0) props.duplicateVariant(index); }}
                       class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-forest-700 text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
                       title={props.t("seller.products.newPlant.duplicateVariant") || "Duplicate variant"}
                     >
@@ -419,7 +419,7 @@ export function VariantCatalogFields(props: {
                     <Show when={props.variants.length > 1}>
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); props.removeVariant(i()); }}
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); const index = i(); if (index >= 0) props.removeVariant(index); }}
                         class="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors"
                       >
                         <TrashIcon class="w-4 h-4" />
@@ -680,7 +680,7 @@ export function VariantCatalogFields(props: {
             </details>
           );
         }}
-      </Index>
+      </For>
     </div>
   );
 }

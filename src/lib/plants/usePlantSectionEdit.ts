@@ -27,14 +27,14 @@ export function usePlantSectionEdit(
   const saveTrigger = useAction(savePlantSectionAction);
   const [isSaving, setIsSaving] = createSignal(false);
 
-  const startEdit = (sectionId: PlantSectionId) => {
+  const startEdit = (sectionId: PlantSectionId, initialForm?: PlantFormState) => {
     if (isSaving()) return;
     const data = plant();
     if (!data) return;
     if (editingSectionId() && editingSectionId() !== sectionId) {
       resetEdit();
     }
-    setDraftForm(reconcile(cloneForm(fromPlantDetailToForm(data))));
+    setDraftForm(reconcile(cloneForm(initialForm ?? fromPlantDetailToForm(data))));
     setHasDraft(true);
     setEditingSectionId(sectionId);
     setErrors({});

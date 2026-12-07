@@ -285,7 +285,7 @@ export function PlantWizardPage() {
       if (request.thumbnailMediaId) {
         setForm((draft) => { draft.thumbnail = {
           id: form.thumbnail.id ?? request.thumbnailMediaId,
-          url: form.thumbnail.url ?? thumbnailUpload.preview(),
+          url: form.thumbnail.url ?? thumbnailUpload.preview() ?? null,
         }; });
       }
 
