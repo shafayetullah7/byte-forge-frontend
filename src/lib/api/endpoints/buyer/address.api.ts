@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { loadAddressList, type AddressPage } from "./address-list";
 import type {
   Address,
   CreateAddressRequest,
@@ -14,21 +15,16 @@ const BASE_PATH = "/api/v1/user/buyer/addresses";
 // ========================
 
 /**
- * Get all addresses for the authenticated user
- * Supports filtering by type (shipping/billing/both)
+ * Get the complete address list unless explicit pagination is requested.
+ * Supports filtering by type (shipping/billing/both).
  */
 export const getAddresses = query(
   async (params?: ListAddressesParams): Promise<Address[]> => {
     "use server";
-    const queryParams: Record<string, string | number | boolean | undefined> = {};
-    if (params) {
-      if (params.page !== undefined) queryParams.page = params.page;
-      if (params.limit !== undefined) queryParams.limit = params.limit;
-      if (params.type !== undefined) queryParams.type = params.type;
-      if (params.sortBy !== undefined) queryParams.sortBy = params.sortBy;
-      if (params.sortOrder !== undefined) queryParams.sortOrder = params.sortOrder;
-    }
-    return fetcher<Address[]>(BASE_PATH, { params: queryParams });
+    return loadAddressList((pageParams) =>
+      fetcher<AddressPage>(BASE_PATH, { params: { ...pageParams }, unwrapData: false }),
+      params,
+    );
   },
   "buyer-addresses"
 );

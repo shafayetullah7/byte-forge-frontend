@@ -9,7 +9,6 @@ import {
     invalidateAddresses,
     setDefaultAddress,
 } from "~/lib/api/endpoints/buyer/address.api";
-import type { AddressType } from "~/lib/api/types/address.types";
 import { ApiError } from "~/lib/api/types";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
@@ -71,13 +70,12 @@ const AddressesPage: Component = () => {
         tab: "all",
     });
 
-    const apiType = createMemo<AddressType | "both">(() =>
-        filters.tab === "all" ? "both" : filters.tab
-    );
-
     const addresses = createMemo(
-        () => getAddresses({ type: apiType() }),
+        () => getAddresses({ type: "both" }),
         { deferStream: true }
+    );
+    const visibleAddresses = createMemo(() =>
+        (addresses() ?? []).filter((address) => filters.tab === "all" || address.type === filters.tab)
     );
 
     const deleteAddressTriggerAction = useAction(deleteAddressAction);
@@ -176,11 +174,11 @@ const AddressesPage: Component = () => {
                                 />
 
                                 {/* Address Cards */}
-                                {list().length === 0 ? (
+                                {visibleAddresses().length === 0 ? (
                                     <AddressEmptyState />
                                 ) : (
                                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        <For each={list()}>
+                                        <For each={visibleAddresses()}>
                                           {(address) => (
                                               <AddressCard
                                                   address={address}
