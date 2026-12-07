@@ -27,6 +27,8 @@
   },
   "exclude": [
     "node_modules",
-    "experiments/solid2-compatibility"
+    "experiments/solid2-compatibility",
+    "dist",
+    "coverage"
   ]
 }

@@ -19,9 +19,11 @@
     "docker:prod:build": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production build --no-cache",
     "docker:prod:down": "NODE_ENV=production DOCKER_BUILD_TARGET=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production down",
     "docker:logs:prod": "NODE_ENV=production docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production logs -f app",
-    "lint": "oxlint --deny-warnings src vite.config.ts vitest.config.ts scripts",
+    "lint": "oxlint --deny-warnings src vite.config.ts vitest.config.ts oxlint.config.ts config scripts",
     "typecheck": "tsc --noEmit",
-    "typecheck:compat": "tsc6 --noEmit"
+    "typecheck:compat": "tsc6 --noEmit",
+    "audit:dependencies": "node scripts/audit-candidate-dependencies.mjs",
+    "audit:routes": "node scripts/audit-candidate-routes.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",
