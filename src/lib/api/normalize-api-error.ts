@@ -10,6 +10,10 @@ export interface NormalizedApiError {
 
 /** Normalize the API client's error envelope, including ordinary and unknown thrown values. */
 export function normalizeApiError(error: unknown, fallback: string): NormalizedApiError {
+  // SolidStart redirects are control flow, not failed mutation results.
+  if (error instanceof Response && error.status >= 300 && error.status < 400 && error.headers.has("Location")) {
+    throw error;
+  }
   if (!(error instanceof ApiError)) {
     return { message: error instanceof Error ? error.message || fallback : fallback };
   }

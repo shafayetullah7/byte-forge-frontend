@@ -43,7 +43,7 @@ export interface FetchOptions extends RequestInit {
    */
   onAuthError?: (error: ApiError) => void | boolean;
   /**
-   * Called on any non-2xx response.
+   * Called once for a terminal API, network or response-decoding failure.
    */
   onError?: (error: ApiError) => void;
 }
@@ -127,7 +127,6 @@ async function fetchResponse(
     params,
     strict = true,
     onAuthError,
-    onError,
     csrfRetried = false,
     authRefreshRetried = false,
     ...fetchOptions
@@ -169,6 +168,7 @@ async function fetchResponse(
   // 3. CSRF Protection (if token exists)
   const method = fetchOptions.method?.toUpperCase() || "GET";
   const isUnsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(method);
+  const canRetry = !(fetchOptions.body instanceof ReadableStream) && !fetchOptions.signal?.aborted;
   if (isUnsafeMethod) {
     const xsrfToken = getUserXsrfToken(headers);
     if (xsrfToken) headers.set(USER_XSRF_HEADER, xsrfToken);
@@ -199,6 +199,7 @@ async function fetchResponse(
       if (
         response.status === 403 &&
         isUnsafeMethod &&
+        canRetry &&
         !csrfRetried
       ) {
         const csrfMessage = readApiRetryMessage(body);
@@ -233,7 +234,7 @@ async function fetchResponse(
           endpoint.includes(e)
         );
 
-        if (!isExcluded && !authRefreshRetried) {
+        if (!isExcluded && !authRefreshRetried && canRetry) {
           try {
             const refreshResponse = await refreshOidcSession(
               headers.get("cookie"),
@@ -312,8 +313,6 @@ async function fetchResponse(
         }
       }
 
-      // 4c. General Error Hooks
-      onError?.(apiError);
       throw apiError;
     }
 
@@ -347,10 +346,15 @@ export function fetcher(endpoint: string, options: BodyFetchOptions<"text">): Pr
 export function fetcher(endpoint: string, options: BodyFetchOptions<"void">): Promise<void>;
 export function fetcher<T = unknown>(endpoint: string, options?: JsonFetchOptions): Promise<T>;
 export async function fetcher(endpoint: string, options: FetchOptions = {}): Promise<unknown> {
-  const { responseType = "json", unwrapData = true, ...requestOptions } = options;
-  const response = await fetchResponse(endpoint, requestOptions);
-  if (responseType === "json") return readSuccessfulJson(response, unwrapData);
-  return readSuccessfulBody(response, responseType);
+  const { responseType = "json", unwrapData = true, onError, ...requestOptions } = options;
+  try {
+    const response = await fetchResponse(endpoint, requestOptions);
+    if (responseType === "json") return await readSuccessfulJson(response, unwrapData);
+    return await readSuccessfulBody(response, responseType);
+  } catch (error) {
+    if (error instanceof ApiError) onError?.(error);
+    throw error;
+  }
 }
 
 export const api = fetcher;

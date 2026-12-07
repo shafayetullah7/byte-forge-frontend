@@ -37,6 +37,15 @@ describe("normalizeApiError", () => {
   it("uses a nonempty fallback for an empty API message", () => {
     expect(normalizeApiError(new ApiError("", 500, { success: false, message: "" }), "fallback").message).toBe("fallback");
   });
+  it("does not swallow a framework redirect in a mutation catch", () => {
+    const redirect = Response.redirect("https://example.com/login", 302);
+    expect.assertions(1);
+    try {
+      normalizeApiError(redirect, "fallback");
+    } catch (error) {
+      expect(error).toBe(redirect);
+    }
+  });
   it("preserves an API error without a response", () => {
     expect(normalizeApiError(new ApiError("Unavailable", 503), "fallback")).toMatchObject({ message: "Unavailable", statusCode: 503 });
   });
