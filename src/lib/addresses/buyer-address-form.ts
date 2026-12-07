@@ -34,21 +34,29 @@ export function createBuyerAddressForm(): BuyerAddressFormState {
 
 export const buildBuyerAddressDto = (form: BuyerAddressFormState) => {
     return {
-        label: form.label,
-        recipientName: form.recipientName,
-        phone: form.phone,
-        addressLine1: form.addressLine1,
-        addressLine2: form.addressLine2 || null,
-        districtId: form.districtId,
-        divisionId: form.divisionId,
-        postalCode: form.postalCode || null,
+        label: form.label.trim(),
+        recipientName: form.recipientName.trim(),
+        phone: form.phone.trim(),
+        addressLine1: form.addressLine1.trim(),
+        addressLine2: form.addressLine2.trim() || null,
+        districtId: form.districtId.trim(),
+        divisionId: form.divisionId.trim(),
+        postalCode: form.postalCode.trim() || null,
         country: "Bangladesh",
-        companyName: form.companyName || null,
-        deliveryInstructions: form.deliveryInstructions || null,
-        billingNotes: form.billingNotes || null,
+        companyName: form.companyName.trim() || null,
+        deliveryInstructions: form.deliveryInstructions.trim() || null,
+        billingNotes: form.billingNotes.trim() || null,
         isDefault: form.isDefault,
     };
 };
+
+export function addressFieldKey(field: string): string {
+    return field === "divisionId" ? "division" : field === "districtId" ? "district" : field;
+}
+
+export function resolveCheckoutAddressId<T extends { id: string; isDefault: boolean }>(addresses: T[], selected: string | null): string | null {
+    return addresses.some(address => address.id === selected) ? selected : (addresses.find(address => address.isDefault) ?? addresses[0])?.id ?? null;
+}
 
 export function validateBuyerAddressForm(form: BuyerAddressFormState) {
     const fieldErrors: Record<string, string> = {};
@@ -58,7 +66,7 @@ export function validateBuyerAddressForm(form: BuyerAddressFormState) {
     const result = buyerAddressSchema.safeParse(dto);
     if (!result.success) {
         for (const issue of result.error.issues) {
-            const field = issue.path[0] as string;
+            const field = addressFieldKey(String(issue.path[0] ?? ""));
             fieldErrors[field] = issue.message;
         }
     }

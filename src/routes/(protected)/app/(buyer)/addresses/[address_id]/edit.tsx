@@ -3,11 +3,11 @@ import { reconcile } from "solid-js";
 import { useNavigate, action, useAction, useParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
-import { updateAddress, invalidateAddresses, getAddressById } from "~/lib/api/endpoints/buyer/address.api";
+import { updateAddress, invalidateAllAddresses, getAddressById } from "~/lib/api/endpoints/buyer/address.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
-import type { buildBuyerAddressDto } from "~/lib/addresses/buyer-address-form";
+import { addressFieldKey, type buildBuyerAddressDto } from "~/lib/addresses/buyer-address-form";
 import { BuyerAddressForm } from "../components/BuyerAddressForm";
 import { useBuyerAddressForm } from "../components/useBuyerAddressForm";
 import { AddressSkeleton } from "../components";
@@ -21,7 +21,6 @@ const updateAddressAction = action(async (input: UpdateAddressActionData) => {
     "use server";
     try {
         await updateAddress(input.id, input.data);
-        invalidateAddresses();
         return { success: true };
     } catch (error) {
         const { statusCode, message, validationErrors } = normalizeApiError(error, "Failed to update address");
@@ -74,9 +73,10 @@ const EditAddressPage: Component = () => {
         setIsSubmitting(true);
         try {
             const result = await updateAddressTriggerAction(...args);
-            if (!result) return;
+            if (!result) { toaster.error(t("common.error")); return; }
 
             if (result.success === true) {
+                await invalidateAllAddresses();
                 toaster.success(t("buyer.addresses.form.updateSuccess"));
                 navigate("/app/addresses");
             } else if (result.success === false && result.error) {
@@ -84,7 +84,7 @@ const EditAddressPage: Component = () => {
                 if (err.statusCode === 400 && err.validationErrors) {
                     const fieldErrors: Record<string, string> = {};
                     for (const ve of err.validationErrors) {
-                        fieldErrors[ve.field] = ve.message;
+                        fieldErrors[addressFieldKey(ve.field)] = ve.message;
                     }
                     setErrors(reconcile(fieldErrors));
                     toaster.error(t("buyer.addresses.form.validationError"));

@@ -7,7 +7,7 @@ import { getAddresses } from "~/lib/api/endpoints/buyer/address.api";
 import { calculatePriceBreakdown } from "~/lib/api/endpoints/buyer/checkout.api";
 import { placeOrderAction } from "./actions";
 import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
-import type { Address } from "~/lib/api/types/address.types";
+import { resolveCheckoutAddressId } from "~/lib/addresses/buyer-address-form";
 import {
   MAX_ORDER_NOTES_LENGTH,
   type PaymentMethod,
@@ -39,7 +39,6 @@ export function useCheckout() {
   const [orderNotes, setOrderNotes] = createSignal("");
   const [isPlacingOrder, setIsPlacingOrder] = createSignal(false);
   let placementInFlight = false;
-  const [addressInitialized, setAddressInitialized] = createSignal(false);
 
   const activePaymentMethods = createMemo(
     () => getActivePaymentMethods(),
@@ -72,11 +71,12 @@ export function useCheckout() {
 
   const addresses = createMemo(() => getAddresses({ type: "shipping" }), { deferStream: true });
 
-  createEffect(() => [addresses(), selectedAddressId(), addressInitialized()] as const, ([addrList, selected, initialized]) => {
-    if (addrList && addrList.length > 0 && !selected && !initialized) {
-      const defaultAddr = addrList.find((address: Address) => address.isDefault) ?? addrList[0];
-      setSelectedAddressId(defaultAddr.id);
-      setAddressInitialized(true);
+  createEffect(() => [addresses(), selectedAddressId()] as const, ([addrList, selected]) => {
+    if (!addrList) return;
+    const next = resolveCheckoutAddressId(addrList, selected);
+    if (next !== selected) {
+      setSelectedAddressId(next);
+      if (selected !== null) setCurrentStep("address");
     }
   });
 
@@ -99,7 +99,8 @@ export function useCheckout() {
 
   const canPlaceOrder = createMemo(
     () =>
-      selectedAddressId() !== null &&
+      !isPending(addresses) &&
+      (addresses()?.some(address => address.id === selectedAddressId()) ?? false) &&
       selectedItems().length > 0 &&
       !isPending(priceBreakdown) &&
       breakdown() !== undefined &&

@@ -6,7 +6,7 @@ import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
     deleteAddress,
-    invalidateAddresses,
+    invalidateAllAddresses,
     setDefaultAddress,
 } from "~/lib/api/endpoints/buyer/address.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
@@ -32,7 +32,6 @@ const deleteAddressAction = action(async (input: DeleteAddressActionData) => {
     "use server";
     try {
         await deleteAddress(input.id);
-        invalidateAddresses();
         return { success: true };
     } catch (error) {
         const { statusCode, message } = normalizeApiError(error, "Failed to delete address");
@@ -44,7 +43,6 @@ const setDefaultAddressAction = action(async (input: { id: string }) => {
     "use server";
     try {
         await setDefaultAddress(input.id);
-        invalidateAddresses();
         return { success: true };
     } catch (error) {
         const { statusCode, message } = normalizeApiError(error, "Failed to set default address");
@@ -73,9 +71,10 @@ const AddressesPage: Component = () => {
         setMutationPending(true);
         try {
             const result = await deleteAddressTriggerAction(...args);
-            if (!result) return;
+            if (!result) { toaster.error(t("common.error")); return; }
 
             if (result.success === true) {
+                await invalidateAllAddresses();
                 toaster.success("Address deleted successfully");
             } else if (result.success === false && result.error) {
                 toaster.error(result.error.message || "Failed to delete address");
@@ -92,9 +91,10 @@ const AddressesPage: Component = () => {
         setMutationPending(true);
         try {
             const result = await setDefaultTriggerAction(...args);
-            if (!result) return;
+            if (!result) { toaster.error(t("common.error")); return; }
 
             if (result.success === true) {
+                await invalidateAllAddresses();
                 toaster.success("Default address updated");
             } else if (result.success === false && result.error) {
                 toaster.error(result.error.message || "Failed to set default address");

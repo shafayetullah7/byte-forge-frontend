@@ -40,14 +40,18 @@ export function useBuyerAddressForm(t: Translator) {
     );
 
     const handleDivisionChange = (id: string) => {
-        setForm((draft) => { draft["divisionId"] = id; });
-        setForm((draft) => { draft["districtId"] = ""; });
+        setForm((draft) => { draft["divisionId"] = id; draft["districtId"] = ""; });
+        setErrors((draft) => { draft["division"] = undefined; draft["district"] = undefined; });
     };
 
     const validate = () => {
         const { dto, fieldErrors } = validateBuyerAddressForm(form);
+        const division = selectedDivision();
+        if (dto && (!division || !division.districts.some(district => district.id === dto.districtId))) {
+            fieldErrors.district = "buyer.addresses.validation.districtRequired";
+        }
         setErrors(reconcile(fieldErrors));
-        return dto;
+        return Object.keys(fieldErrors).length ? null : dto;
     };
 
     return { form, setForm, errors, setErrors, getErrorMessage, handleInput, divisions, districtOptions, handleDivisionChange, validate };

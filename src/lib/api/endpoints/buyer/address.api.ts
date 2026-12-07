@@ -1,5 +1,8 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { addressIdSchema, addressListParamsSchema, validateAddressRequest } from "~/lib/addresses/address-contract";
+import { createAddressRequestSchema, updateAddressRequestSchema } from "~/schemas/buyer-address.schema";
+import { calculatePriceBreakdown } from "./checkout.api";
 import { loadAddressList, type AddressPage } from "./address-list";
 import type {
   Address,
@@ -23,7 +26,7 @@ export const getAddresses = query(
     "use server";
     return loadAddressList((pageParams) =>
       fetcher<AddressPage>(BASE_PATH, { params: { ...pageParams }, unwrapData: false }),
-      params,
+      validateAddressRequest(addressListParamsSchema, params ?? {}),
     );
   },
   "buyer-addresses"
@@ -35,7 +38,7 @@ export const getAddresses = query(
 export const getAddressById = query(
   async (id: string): Promise<Address> => {
     "use server";
-    return fetcher<Address>(`${BASE_PATH}/${id}`);
+    return fetcher<Address>(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}`);
   },
   "buyer-address-by-id"
 );
@@ -47,7 +50,7 @@ export const getAddressById = query(
 /**
  * Invalidate addresses list cache
  */
-export const invalidateAddresses = () => revalidate(getAddresses.keyFor());
+export const invalidateAddresses = () => revalidate(getAddresses.key);
 
 /**
  * Invalidate a specific address cache
@@ -71,12 +74,11 @@ export const invalidateAllAddresses = () => {
  */
 export const createAddress = async (
   data: CreateAddressRequest
-): Promise<Address> => {
-  const result = await fetcher<Address>(BASE_PATH, {
+): Promise<Omit<Address, "city" | "state">> => {
+  const result = await fetcher<Omit<Address, "city" | "state">>(BASE_PATH, {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify(validateAddressRequest(createAddressRequestSchema, data)),
   });
-  invalidateAddresses();
   return result;
 };
 
@@ -86,13 +88,11 @@ export const createAddress = async (
 export const updateAddress = async (
   id: string,
   data: UpdateAddressRequest
-): Promise<Address> => {
-  const result = await fetcher<Address>(`${BASE_PATH}/${id}`, {
+): Promise<Omit<Address, "city" | "state">> => {
+  const result = await fetcher<Omit<Address, "city" | "state">>(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}`, {
     method: "PATCH",
-    body: JSON.stringify(data),
+    body: JSON.stringify(validateAddressRequest(updateAddressRequestSchema, data)),
   });
-  invalidateAddresses();
-  invalidateAddressById(id);
   return result;
 };
 
@@ -100,23 +100,19 @@ export const updateAddress = async (
  * Delete an address
  */
 export const deleteAddress = async (id: string): Promise<void> => {
-  await fetcher(`${BASE_PATH}/${id}`, {
+  await fetcher(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}`, {
     method: "DELETE",
     responseType: "void",
   });
-  invalidateAddresses();
-  invalidateAddressById(id);
 };
 
 /**
  * Set an address as the default
  */
-export const setDefaultAddress = async (id: string): Promise<Address> => {
-  const result = await fetcher<Address>(`${BASE_PATH}/${id}/default`, {
+export const setDefaultAddress = async (id: string): Promise<Omit<Address, "city" | "state">> => {
+  const result = await fetcher<Omit<Address, "city" | "state">>(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}/default`, {
     method: "PATCH",
   });
-  invalidateAddresses();
-  invalidateAddressById(id);
   return result;
 };
 
