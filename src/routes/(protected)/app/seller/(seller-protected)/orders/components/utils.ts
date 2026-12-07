@@ -5,14 +5,7 @@ export function formatPrice(value: string | number | null | undefined): string {
   return `৳${amount.toLocaleString("en-BD", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+export { formatDate } from "~/lib/utils/date-format";
 
 export function formatDateTime(dateStr: string): string {
   return new Date(dateStr).toLocaleString("en-US", {

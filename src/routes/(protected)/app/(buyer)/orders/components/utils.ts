@@ -55,14 +55,7 @@ export function formatTotal(total: string): string {
   return `\u09f3${parseFloat(total).toFixed(2)}`;
 }
 
-export function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+export { formatDate } from "~/lib/utils/date-format";
 
 export function getOrderItemsPreview(items: { productName: string }[]): string {
   if (items.length === 0) return "";

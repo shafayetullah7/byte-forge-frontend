@@ -3,11 +3,10 @@ import type { Translator } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
 import type { PlantStatus } from "~/lib/api/types/seller.types";
-import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import type { TagGroupOption } from "~/components/ui/TagMultiSelect";
 import type { CategoryOption } from "~/components/seller/CategorySearchSelect";
-import { SORT_OPTIONS } from "../../components/utils";
+import { SORT_OPTIONS, computeStats } from "../../components/utils";
 import { getStatusLabel } from "../[plantId]/utils";
 import { buildSellerPlantFilter } from "~/lib/plants/seller-plant-filter";
 
@@ -130,15 +129,7 @@ export function useSellerPlantListing(t: Translator) {
   const totalPages = createMemo(() => meta()?.pages ?? 1);
   const totalItems = createMemo(() => meta()?.total ?? 0);
 
-  const stats = createMemo(() => {
-    const allItems = statsData()?.data ?? [];
-    return {
-      total: allItems.length,
-      active: allItems.filter((p) => p.status === PRODUCT_STATUS.ACTIVE).length,
-      draft: allItems.filter((p) => p.status === PRODUCT_STATUS.DRAFT).length,
-      archived: allItems.filter((p) => p.status === PRODUCT_STATUS.ARCHIVED).length,
-    };
-  });
+  const stats = createMemo(() => computeStats(statsData()?.data));
 
   const handleFilterChange = (setter: (val: string) => void, value: string) => {
     setter(value);
