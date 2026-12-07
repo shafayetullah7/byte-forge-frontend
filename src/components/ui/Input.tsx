@@ -15,41 +15,45 @@ export interface InputProps extends Omit<JSX.InputHTMLAttributes<HTMLInputElemen
   label?: string;
   error?: string;
   size?: FieldSize;
+  maxLength?: number;
+  minLength?: number;
 }
 
 export default function Input(props: InputProps) {
   const local = props;
   const others = () => {
-    const { label, error, class: _class, required, maxLength, size, ...attributes } = props;
+    const { label, error, class: _class, required, maxLength, minLength, maxlength, minlength, size, id, onInput, ...attributes } = props;
     return attributes;
   };
 
-  const inputId = createUniqueId();
+  const generatedId = createUniqueId();
+  const inputId = () => local.id ?? generatedId;
+  const maxLength = () => local.maxLength ?? local.maxlength;
+  const minLength = () => local.minLength ?? local.minlength;
   const size = () => local.size ?? "md";
 
   const charCount = createMemo(() => {
     const val = props.value ?? "";
-    return local.maxLength ? `${String(val).length}/${local.maxLength}` : "";
+    return maxLength() ? `${String(val).length}/${maxLength()}` : "";
   });
 
   const isNearLimit = createMemo(() => {
     const val = props.value ?? "";
-    return local.maxLength ? (Number(local.maxLength) - String(val).length) <= 10 : false;
+    return maxLength() ? (Number(maxLength()) - String(val).length) <= 10 : false;
   });
 
-  const hasCounter = createMemo(() => !!local.maxLength);
+  const hasCounter = createMemo(() => !!maxLength());
 
-  const inputClass = () =>
-    fieldControlClass({
-      size: size(),
-      error: !!local.error,
-      class: `${hasCounter() ? "pr-20" : ""} ${local.class || ""}`.trim(),
-    });
+  const inputClass = () => [
+    fieldControlClass({ size: size(), error: !!local.error }),
+    hasCounter() && "pr-20",
+    local.class,
+  ];
 
   const handleInput = (e: InputEvent) => {
     const target = e.target as HTMLInputElement;
-    if (local.maxLength) {
-      const max = Number(local.maxLength);
+    if (maxLength()) {
+      const max = Number(maxLength());
       if (target.value.length > max) {
         target.value = target.value.slice(0, max);
       }
@@ -64,12 +68,12 @@ export default function Input(props: InputProps) {
     }
   };
 
-  const errorId = `${inputId}-error`;
+  const errorId = () => `${inputId()}-error`;
 
   return (
     <div class="w-full">
       <Show when={local.label}>
-        <label for={inputId} class={fieldLabelClass(size())}>
+        <label for={inputId()} class={fieldLabelClass(size())}>
           {local.label}
           <Show when={local.required}>
             <span class={fieldRequiredMark}>*</span>
@@ -78,12 +82,15 @@ export default function Input(props: InputProps) {
       </Show>
       <div class="relative">
         <input
-          id={inputId}
+          id={inputId()}
           class={inputClass()}
           {...others()}
+          required={local.required}
+          maxlength={maxLength()}
+          minlength={minLength()}
           onInput={onInputHandler}
-          aria-invalid={local.error ? "true" : "false"}
-          aria-describedby={local.error ? errorId : undefined}
+          aria-invalid={local.error ? "true" : (local["aria-invalid"] ?? "false")}
+          aria-describedby={local.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
         />
         <Show when={hasCounter()}>
           <span class={`${fieldCounter} ${isNearLimit() ? fieldCounterWarn : fieldCounterIdle}`}>
@@ -92,7 +99,7 @@ export default function Input(props: InputProps) {
         </Show>
       </div>
       <Show when={local.error}>
-        <p id={errorId} class={fieldError} role="alert">
+        <p id={errorId()} class={fieldError} role="alert">
           {local.error}
         </p>
       </Show>

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
+import { For, Show, createUniqueId } from "solid-js";
 import {
   fieldControlClass,
   fieldError,
@@ -29,10 +29,8 @@ export function Select(props: SelectProps) {
     const { label, options, error, class: _class, value, id, placeholder, required, size, ...attributes } = props;
     return attributes;
   };
-  const labelId = () => local.label
-    ? local.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")
-    : "select";
-  const id = () => local.id || `select-${labelId()}`;
+  const generatedId = createUniqueId();
+  const id = () => local.id ?? generatedId;
   const errorId = () => `${id()}-error`;
   const size = () => local.size ?? "md";
 
@@ -50,11 +48,10 @@ export function Select(props: SelectProps) {
         {...rest()}
         id={id()}
         value={local.value ?? ""}
-        class={fieldControlClass({
-          size: size(),
-          error: !!local.error,
-          class: local.class,
-        })}
+        class={[fieldControlClass({ size: size(), error: !!local.error }), local.class]}
+        required={local.required}
+        aria-invalid={local.error ? "true" : (local["aria-invalid"] ?? "false")}
+        aria-describedby={local.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
       >
         <option value="" disabled>
           {local.placeholder || "Select an option"}
@@ -64,7 +61,7 @@ export function Select(props: SelectProps) {
         </For>
       </select>
       <Show when={local.error}>
-        <p id={errorId()} class={fieldError}>
+        <p id={errorId()} class={fieldError} role="alert">
           {local.error}
         </p>
       </Show>
