@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { subscriptionCouponSchema, subscriptionCheckoutSchema, subscriptionInvoiceParamsSchema, subscriptionCheckoutResponseSchema, subscriptionPortalResponseSchema, validateSubscriptionRequest, validateSubscriptionSession } from "~/lib/subscription/subscription-contract";
 import type {
   CreateSubscriptionCheckoutPayload,
   ListSubscriptionInvoicesParams,
@@ -28,7 +29,7 @@ export const getSellerSubscriptionInvoices = query(
   async (params?: ListSubscriptionInvoicesParams) => {
     "use server";
     return fetcher<SubscriptionInvoiceListResponse>(`${BASE_PATH}/invoices`, {
-      params: params as Record<string, string | number | undefined>,
+      params: validateSubscriptionRequest(subscriptionInvoiceParamsSchema, params ?? {}),
       unwrapData: false,
     });
   },
@@ -43,11 +44,10 @@ export async function redeemSellerSubscriptionCoupon(
     `${BASE_PATH}/coupon/redeem`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(validateSubscriptionRequest(subscriptionCouponSchema, payload)),
       unwrapData: false,
     },
   );
-  invalidateSellerSubscription();
   return response.data;
 }
 
@@ -59,12 +59,11 @@ export async function createSellerSubscriptionCheckout(
     `${BASE_PATH}/checkout`,
     {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(validateSubscriptionRequest(subscriptionCheckoutSchema, payload)),
       unwrapData: false,
     },
   );
-  invalidateSellerSubscription();
-  return response.data;
+  return validateSubscriptionSession(subscriptionCheckoutResponseSchema, response.data);
 }
 
 /** POST /user/seller/subscription/billing-portal (Phase 15). */
@@ -76,16 +75,11 @@ export async function createSellerSubscriptionBillingPortal(): Promise<Subscript
       unwrapData: false,
     },
   );
-  return response.data;
+  return validateSubscriptionSession(subscriptionPortalResponseSchema, response.data);
 }
 
-export const invalidateSellerSubscription = () => {
-  revalidate(getSellerSubscription.keyFor());
-  revalidate(getSellerSubscriptionInvoices.keyFor());
-};
+export const invalidateSellerSubscription = () =>
+  revalidate([getSellerSubscription.key, getSellerSubscriptionInvoices.key]);
 
-export const invalidateSellerSubscriptionInvoices = (
-  params?: ListSubscriptionInvoicesParams,
-) => {
-  revalidate(getSellerSubscriptionInvoices.keyFor(params));
-};
+export const invalidateSellerSubscriptionInvoices = (params?: ListSubscriptionInvoicesParams) =>
+  revalidate(params ? getSellerSubscriptionInvoices.keyFor(params) : getSellerSubscriptionInvoices.key);

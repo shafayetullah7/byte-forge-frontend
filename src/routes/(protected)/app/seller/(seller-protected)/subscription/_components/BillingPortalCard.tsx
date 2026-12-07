@@ -14,6 +14,7 @@ export function BillingPortalCard() {
   const [error, setError] = createSignal<string | null>(null);
 
   const handleOpenPortal = async () => {
+    if (loading()) return;
     setLoading(true);
     setError(null);
     try {
@@ -23,6 +24,10 @@ export function BillingPortalCard() {
         return;
       }
       const message = translateSubscriptionError(t, result?.error, "portal");
+      setError(message);
+      toaster.error(message);
+    } catch (cause) {
+      const message = translateSubscriptionError(t, cause instanceof Error ? cause.message : null, "portal");
       setError(message);
       toaster.error(message);
     } finally {
@@ -39,6 +44,7 @@ export function BillingPortalCard() {
         type="button"
         variant="secondary"
         loading={loading()}
+        disabled={loading()}
         onClick={handleOpenPortal}
       >
         {t("seller.subscription.portal.cta")}

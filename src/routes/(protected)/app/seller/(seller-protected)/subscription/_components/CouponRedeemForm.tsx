@@ -25,7 +25,7 @@ export function CouponRedeemForm(props: CouponRedeemFormProps) {
 
   const handleSubmit = async (event: Event) => {
     event.preventDefault();
-    if (props.disabled) return;
+    if (props.disabled || submitting()) return;
 
     const trimmed = code().trim().toUpperCase();
     if (!trimmed) {
@@ -40,11 +40,13 @@ export function CouponRedeemForm(props: CouponRedeemFormProps) {
       if (result?.success) {
         setCode("");
         props.onRedeemed?.(result.data);
-        invalidateSellerSubscription();
+        await Promise.allSettled([Promise.resolve().then(invalidateSellerSubscription)]);
         toaster.success(t("seller.subscription.coupon.redeemed"));
         return;
       }
       setError(translateSubscriptionError(t, result?.error, "coupon"));
+    } catch (cause) {
+      setError(translateSubscriptionError(t, cause instanceof Error ? cause.message : null, "coupon"));
     } finally {
       setSubmitting(false);
     }
@@ -78,7 +80,7 @@ export function CouponRedeemForm(props: CouponRedeemFormProps) {
           variant="primary"
           class="w-full sm:w-auto"
           loading={submitting()}
-          disabled={props.disabled}
+          disabled={props.disabled || submitting()}
         >
           {t("seller.subscription.coupon.redeem")}
         </Button>

@@ -35,7 +35,9 @@ export function PlanSelector(props: PlanSelectorProps) {
   };
 
   const handleCheckout = async () => {
-    if (!props.selectedPlanId) {
+    if (loading()) return;
+    const plan = selectedPlan();
+    if (!plan) {
       setError(t("seller.subscription.checkout.selectPlan"));
       return;
     }
@@ -43,12 +45,16 @@ export function PlanSelector(props: PlanSelectorProps) {
     setLoading(true);
     setError(null);
     try {
-      const result = await checkoutAction({ planId: props.selectedPlanId });
+      const result = await checkoutAction({ planId: plan.id });
       if (result?.success) {
         window.location.href = result.data.url;
         return;
       }
       const message = translateSubscriptionError(t, result?.error, "checkout");
+      setError(message);
+      toaster.error(message);
+    } catch (cause) {
+      const message = translateSubscriptionError(t, cause instanceof Error ? cause.message : null, "checkout");
       setError(message);
       toaster.error(message);
     } finally {
@@ -87,6 +93,7 @@ export function PlanSelector(props: PlanSelectorProps) {
                 <button
                   type="button"
                   role="radio"
+                  disabled={loading()}
                   aria-checked={selected() ? "true" : "false"}
                   class={["text-left rounded-2xl border-2 p-5 transition-standard", selected()
                       ? "border-forest-500 bg-forest-50 dark:bg-forest-900/30 shadow-sm"
@@ -143,7 +150,7 @@ export function PlanSelector(props: PlanSelectorProps) {
             type="button"
             variant="primary"
             loading={loading()}
-            disabled={!props.selectedPlanId}
+            disabled={loading() || !selectedPlan()}
             onClick={handleCheckout}
           >
             {checkoutLabel()}

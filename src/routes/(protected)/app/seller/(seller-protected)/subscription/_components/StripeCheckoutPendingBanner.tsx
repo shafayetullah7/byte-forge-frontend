@@ -3,8 +3,8 @@ import { useI18n } from "~/i18n";
 import {
   getSellerSubscription,
   invalidateSellerSubscription,
+  invalidateSellerSubscriptionInvoices,
 } from "~/lib/api/endpoints/seller/subscription.api";
-import type { SellerSubscription } from "~/lib/api/types/seller/subscription.types";
 import {
   clearStripeCheckoutPending,
   isStripeCheckoutPending,
@@ -15,7 +15,7 @@ const POLL_TIMEOUT_MS = 45000;
 
 export interface StripeCheckoutPendingBannerProps {
   isActive: boolean;
-  onActivated?: (subscription: SellerSubscription) => void;
+  checkoutReturned: boolean;
 }
 
 export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerProps) {
@@ -23,7 +23,7 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
   const [pending, setPending] = createSignal(false);
   const [timedOut, setTimedOut] = createSignal(false);
 
-  createEffect(() => props.isActive, (active) => {
+  createEffect(() => [props.isActive, props.checkoutReturned] as const, ([active, returned]) => {
     if (typeof window === "undefined") return;
     if (active) {
       if (isStripeCheckoutPending()) {
@@ -34,7 +34,7 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
       return;
     }
 
-    if (!isStripeCheckoutPending()) {
+    if (!returned && !isStripeCheckoutPending()) {
       setPending(false);
       return;
     }
@@ -49,13 +49,14 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
     const poll = async () => {
       if (cancelled || props.isActive) return;
 
-      invalidateSellerSubscription();
       try {
+        invalidateSellerSubscription();
         const subscription = await getSellerSubscription();
         if (cancelled || props.isActive) return;
         if (subscription.active) {
           clearStripeCheckoutPending();
-          props.onActivated?.(subscription);
+          invalidateSellerSubscriptionInvoices();
+          invalidateSellerSubscription();
           setPending(false);
           setTimedOut(false);
           return;

@@ -4,7 +4,6 @@ import { BankIcon } from "~/components/icons";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { useI18n } from "~/i18n";
 import { getSellerSubscription, getSellerSubscriptionInvoices } from "~/lib/api/endpoints/seller/subscription.api";
-import type { SellerSubscription } from "~/lib/api/types/seller/subscription.types";
 import { SubscriptionStatusCard } from "./_components/SubscriptionStatusCard";
 import { CouponRedeemForm } from "./_components/CouponRedeemForm";
 import { PlanSelector } from "./_components/PlanSelector";
@@ -24,11 +23,8 @@ export const route = {
 
 export default function SellerSubscriptionPage() {
   const { t } = useI18n();
-  const subscriptionQuery = createMemo(() => getSellerSubscription(), { deferStream: true });
-  const [subscriptionOverride, setSubscriptionOverride] = createSignal<SellerSubscription | null>(
-    null,
-  );
-  const subscription = createMemo(() => subscriptionOverride() ?? subscriptionQuery());
+  const subscription = createMemo(() => getSellerSubscription(), { deferStream: true });
+  const [checkoutReturned, setCheckoutReturned] = createSignal(false);
   const [selectedPlanId, setSelectedPlanId] = createSignal<string | null>(null);
 
   const purchasablePlans = createMemo(() => {
@@ -49,7 +45,7 @@ export default function SellerSubscriptionPage() {
 
   return (
     <div class="mx-auto max-w-4xl p-6 space-y-6">
-      <CheckoutReturnBanner />
+      <CheckoutReturnBanner onReturn={setCheckoutReturned} />
 
       <div class="flex items-start gap-4">
         <div class="p-3 rounded-2xl bg-forest-100 dark:bg-forest-800 text-forest-700 dark:text-forest-200">
@@ -87,12 +83,11 @@ export default function SellerSubscriptionPage() {
               <div class="space-y-6">
                 <StripeCheckoutPendingBanner
                   isActive={data().active}
-                  onActivated={setSubscriptionOverride}
+                  checkoutReturned={checkoutReturned()}
                 />
                 <SubscriptionStatusCard subscription={data()} />
                 <CouponRedeemForm
                   disabled={data().active}
-                  onRedeemed={setSubscriptionOverride}
                 />
 
                 <Show when={data().billingProvider === "STRIPE"}>
