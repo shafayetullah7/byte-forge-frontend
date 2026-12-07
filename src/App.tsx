@@ -19,7 +19,6 @@ function getInitialLocale(): Locale {
     }
   } else {
     // Client-side: parse document.cookie
-    // Simple regex fallback if vinxi/http isn't available on client (it usually isn't)
     const match = document.cookie.match(new RegExp("(^| )locale=([^;]+)"));
     const cookieLocale = match ? match[2] : null;
     return (cookieLocale as Locale) || "en";

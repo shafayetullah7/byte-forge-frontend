@@ -43,7 +43,10 @@ try {
 }
 const report = { direct, solidVersions, legacyPackages, legacySourceReferences: sourceAudit.stdout.trim().split("\n").filter(Boolean), security };
 console.log(JSON.stringify(report, null, 2));
-// This baseline intentionally records peer/advisory findings before remediation.
-if (solidVersions.some(version => !version.startsWith("2.0.5")) || solidVersions.length === 0 || legacyPackages.length || sourceAudit.status === 0) {
-  console.warn("Dependency baseline found unresolved framework compatibility references.");
+// Prevent framework regressions; security advisories remain reported separately
+// until the dependency remediation phase establishes a clean security baseline.
+const expectedSolidVersion = pkg.dependencies["solid-js"];
+if (solidVersions.length !== 1 || solidVersions[0] !== expectedSolidVersion || legacyPackages.length || sourceAudit.status === 0) {
+  console.error("Framework dependency audit failed: expected exactly Solid " + expectedSolidVersion + " with no legacy framework packages or imports.");
+  process.exitCode = 1;
 }
