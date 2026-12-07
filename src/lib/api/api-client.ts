@@ -198,7 +198,7 @@ export async function fetcher<T>(
   }
 
   // 1. SSR Context & Cookie Injection
-  let event: any;
+  let event: ReturnType<typeof getRequestEvent>;
   if (import.meta.env.SSR) {
     const { getRequestEvent } = await import("@solidjs/web");
     try {

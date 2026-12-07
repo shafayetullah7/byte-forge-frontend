@@ -1,3 +1,4 @@
+import type { Component } from "solid-js";
 import type { ProductFilter } from "~/lib/api/types/seller.types";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
 import type { ProductType } from "~/lib/api/types/seller.types";
@@ -10,7 +11,7 @@ import {
 export interface ProductTypeConfig {
   type: ProductType;
   nameKey: string;
-  icon: any;
+  icon: Component<{ class?: string }>;
   href: string;
   color: string;
   bgColor: string;

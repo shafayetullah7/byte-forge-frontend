@@ -1,3 +1,4 @@
+import type { Translator } from "~/i18n";
 import { PRODUCT_STATUS, PRODUCT_TYPE, type ProductStatus, type ProductType } from "~/lib/api/types/seller.types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -40,7 +41,7 @@ export function getProductTypeColor(type: ProductType): { bg: string; text: stri
   return colors[type];
 }
 
-export function getInventoryLabel(count: number, threshold = 10, t?: (key: string, ...args: any[]) => string): { label: string; variant: "forest" | "cream" | "terracotta" } {
+export function getInventoryLabel(count: number, threshold = 10, t?: Translator): { label: string; variant: "forest" | "cream" | "terracotta" } {
   if (count === 0) return { label: t ? t("seller.products.inventoryDetail.inventoryStatus.outOfStock") : "Out of Stock", variant: "terracotta" };
   if (count <= threshold) return { label: t ? t("seller.products.inventoryDetail.inventoryStatus.lowStock", count) : `Low Stock (${count})`, variant: "cream" };
   return { label: t ? t("seller.products.inventoryDetail.inventoryStatus.inStock", count) : `In Stock (${count})`, variant: "forest" };
@@ -95,7 +96,7 @@ export function getOrderStatusLabel(status: string): string {
   return labels[status] || status;
 }
 
-export function getStockMovementTypeLabel(type: string, t?: (key: string, ...args: any[]) => string): string {
+export function getStockMovementTypeLabel(type: string, t?: Translator): string {
   const labels: Record<string, string> = {
     INITIAL_STOCK: "Initial Stock",
     RESTOCK: "Restock",
@@ -110,7 +111,7 @@ export function getStockMovementTypeLabel(type: string, t?: (key: string, ...arg
     TRANSFER_IN: "Transfer In",
   };
   if (t) {
-    const translated = t(`seller.products.inventoryDetail.movementType.${type}` as any);
+    const translated = t(`seller.products.inventoryDetail.movementType.${type}`);
     return translated !== `seller.products.inventoryDetail.movementType.${type}` ? translated : (labels[type] || type);
   }
   return labels[type] || type;

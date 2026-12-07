@@ -6,7 +6,7 @@ import { MapPinIcon, PencilIcon, HashIcon, CheckIcon } from "~/components/icons"
 
 interface AddressCardProps {
   address: ShopAddress | null;
-  onSave?: (data: any) => Promise<any>;
+  onSave?: (data: UpdateAddressDto) => Promise<unknown>;
   isSaving?: boolean;
   shouldClose?: boolean;
   onClose?: () => void;

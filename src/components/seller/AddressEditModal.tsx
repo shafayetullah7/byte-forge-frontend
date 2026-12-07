@@ -12,7 +12,7 @@ import { BANGLADESH } from "~/data/bangladesh-addresses";
 export interface AddressEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: UpdateAddressDto) => Promise<any>;
+  onSave: (data: UpdateAddressDto) => Promise<unknown>;
   address: ShopAddress | null;
   isSaving?: boolean;
 }

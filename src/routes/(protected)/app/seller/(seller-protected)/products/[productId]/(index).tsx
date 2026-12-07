@@ -1,4 +1,4 @@
-import { For, createMemo } from "solid-js";
+import { For, createMemo, type Component } from "solid-js";
 import { Errored } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
@@ -14,7 +14,7 @@ import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { useI18n } from "~/i18n";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
-const ORDER_STATUS_ICONS: Record<string, any> = {
+const ORDER_STATUS_ICONS: Partial<Record<string, Component<{ class?: string }>>> = {
   DELIVERED: CheckCircleIcon,
   SHIPPED: ArrowTopRightOnSquareIcon,
   CANCELLED: XCircleIcon,
