@@ -1,15 +1,16 @@
 import type { PlantVariantForm } from "~/lib/types/plant-form";
 import type { Translator } from "~/i18n";
+import { hasInvalidVariantPrice, hasExactlyOneBaseVariant } from "./variant-validation";
 
 export function collectVariantWarnings(variants: PlantVariantForm[], t: Translator): string[] {
   const missing: string[] = [];
   if (variants.length === 0) missing.push(t("seller.products.newPlant.atLeastOneVariant"));
   variants.forEach((variant, index) => {
-    if (variant.price === "" || variant.price <= 0) {
+    if (hasInvalidVariantPrice(variant.price)) {
       missing.push(`${t("seller.products.newPlant.variantTitle")} #${index + 1}: ${t("seller.products.newPlant.priceRequired")}`);
     }
   });
-  if (variants.length > 1 && variants.filter(variant => variant.isBase).length !== 1) {
+  if (variants.length > 1 && !hasExactlyOneBaseVariant(variants)) {
     missing.push(t("seller.products.newPlant.exactlyOneBase"));
   }
   return missing;

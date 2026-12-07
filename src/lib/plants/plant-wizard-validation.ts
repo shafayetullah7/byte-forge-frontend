@@ -1,4 +1,5 @@
 import type { PlantFormState } from "~/lib/types/plant-form";
+import { hasInvalidVariantPrice, hasExactlyOneBaseVariant } from "./variant-validation";
 
 export type FormErrors = Record<string, string>;
 
@@ -28,12 +29,10 @@ export function collectPlantValidationErrors(form: PlantFormState, effectiveSlug
   if (!form.plantDetails.categoryId.trim()) newErrors["categoryId"] = t("seller.products.newPlant.categoryRequired");
 
   if (form.variants.length === 0) newErrors["variants"] = t("seller.products.newPlant.atLeastOneVariant");
-  let baseCount = 0;
   form.variants.forEach((v, i) => {
-    if (v.isBase) baseCount++;
-    if (v.price === "" || v.price <= 0) newErrors[`variants.${i}.price`] = t("seller.products.newPlant.priceRequired");
+    if (hasInvalidVariantPrice(v.price)) newErrors[`variants.${i}.price`] = t("seller.products.newPlant.priceRequired");
   });
-  if (baseCount !== 1) newErrors["baseVariant"] = t("seller.products.newPlant.exactlyOneBase");
+  if (!hasExactlyOneBaseVariant(form.variants)) newErrors["baseVariant"] = t("seller.products.newPlant.exactlyOneBase");
 
   if (!form.plantDetails.lightRequirement) newErrors["lightRequirement"] = t("seller.products.newPlant.lightRequired");
   if (!form.plantDetails.wateringFrequency) newErrors["wateringFrequency"] = t("seller.products.newPlant.wateringRequired");
