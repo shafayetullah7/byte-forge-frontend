@@ -174,28 +174,48 @@ jobs:
             npm view "$pkg@latest" version peerDependencies engines --json
           done
       - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
+      - name: Verify styling dependencies independently of Solid
+        timeout-minutes: 5
+        run: |
+          fixture="$RUNNER_TEMP/styling-fixture"
+          mkdir -p "$fixture"
+          cp -R src "$fixture/src"
+          cp scripts/verify-styling-fixture.mjs "$fixture/verify-styling-fixture.mjs"
+          cd "$fixture"
+          cat > package.json <<'JSON'
+          {
+            "name": "byteforge-styling-fixture",
+            "private": true,
+            "type": "module",
+            "packageManager": "pnpm@12.27.0",
+            "dependencies": {
+              "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+              "@fontsource/noto-sans-bengali": "5.3.1"
+            },
+            "devDependencies": {
+              "tailwindcss": "4.3.5",
+              "@tailwindcss/vite": "4.3.5",
+              "vite": "8.4.1"
+            }
+          }
+          JSON
+          printf 'minimumReleaseAgeStrict: true\n' > pnpm-workspace.yaml
+          pnpm install --lockfile-only --no-frozen-lockfile
+          test "$(cat pnpm-workspace.yaml)" = 'minimumReleaseAgeStrict: true'
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          node verify-styling-fixture.mjs
       - name: Verify baseline frozen install
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml
-      - name: Resolve matching Tailwind upgrade in disposable checkout
+      - name: Resolve matching styling upgrade in disposable checkout
         run: |
-          version="$(npm view tailwindcss@latest version)"
-          plugin_version="$(npm view @tailwindcss/vite@latest version)"
-          test "$version" = "$plugin_version"
-          node --input-type=module <<'JS'
-          import { execFileSync } from "node:child_process";
-          for (const pkg of ["tailwindcss", "@tailwindcss/vite"]) {
-            const metadata = JSON.parse(execFileSync("npm", ["view", pkg, "dist-tags", "time", "--json"], { encoding: "utf8" }));
-            const version = metadata["dist-tags"].latest;
-            const published = Date.parse(metadata.time[version]);
-            if (!Number.isFinite(published) || Date.now() - published < 86400000) throw Error(pkg + "@" + version + " is inside the 24-hour release-age window");
-          }
-          JS
-          pnpm add -D --save-exact --lockfile-only "tailwindcss@$version" "@tailwindcss/vite@$version"
+          pnpm add -D --save-exact --lockfile-only tailwindcss@4.3.5 @tailwindcss/vite@4.3.5
+          pnpm add --save-exact --lockfile-only @fontsource-variable/plus-jakarta-sans@5.3.1 @fontsource/noto-sans-bengali@5.3.1
           git diff --exit-code -- pnpm-workspace.yaml
           pnpm install --frozen-lockfile --strict-peer-dependencies
           pnpm list --depth=0
+          node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/styling-audit" --enforce
       - name: Build and verify styling candidate
         env:
           VITE_API_BASE_URL: http://127.0.0.1:3005
