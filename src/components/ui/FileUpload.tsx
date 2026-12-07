@@ -1,4 +1,4 @@
-import { Component, Show, createSignal } from "solid-js";
+import { Component, Show, createSignal, onCleanup } from "solid-js";
 import { fieldLabel, fieldRequiredMark } from "./field-styles";
 
 export interface FileUploadProps {
@@ -81,8 +81,17 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
     const [localPreview, setLocalPreview] = createSignal<string | null>(null);
     let fileInputRef: HTMLInputElement | undefined;
 
-    const previewUrl = () => props.preview ?? localPreview();
-    const hasFile = () => !!(props.preview || props.fileName || localPreview());
+    // A supplied preview (including null) is authoritative, never a speculative blob.
+    const controlled = () => props.preview !== undefined || props.fileName !== undefined;
+    const previewUrl = () => controlled() ? props.preview ?? null : localPreview();
+    const hasFile = () => !!(previewUrl() || props.fileName);
+    const busy = () => Boolean(props.disabled || props.isUploading || props.isDeleting);
+    const clearLocalPreview = () => {
+        const url = localPreview();
+        if (url) URL.revokeObjectURL(url);
+        setLocalPreview(null);
+    };
+    onCleanup(() => { const url = localPreview(); if (url) URL.revokeObjectURL(url); });
 
     /**
      * Clear the file input value to allow re-selecting the same file
@@ -98,7 +107,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
         const input = e.currentTarget;
         const file = input.files?.[0];
 
-        if (file) {
+        if (file && !busy()) {
             // Validate file size if maxSizeMB is provided
             if (props.maxSizeMB && file.size > props.maxSizeMB * 1024 * 1024) {
                 alert(`File size exceeds maximum allowed size of ${props.maxSizeMB}MB`);
@@ -107,7 +116,8 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
             }
 
             // Create preview for local files
-            if (!props.preview) {
+            if (!controlled() && file.type.startsWith("image/")) {
+                clearLocalPreview();
                 const url = URL.createObjectURL(file);
                 setLocalPreview(url);
             }
@@ -118,10 +128,11 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
 
     const handleDelete = (e: MouseEvent) => {
         e.stopPropagation();
+        if (busy()) return;
         if (props.onDelete) {
             props.onDelete();
         }
-        setLocalPreview(null);
+        clearLocalPreview();
         // Clear the input value using ref to allow re-selecting the same file
         clearFileInput();
     };
@@ -164,7 +175,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                     <div class="flex items-center gap-4 p-4 bg-cream-50/50 dark:bg-forest-900/50 rounded-lg border border-cream-200 dark:border-forest-700">
                         {/* File Preview */}
                         <Show
-                            when={previewUrl()}
+                            when={previewUrl() && (!props.fileType || props.fileType.startsWith("image/"))}
                             fallback={
                                 // Non-image file preview (icon + filename)
                                 <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -209,7 +220,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                             <button
                                 type="button"
                                 onClick={handleDelete}
-                                disabled={props.isDeleting}
+                                disabled={busy()}
                                 class="w-8 h-8 flex items-center justify-center bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                                 title="Remove file"
                             >
@@ -230,7 +241,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                         accept={props.accept || "*/*"}
                         onChange={handleChange}
                         onClick={clearFileInput}
-                        disabled={props.disabled || props.isUploading}
+                        disabled={busy()}
                         class="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
                     />
                     <div

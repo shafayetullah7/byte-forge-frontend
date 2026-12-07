@@ -1,4 +1,4 @@
-import { Show, createMemo } from 'solid-js';
+import { Show, createMemo, createSignal } from 'solid-js';
 import { createStore } from 'solid-js';
 import { DocumentUploader } from './DocumentUploader';
 import Input from '~/components/ui/Input';
@@ -23,6 +23,8 @@ export interface VerificationFormProps {
 
 export function VerificationForm(props: VerificationFormProps) {
     const { t } = useI18n();
+    const [pendingUploads, setPendingUploads] = createSignal(0);
+    const onBusyChange = (busy: boolean) => setPendingUploads(value => Math.max(0, value + (busy ? 1 : -1)));
 
     // Form state using createStore - the SolidJS standard for complex state
     const [formState, setFormState] = createStore<VerificationFormData>({
@@ -102,7 +104,7 @@ export function VerificationForm(props: VerificationFormProps) {
     const handleSubmit = (e: Event) => {
         e.preventDefault();
 
-        if (props.isLoading || !isFormValid()) {
+        if (props.isLoading || pendingUploads() > 0 || !isFormValid()) {
             return;
         }
 
@@ -156,10 +158,12 @@ export function VerificationForm(props: VerificationFormProps) {
 
                 <DocumentUploader
                     label={t('seller.verification.tradeLicenseDocument')}
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    isLoading={props.isLoading}
+                    onBusyChange={onBusyChange}
                     uploadedMediaId={formState.tradeLicenseDocumentId || undefined}
                     onMediaChange={(id) => setFormState((draft) => { draft['tradeLicenseDocumentId'] = id || null; })}
-                    description="PDF or Image (JPG, PNG), max 10MB"
+                    description="PDF or Image (JPG, PNG), max 3 MiB"
                     required
                 />
                 <Show when={errors().tradeLicenseDocument}>
@@ -190,10 +194,12 @@ export function VerificationForm(props: VerificationFormProps) {
 
                 <DocumentUploader
                     label={t('seller.verification.tinDocument')}
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    isLoading={props.isLoading}
+                    onBusyChange={onBusyChange}
                     uploadedMediaId={formState.tinDocumentId || undefined}
                     onMediaChange={(id) => setFormState((draft) => { draft['tinDocumentId'] = id || null; })}
-                    description="TIN Certificate - PDF or Image, max 10MB"
+                    description="TIN Certificate - PDF or Image, max 3 MiB"
                 />
             </div>
 
@@ -213,10 +219,12 @@ export function VerificationForm(props: VerificationFormProps) {
 
                 <DocumentUploader
                     label={t('seller.verification.utilityBillDocument')}
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    isLoading={props.isLoading}
+                    onBusyChange={onBusyChange}
                     uploadedMediaId={formState.utilityBillDocumentId || undefined}
                     onMediaChange={(id) => setFormState((draft) => { draft['utilityBillDocumentId'] = id || null; })}
-                    description="Electricity/Water/Gas bill - PDF or Image, max 10MB"
+                    description="Electricity/Water/Gas bill - PDF or Image, max 3 MiB"
                 />
             </div>
 
@@ -257,7 +265,7 @@ export function VerificationForm(props: VerificationFormProps) {
                     type="submit"
                     variant="primary"
                     loading={props.isLoading}
-                    disabled={!isFormValid() || props.isLoading}
+                    disabled={!isFormValid() || props.isLoading || pendingUploads() > 0}
                     class="flex-1 sm:flex-none"
                 >
                     {props.isLoading ? t('seller.verification.submitting') : (props.isResubmission === true ? t('seller.verification.resubmit') : t('seller.verification.submitVerificationBtn'))}
@@ -267,7 +275,7 @@ export function VerificationForm(props: VerificationFormProps) {
                         type="button"
                         variant="outline"
                         onClick={props.onCancel}
-                        disabled={props.isLoading}
+                        disabled={props.isLoading || pendingUploads() > 0}
                         class="flex-1 sm:flex-none"
                     >
                         {t('common.cancel')}

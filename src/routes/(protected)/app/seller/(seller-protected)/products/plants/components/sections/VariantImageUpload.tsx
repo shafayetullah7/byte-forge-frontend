@@ -1,7 +1,8 @@
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { createSignal, For, Show } from "solid-js";
 import { useAction } from "@solidjs/router";
-import { uploadMediaAction } from "~/lib/media/media.actions";
+import { IMAGE_UPLOAD_TYPES, validateMediaFile } from "~/lib/media/media-contract";
+import { deleteMediaAction, uploadMediaAction } from "~/lib/media/media.actions";
 import { prepareImageForUpload } from "~/lib/media/prepare-image-for-upload";
 import { toaster } from "~/components/ui/Toast";
 import type { Translator } from "~/i18n";
@@ -16,17 +17,16 @@ export function VariantImageUpload(props: {
 }) {
   const [isUploading, setIsUploading] = createSignal(false);
   const uploadTrigger = useAction(uploadMediaAction);
+  const deleteTrigger = useAction(deleteMediaAction);
 
   const handleUpload = async (file: File) => {
     if (isUploading() || props.mediaIds.length >= 10) return;
     const variantId = props.variantId;
     setIsUploading(true);
     try {
+      if (!IMAGE_UPLOAD_TYPES.some(type => type === file.type)) throw new Error("Unsupported image type");
       const uploadFile = await prepareImageForUpload(file, { maxSizeMB: 3 });
-      if (uploadFile.size > 3 * 1024 * 1024) {
-        toaster.error(props.t("seller.products.newPlant.imageSizeError"));
-        return;
-      }
+      validateMediaFile(uploadFile, IMAGE_UPLOAD_TYPES);
 
       const formData = new FormData();
       formData.append("file", uploadFile);
@@ -45,6 +45,7 @@ export function VariantImageUpload(props: {
         };
       }));
       if (attached) toaster.success(props.t("seller.products.newPlant.imageUploaded"));
+      else await deleteTrigger({ id: result.data.id }).catch(() => undefined);
     } catch (err) {
       toaster.error(normalizeApiError(err, props.t("seller.products.newPlant.imageUploadFailed")).message || props.t("seller.products.newPlant.imageUploadFailed"));
     } finally {
@@ -95,7 +96,7 @@ export function VariantImageUpload(props: {
         <div class="relative">
           <input
             type="file"
-            accept="image/*"
+            accept={IMAGE_UPLOAD_TYPES.join(",")}
             disabled={isUploading()}
             onChange={(e) => {
               const file = e.currentTarget.files?.[0];

@@ -7,7 +7,8 @@ export interface Media {
   mimeType: string;
   size: number;
   url: string;
-  usedAt: string | null;
+  usesCount: number;
+  uses: Array<{ table: string; recordId: string }> | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +28,8 @@ export interface CloudinaryMedia {
   id: string;
   mediaId: string;
   publicKey: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /**

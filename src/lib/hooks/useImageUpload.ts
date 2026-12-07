@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { useAction } from "@solidjs/router";
 import { toaster } from "~/components/ui/Toast";
 import { deleteMediaAction, uploadMediaAction } from "~/lib/media/media.actions";
+import { effectiveMediaLimitMB, IMAGE_UPLOAD_TYPES, validateMediaFile } from "~/lib/media/media-contract";
 import { prepareImageForUpload } from "~/lib/media/prepare-image-for-upload";
 
 export interface UseImageUploadOptions {
@@ -36,7 +37,7 @@ export interface UseImageUploadReturn {
 export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUploadReturn {
   const {
     maxSizeMB = 3,
-    allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"],
+    allowedTypes = [...IMAGE_UPLOAD_TYPES],
     folder,
     compressBeforeUpload = true,
     deleteReplacedMedia = true,
@@ -54,12 +55,15 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
   const [preview, setPreview] = createSignal<string | null>(null);
   const [mediaId, setMediaId] = createSignal<string | null>(null);
 
+  let seededId: string | null = null;
   const seed = (id: string, url: string) => {
+    seededId = id;
     setMediaId(id);
     setPreview(url);
   };
 
   const upload = async (file: File) => {
+    if (isUploading() || isDeleting()) return;
     if (!allowedTypes.includes(file.type)) {
       const error = new Error(
         `Only ${allowedTypes.map((t) => t.split("/")[1].toUpperCase()).join(", ")} images are allowed`
@@ -71,17 +75,15 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
 
     setIsUploading(true);
     const oldMediaId = mediaId();
+    const oldWasSeeded = oldMediaId === seededId;
 
     try {
       const uploadFile = await prepareImageForUpload(file, {
-        maxSizeMB,
+        maxSizeMB: effectiveMediaLimitMB(maxSizeMB),
         enabled: compressBeforeUpload,
       });
 
-      const maxSizeBytes = maxSizeMB * 1024 * 1024;
-      if (uploadFile.size > maxSizeBytes) {
-        throw new Error(`File size must be less than ${maxSizeMB}MB`);
-      }
+      validateMediaFile(uploadFile, allowedTypes, maxSizeMB);
 
       const formData = new FormData();
       formData.append("file", uploadFile);
@@ -97,16 +99,18 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
       const uploadedMediaId = result.data.id;
       const mediaUrl = result.data.url;
 
+      seededId = null;
       setMediaId(uploadedMediaId);
       setPreview(mediaUrl);
       toaster.success("Image uploaded successfully");
       onSuccess?.(uploadedMediaId, mediaUrl);
 
-      if (deleteReplacedMedia && oldMediaId) {
-        deleteTrigger({ id: oldMediaId }).catch(() => {});
+      if (deleteReplacedMedia && oldMediaId && !oldWasSeeded && oldMediaId !== uploadedMediaId) {
+        // Only clean up earlier local uploads; the backend refuses referenced media.
+        await deleteTrigger({ id: oldMediaId }).catch(() => undefined);
       }
     } catch (error: unknown) {
-      const err = error instanceof Error ? error : new Error((error as { message?: string }).message || "Failed to upload image");
+      const err = error instanceof Error ? error : new Error("Failed to upload image");
       toaster.error(err.message);
       onError?.(err);
     } finally {
@@ -116,23 +120,24 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
 
   const deleteMedia = async () => {
     const currentMediaId = mediaId();
-    if (!currentMediaId) return;
+    if (!currentMediaId || isUploading() || isDeleting()) return;
 
     setIsDeleting(true);
 
     try {
-      if (deleteFromServer) {
+      if (deleteFromServer && currentMediaId !== seededId) {
         const result = await deleteTrigger({ id: currentMediaId });
         if (!result || result.success === false) {
           throw new Error(result?.error?.message ?? "Failed to delete image");
         }
       }
 
+      seededId = null;
       setMediaId(null);
       setPreview(null);
       onClear?.();
     } catch (error: unknown) {
-      const err = error instanceof Error ? error : new Error((error as { message?: string }).message || "Failed to delete image");
+      const err = error instanceof Error ? error : new Error("Failed to delete image");
       toaster.error(err.message);
       onError?.(err);
     } finally {
@@ -141,6 +146,7 @@ export function useImageUpload(options: UseImageUploadOptions = {}): UseImageUpl
   };
 
   const clear = () => {
+    seededId = null;
     setPreview(null);
     setMediaId(null);
     onClear?.();
