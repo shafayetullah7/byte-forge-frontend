@@ -34,7 +34,7 @@ export function ShipmentTrackingCard(props: { shipment: OrderShipment; class?: s
 
   return (
     <div
-      class={`bg-white dark:bg-forest-800 rounded-xl border border-gray-200 dark:border-forest-700 shadow-sm ${props.class ?? ""}`}
+      class={["bg-white dark:bg-forest-800 rounded-xl border border-gray-200 dark:border-forest-700 shadow-sm", props.class ?? ""]}
     >
       <div class="px-5 py-3 border-b border-gray-100 dark:border-forest-700 flex items-center gap-2">
         <TruckIcon class="w-4 h-4 text-forest-600 dark:text-forest-400" />

@@ -237,9 +237,7 @@ export default function PlantsPage() {
           </Show>
 
           <aside
-            class={`w-64 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 overflow-y-auto ${
-              sidebarOpen() ? "fixed inset-y-0 left-0 z-50" : "hidden lg:block"
-            } lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)]`}
+            class={["w-64 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 overflow-y-auto", sidebarOpen() ? "fixed inset-y-0 left-0 z-50" : "hidden lg:block", "lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)]"]}
           >
             <div class="lg:hidden flex items-center justify-between p-4 border-b border-cream-200 dark:border-forest-700 sticky top-0 z-10 bg-white dark:bg-forest-800">
               <h2 class="text-lg font-bold text-forest-800 dark:text-cream-50">{t("public.plants.toolbar.filters")}</h2>

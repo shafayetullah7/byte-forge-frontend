@@ -12,7 +12,7 @@ export default function Document(props: ParentProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
         {/* Blocking static script applies the selected theme before first paint. */}
-        <script src="/theme-bootstrap.js"></script>
+        <script src="/theme-bootstrap.js" />
         <HydrationScript />
       </head>
       <body>{props.children}</body>

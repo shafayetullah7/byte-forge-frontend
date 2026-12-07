@@ -17,7 +17,7 @@ function references(pattern) {
 const report = {
   sourceModules: entries.length,
   testModules: tests.length,
-  largestModules: production.filter(({ path }) => !/^src\/i18n\//.test(path))
+  largestModules: production.filter(({ path }) => !path.startsWith("src/i18n/"))
     .sort((a, b) => b.lines - a.lines).slice(0, 20).map(({ path, lines, bytes }) => ({ path, lines, bytes })),
   mockModules: mocks.map(({ path, lines }) => ({ path, lines })),
   mockReferences: references(/(?:\/mocks\/|["']\.\/mock-data|\bMOCK_[A-Z0-9_]+\b)/).filter(({ path }) => !mocks.some(mock => mock.path === path)),
@@ -27,7 +27,7 @@ const report = {
     suppressions: references(/@ts-(?:ignore|expect-error|nocheck)\b/),
     explicitAny: references(/\bas\s+any\b|:\s*any\b|<\s*any\s*>/),
     doubleAssertions: references(/\bas\s+unknown\s+as\b/),
-    nonNullAssertions: references(/[\w)\]]!(?:[.\[,);}]|$)/),
+    nonNullAssertions: references(/[\w)\]]!(?:[.[,);}]|$)/),
   },
   limitations: ["Static source inventory, not proof of dead code. Dynamic imports and framework entrypoints require separate verification.", "Do not delete mock modules until consumer and backend contracts are reviewed.", "Type-safety candidates are line-based heuristics, not compiler diagnostics; they may miss multiline expressions or match comments, strings and definite-assignment declarations. Review each in context before changing it."],
 };

@@ -70,7 +70,7 @@ export function OrdersTable(props: {
                   {(order) => (
                     <a
                       href={`/app/orders/${group.id}`}
-                      class={`block px-5 py-3 border-l-4 ${getStatusColor(order.status)} hover:bg-gray-50 dark:hover:bg-forest-700/50 transition-colors`}
+                      class={["block px-5 py-3 border-l-4", getStatusColor(order.status), "hover:bg-gray-50 dark:hover:bg-forest-700/50 transition-colors"]}
                     >
                       <div class="flex items-center justify-between mb-2">
                         <div class="flex items-center gap-2 min-w-0">

@@ -47,9 +47,9 @@ export function InlineErrorFallback(props: {
           stroke-linejoin="round"
           class="text-red-500 flex-shrink-0"
         >
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
         <div class="flex-1">
           <h3 class="text-sm font-semibold text-red-800 dark:text-red-300">
@@ -89,9 +89,9 @@ export function ErrorDisplay(props: { error: Error; onRetry?: () => void }) {
           stroke-linejoin="round"
           class="text-red-500"
         >
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
         <h2 class="text-lg font-semibold text-red-800 dark:text-red-300">
           Something went wrong

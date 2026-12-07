@@ -7,7 +7,7 @@ export function PaymentMethodBadge(props: OrderPaymentFields & { class?: string 
   const label = () => getPaymentMethodLabel(props);
 
   return (
-    <span class={`inline-flex items-center gap-2 ${props.class ?? ""}`}>
+    <span class={["inline-flex items-center gap-2", props.class ?? ""]}>
       <Show when={props.paymentMethodLogoUrl}>
         {(logoUrl) => (
           <img

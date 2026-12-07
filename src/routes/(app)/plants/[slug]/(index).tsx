@@ -411,12 +411,10 @@ export default function PlantDetailPage() {
                         </p>
                       </div>
                       <div class="pb-1">
-                        <span class={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium ${
-                          plant().inStock
+                        <span class={["inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium", plant().inStock
                             ? "bg-forest-100 dark:bg-forest-900/40 text-forest-700 dark:text-forest-300"
-                            : "bg-terracotta-100 dark:bg-terracotta-900/40 text-terracotta-700 dark:text-terracotta-300"
-                        }`}>
-                          <span class={`w-2 h-2 rounded-full ${plant().inStock ? "bg-forest-500" : "bg-terracotta-500"}`} />
+                            : "bg-terracotta-100 dark:bg-terracotta-900/40 text-terracotta-700 dark:text-terracotta-300"]}>
+                          <span class={["w-2 h-2 rounded-full", plant().inStock ? "bg-forest-500" : "bg-terracotta-500"]} />
                           {plant().inStock
                             ? t("public.plants.inventory.inStockShort")
                             : t("public.plants.inventory.outOfStock")}

@@ -187,7 +187,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                                 <img
                                     src={previewUrl() ?? undefined}
                                     alt="Preview"
-                                    class={`object-cover rounded-lg ${props.previewSize || "w-20 h-20"}`}
+                                    class={["object-cover rounded-lg", props.previewSize || "w-20 h-20"]}
                                     onError={(e) => {
                                         // Fallback to icon if image fails to load
                                         e.currentTarget.style.display = "none";

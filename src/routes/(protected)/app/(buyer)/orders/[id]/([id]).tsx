@@ -119,7 +119,7 @@ const OrderDetails: Component = () => {
 
               <For each={g().orders}>
                 {(order, i) => (
-                  <div class={`mb-8 last:mb-0 ${i() > 0 ? "pt-6 border-t border-gray-200 dark:border-forest-700" : ""}`}>
+                  <div class={["mb-8 last:mb-0", i() > 0 ? "pt-6 border-t border-gray-200 dark:border-forest-700" : ""]}>
                     <OrderCard order={order} groupId={g().id} />
                   </div>
                 )}

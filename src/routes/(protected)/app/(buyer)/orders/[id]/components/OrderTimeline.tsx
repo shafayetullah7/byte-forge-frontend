@@ -95,26 +95,22 @@ export const OrderTimeline: Component<OrderTimelineProps> = (props) => {
               <div class="relative flex gap-4">
                 <div class="flex flex-col items-center flex-shrink-0">
                   <div
-                    class={`w-8 h-8 rounded-full flex items-center justify-center ${dotColor} ${
-                      event.isCurrent ? "ring-4 ring-white dark:ring-forest-800" : ""
-                    }`}
+                    class={["w-8 h-8 rounded-full flex items-center justify-center", dotColor, event.isCurrent ? "ring-4 ring-white dark:ring-forest-800" : ""]}
                   >
                     <IconComponent class="w-4 h-4 text-white" />
                   </div>
                   {!isLast() && (
-                    <div class={`w-0.5 h-full min-h-[2rem] ${lineColor} mt-1`} />
+                    <div class={["w-0.5 h-full min-h-[2rem]", lineColor, "mt-1"]} />
                   )}
                 </div>
 
                 <div class="pb-6 min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <p class={`text-sm font-semibold ${
-                      event.isCurrent
+                    <p class={["text-sm font-semibold", event.isCurrent
                         ? "text-gray-900 dark:text-white"
                         : event.isCompleted
                         ? "text-gray-700 dark:text-gray-300"
-                        : "text-gray-400 dark:text-gray-500"
-                    }`}>
+                        : "text-gray-400 dark:text-gray-500"]}>
                       {event.title}
                     </p>
                     {event.isCurrent && (
@@ -128,11 +124,9 @@ export const OrderTimeline: Component<OrderTimelineProps> = (props) => {
                       </span>
                     )}
                   </div>
-                  <p class={`text-xs mt-0.5 ${
-                    event.isCompleted || event.isCurrent
+                  <p class={["text-xs mt-0.5", event.isCompleted || event.isCurrent
                       ? "text-gray-500 dark:text-gray-400"
-                      : "text-gray-400 dark:text-gray-500"
-                  }`}>
+                      : "text-gray-400 dark:text-gray-500"]}>
                     {event.description}
                   </p>
                   <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">

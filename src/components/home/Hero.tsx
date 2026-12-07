@@ -46,7 +46,7 @@ export function Hero() {
         class="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-200 dark:opacity-70 dark:brightness-[0.8]"
         style={{ "background-image": "url('/bg-2.webp')" }}
       >
-        <div class="absolute inset-0 bg-forest-900/30 dark:bg-forest-950/60 transition-colors duration-200"></div>
+        <div class="absolute inset-0 bg-forest-900/30 dark:bg-forest-950/60 transition-colors duration-200" />
       </div>
 
       {/* Content */}
@@ -54,8 +54,8 @@ export function Hero() {
         {/* Live Badge */}
         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-8 animate-in fade-in duration-500">
           <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-terracotta-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-terracotta-500"></span>
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-terracotta-400 opacity-75" />
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-terracotta-500" />
           </span>
           <span class="body-small text-white font-medium">{liveBadgeText()}</span>
         </div>
@@ -125,7 +125,7 @@ export function Hero() {
       {/* Scroll Indicator */}
       <div class="absolute bottom-8 left-1/2 -translate-x-1/2 hidden md:block">
         <div class="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center p-1">
-          <div class="w-1 h-3 bg-white/80 rounded-full animate-bounce"></div>
+          <div class="w-1 h-3 bg-white/80 rounded-full animate-bounce" />
         </div>
       </div>
     </div>

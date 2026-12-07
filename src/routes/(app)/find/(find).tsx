@@ -78,11 +78,9 @@ export default function PlantFinderPage() {
           <For each={[1, 2, 3]}>
             {(n) => (
               <span
-                class={`h-2 w-8 rounded-full ${
-                  n <= step()
+                class={["h-2 w-8 rounded-full", n <= step()
                     ? "bg-forest-600"
-                    : "bg-cream-200 dark:bg-forest-700"
-                }`}
+                    : "bg-cream-200 dark:bg-forest-700"]}
               />
             )}
           </For>

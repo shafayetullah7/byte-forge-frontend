@@ -18,7 +18,7 @@ export default function DeleteShopPage() {
   const deleteShopTrigger = useAction(deleteShopAction);
   const [isDeleting, setIsDeleting] = createSignal(false);
   const [confirmText, setConfirmText] = createSignal("");
-  const [hasPendingOrders] = createSignal(false);
+  const hasPendingOrders = false; // Pending-order eligibility is enforced by the deletion endpoint.
 
   const handleDelete = async () => {
     if (confirmText() !== DELETE_CONFIRM) {
@@ -66,7 +66,7 @@ export default function DeleteShopPage() {
                 </ul>
               </div>
 
-              <Show when={hasPendingOrders()}>
+              <Show when={hasPendingOrders}>
                 <div class="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <h3 class="font-semibold text-amber-800 dark:text-amber-400 mb-2">
                     {t("seller.shop.deletePage.cannotDeleteTitle")}
@@ -111,7 +111,7 @@ export default function DeleteShopPage() {
                   variant="secondary"
                   onClick={handleDelete}
                   loading={isDeleting()}
-                  disabled={confirmText() !== DELETE_CONFIRM || hasPendingOrders()}
+                  disabled={confirmText() !== DELETE_CONFIRM || hasPendingOrders}
                 >
                   {t("seller.shop.deletePage.deleteButton")}
                 </Button>

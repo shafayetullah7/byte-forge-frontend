@@ -38,7 +38,7 @@ export function MobileMenu(props: MobileMenuProps) {
                     <NavbarPrimaryLinks variant="mobile" onLinkClick={props.onClose} />
                     <MobileMenuPreferences />
 
-                    <div class="border-t border-cream-200 dark:border-forest-700 my-2"></div>
+                    <div class="border-t border-cream-200 dark:border-forest-700 my-2" />
 
                     <Show
                         when={props.user()}

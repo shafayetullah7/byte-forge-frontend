@@ -239,7 +239,7 @@ export const Sidebar: Component<SidebarProps> = (props) => {
                     class="fixed inset-0 z-40 bg-forest-900/60 backdrop-blur-sm md:hidden"
                     onClick={() => props.onClose()}
                     aria-hidden="true"
-                ></div>
+                />
             </Show>
 
             {/* Sidebar Container */}
