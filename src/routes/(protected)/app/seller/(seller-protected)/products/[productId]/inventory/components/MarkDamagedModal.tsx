@@ -38,6 +38,7 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
   };
 
   const handleClose = () => {
+    if (props.isSubmitting) return;
     resetForm();
     props.onClose();
   };
@@ -54,7 +55,9 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
         note: note().trim(),
       });
 
-      if (result && !result.success) {
+      if (result?.success) {
+        resetForm();
+      } else if (result && !result.success) {
         setError(result.error?.message || props.t("seller.products.inventoryDetail.damagedModal.failedMessage"));
       }
     } catch (err: any) {

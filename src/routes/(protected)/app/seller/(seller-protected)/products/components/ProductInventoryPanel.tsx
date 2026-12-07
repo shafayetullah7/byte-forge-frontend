@@ -1,6 +1,6 @@
 import { normalizeBoundaryError } from "~/components/errors";
-import { action, useAction, useSubmission } from "@solidjs/router";
-import { Loading, createMemo, createEffect, createSignal, Show, For } from "solid-js";
+import { action, useAction } from "@solidjs/router";
+import { Loading, createMemo, createSignal, Show, For } from "solid-js";
 import { Errored } from "solid-js";
 import Badge from "~/components/ui/Badge";
 import { toaster } from "~/components/ui/Toast";
@@ -127,15 +127,12 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
   );
 
   const restockTrigger = useAction(restockVariantAction);
-  const restockSubmission = useSubmission(restockVariantAction);
   const adjustTrigger = useAction(adjustStockAction);
-  const adjustSubmission = useSubmission(adjustStockAction);
   const damagedTrigger = useAction(markDamagedAction);
-  const damagedSubmission = useSubmission(markDamagedAction);
 
   const [activeModal, setActiveModal] = createSignal<"restock" | "adjust" | "damaged" | null>(null);
   const [selectedVariant, setSelectedVariant] = createSignal<VariantInventoryDetail | null>(null);
-  const [shouldCloseModal, setShouldCloseModal] = createSignal(false);
+  const [pending, setPending] = createSignal<"restock" | "adjust" | "damaged" | null>(null);
 
   const lowStockVariants = createMemo(() =>
     (inventory()?.variants ?? []).filter(
@@ -149,115 +146,85 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
   const totalMovementPages = createMemo(() => movements()?.meta?.pages ?? 1);
 
-  createEffect(() => restockSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      const msg = result.error.message;
-      toaster.error(msg.includes(".") ? msg : msg || t("seller.products.inventoryDetail.restockFailed"));
-    }
-  });
-
-  createEffect(() => [restockSubmission.result, restockSubmission.pending] as const, ([result, pending]) => {
-    if (result?.success === true && !pending) {
-      toaster.success(t("seller.products.inventoryDetail.restockSuccess"));
-      setShouldCloseModal(true);
-    }
-  });
-
-  createEffect(() => adjustSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      const msg = result.error.message;
-      toaster.error(msg.includes(".") ? msg : msg || t("seller.products.inventoryDetail.adjustFailed"));
-    }
-  });
-
-  createEffect(() => [adjustSubmission.result, adjustSubmission.pending] as const, ([result, pending]) => {
-    if (result?.success === true && !pending) {
-      toaster.success(t("seller.products.inventoryDetail.adjustSuccess"));
-      setShouldCloseModal(true);
-    }
-  });
-
-  createEffect(() => damagedSubmission.result, (result) => {
-    if (result?.success === false && result.error) {
-      const msg = result.error.message;
-      toaster.error(msg.includes(".") ? msg : msg || t("seller.products.inventoryDetail.damagedFailed"));
-    }
-  });
-
-  createEffect(() => [damagedSubmission.result, damagedSubmission.pending] as const, ([result, pending]) => {
-    if (result?.success === true && !pending) {
-      toaster.success(t("seller.products.inventoryDetail.damagedSuccess"));
-      setShouldCloseModal(true);
-    }
-  });
-
   const handleOpenRestock = (variant: VariantInventoryDetail) => {
+    if (pending()) return;
     setSelectedVariant(variant);
     setActiveModal("restock");
   };
 
   const handleOpenAdjust = (variant: VariantInventoryDetail) => {
+    if (pending()) return;
     setSelectedVariant(variant);
     setActiveModal("adjust");
   };
 
   const handleOpenDamaged = (variant: VariantInventoryDetail) => {
+    if (pending()) return;
     setSelectedVariant(variant);
     setActiveModal("damaged");
   };
 
-  const handleRestock = async (data: { quantity: number; reference: string; note: string }) => {
-    if (!selectedVariant()) {
+  const runInventoryMutation = async (
+    kind: "restock" | "adjust" | "damaged",
+    mutate: (id: string, variantId: string) => Promise<{ success: boolean; error?: { message: string } } | undefined>,
+    successMessage: string,
+    failureMessage: string,
+  ) => {
+    if (pending()) return;
+    const variant = selectedVariant();
+    if (!variant) {
       return { success: false, error: { message: t("seller.products.inventoryDetail.noVariantSelected") } };
     }
-    const result = await restockTrigger({
-      productId: productId(),
-      variantId: selectedVariant()!.variantId,
-      quantity: data.quantity,
-      reference: data.reference,
-      note: data.note,
-    });
-    if (result?.success) {
-      await invalidateInventory(productId());
-      await invalidateMovements(productId());
+    const id = productId();
+    setPending(kind);
+    try {
+      const result = await mutate(id, variant.variantId);
+      if (result?.success === true) {
+        toaster.success(successMessage);
+        setActiveModal(null);
+        setSelectedVariant(null);
+        // A refresh failure must not turn a successful stock change into a retry.
+        try {
+          await Promise.all([invalidateInventory(id), invalidateMovements(id)]);
+        } catch (error) {
+          toaster.error(error instanceof Error ? error.message : t("common.error"));
+        }
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message || failureMessage);
+      }
+      return result;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : failureMessage;
+      toaster.error(message);
+      return { success: false, error: { message } };
+    } finally {
+      setPending(null);
     }
-    return result;
   };
 
-  const handleAdjust = async (data: { quantityChange: number; reference: string; note: string }) => {
-    if (!selectedVariant()) {
-      return { success: false, error: { message: t("seller.products.inventoryDetail.noVariantSelected") } };
-    }
-    const result = await adjustTrigger({
-      productId: productId(),
-      variantId: selectedVariant()!.variantId,
-      quantityChange: data.quantityChange,
-      reference: data.reference,
-      note: data.note,
-    });
-    if (result?.success) {
-      await invalidateInventory(productId());
-      await invalidateMovements(productId());
-    }
-    return result;
-  };
+  const handleRestock = (data: { quantity: number; reference: string; note: string }) =>
+    runInventoryMutation(
+      "restock",
+      (productId, variantId) => restockTrigger({ productId, variantId, ...data }),
+      t("seller.products.inventoryDetail.restockSuccess"),
+      t("seller.products.inventoryDetail.restockFailed"),
+    );
 
-  const handleDamaged = async (data: { quantity: number; note: string }) => {
-    if (!selectedVariant()) {
-      return { success: false, error: { message: t("seller.products.inventoryDetail.noVariantSelected") } };
-    }
-    const result = await damagedTrigger({
-      productId: productId(),
-      variantId: selectedVariant()!.variantId,
-      quantity: data.quantity,
-      note: data.note,
-    });
-    if (result?.success) {
-      await invalidateInventory(productId());
-      await invalidateMovements(productId());
-    }
-    return result;
-  };
+  const handleAdjust = (data: { quantityChange: number; reference: string; note: string }) =>
+    runInventoryMutation(
+      "adjust",
+      (productId, variantId) => adjustTrigger({ productId, variantId, ...data }),
+      t("seller.products.inventoryDetail.adjustSuccess"),
+      t("seller.products.inventoryDetail.adjustFailed"),
+    );
+
+  const handleDamaged = (data: { quantity: number; note: string }) =>
+    runInventoryMutation(
+      "damaged",
+      (productId, variantId) => damagedTrigger({ productId, variantId, ...data }),
+      t("seller.products.inventoryDetail.damagedSuccess"),
+      t("seller.products.inventoryDetail.damagedFailed"),
+    );
 
   const handleFilterChange = (filters: MovementFilters) => {
     setMovementFilters(filters);
@@ -265,16 +232,10 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
   };
 
   const handleCloseModal = () => {
+    if (pending()) return;
     setActiveModal(null);
     setSelectedVariant(null);
-    setShouldCloseModal(false);
   };
-
-  createEffect(shouldCloseModal, (shouldClose) => {
-    if (shouldClose) {
-      handleCloseModal();
-    }
-  });
 
   return (
     <Errored fallback={(error) => <SectionErrorFallback error={normalizeBoundaryError(error())} title="inventory" />}>
@@ -432,7 +393,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         onClose={handleCloseModal}
         variant={selectedVariant()}
         onSubmit={handleRestock}
-        isSubmitting={restockSubmission.pending === true}
+        isSubmitting={pending() === "restock"}
       />
       <AdjustStockModal
         t={t as unknown as (key: string, ...args: unknown[]) => string}
@@ -440,7 +401,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         onClose={handleCloseModal}
         variant={selectedVariant()}
         onSubmit={handleAdjust}
-        isSubmitting={adjustSubmission.pending === true}
+        isSubmitting={pending() === "adjust"}
       />
       <MarkDamagedModal
         t={t as unknown as (key: string, ...args: unknown[]) => string}
@@ -448,7 +409,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         onClose={handleCloseModal}
         variant={selectedVariant()}
         onSubmit={handleDamaged}
-        isSubmitting={damagedSubmission.pending === true}
+        isSubmitting={pending() === "damaged"}
       />
     </Errored>
   );

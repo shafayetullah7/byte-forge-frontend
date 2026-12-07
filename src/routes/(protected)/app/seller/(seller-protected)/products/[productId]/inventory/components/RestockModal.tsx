@@ -35,6 +35,7 @@ export default function RestockModal(props: RestockModalProps) {
   };
 
   const handleClose = () => {
+    if (props.isSubmitting) return;
     resetForm();
     props.onClose();
   };
@@ -52,7 +53,9 @@ export default function RestockModal(props: RestockModalProps) {
         note: note().trim(),
       });
 
-      if (result && !result.success) {
+      if (result?.success) {
+        resetForm();
+      } else if (result && !result.success) {
         setError(result.error?.message || props.t("seller.products.inventoryDetail.restockModal.failedMessage"));
       }
     } catch (err: any) {

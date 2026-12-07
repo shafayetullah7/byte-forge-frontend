@@ -39,6 +39,7 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
   };
 
   const handleClose = () => {
+    if (props.isSubmitting) return;
     resetForm();
     props.onClose();
   };
@@ -56,7 +57,9 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
         note: note().trim(),
       });
 
-      if (result && !result.success) {
+      if (result?.success) {
+        resetForm();
+      } else if (result && !result.success) {
         setError(result.error?.message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
       }
     } catch (err: any) {
