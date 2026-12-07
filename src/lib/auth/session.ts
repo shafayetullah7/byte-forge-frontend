@@ -6,6 +6,7 @@ import { confirmLocalLogout, clearAfterConfirmedLogout } from "./local-logout";
 import { query, action } from "@solidjs/router";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { notifySessionChange } from "./session-sync";
+import { withBrowserRefreshLock } from "~/lib/api/browser-refresh-lock";
 
 /**
  * Session Management for ByteForge Frontend
@@ -39,13 +40,16 @@ export const logoutAction = action(async (): Promise<{ success: boolean }> => {
   return { success: true };
 }, "logout-action");
 
-export const performLogout = async (): Promise<boolean> => {
-  const result = await logoutAction();
-  return clearAfterConfirmedLogout(result?.success === true, () => {
-    query.clear();
-    notifySessionChange();
+export const performLogout = (): Promise<boolean> =>
+  withBrowserRefreshLock(async () => {
+    // Wait for earlier browser refresh responses to settle before clearing
+    // cookies. Keep the lock until the logout action is acknowledged.
+    const result = await logoutAction();
+    return clearAfterConfirmedLogout(result?.success === true, () => {
+      query.clear();
+      notifySessionChange();
+    });
   });
-};
 
 /** Required-session consumers must preserve denials and temporary failures. */
 export const useVerifiedSession = () => createMemo(() => getSession(), { deferStream: true });
