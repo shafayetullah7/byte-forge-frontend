@@ -48,3 +48,5 @@ jobs:
           test -n "$(find dist/client -type f -name '*.js' -print -quit)"
           test -n "$(find dist/client -type f -name '*.css' -print -quit)"
           du -sh dist/client dist/server
+      - name: Audit filesystem route discovery
+        run: node scripts/audit-candidate-routes.mjs
