@@ -246,7 +246,9 @@ jobs:
             return match && (Number(match[1]) > 6 || (Number(match[1]) === 6 && Number(match[2]) >= 6))
               && Date.now() - Date.parse(registry.time[version]) >= 86400000;
           };
-          const version = [latest, "4.6.6"].find(eligible);
+          const version = "4.6.7";
+          if (!eligible(version)) throw Error("Committed Zod release is not an eligible patched version");
+          console.log("Registry latest Zod:", latest);
           if (!version) throw Error("No confirmed patched Zod 4 release outside release-age window");
           appendFileSync(process.env.GITHUB_ENV, "ZOD_CANDIDATE_VERSION=" + version + "\n");
           console.log("Patched Zod candidate:", version);
@@ -265,7 +267,7 @@ jobs:
       - name: Resolve patched application candidate
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
-          pnpm add --save-exact --lockfile-only "zod@$ZOD_CANDIDATE_VERSION"
+          test "$(node -p 'require("./package.json").dependencies.zod')" = "$ZOD_CANDIDATE_VERSION"
           git diff --exit-code -- pnpm-workspace.yaml
           pnpm install --frozen-lockfile --strict-peer-dependencies
           node --test scripts/verify-candidate-schemas.mjs
@@ -301,17 +303,17 @@ jobs:
         run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/security/baseline"
       - name: Inspect supported patched releases and parent ranges
         run: |
-          npm view picomatch@2.3.2 version engines --json
-          npm view undici@7.30.1 version engines --json
-          npm view source-map-js@1.2.2 version engines --json
-          npm view zod@4.6.7 version engines dist.integrity --json
+          for pkg in picomatch@2.3.2 undici@7.30.1 source-map-js@1.2.2 zod@4.6.7; do
+            echo "Patch: $pkg"
+            npm view "$pkg" version engines dependencies optionalDependencies peerDependencies dist.integrity --json
+          done
           for pkg in micromatch@4.0.8 jsdom@29.0.2 @tailwindcss/node@4.1.18 css-tree@3.2.1 magicast@0.5.5; do
             echo "Parent: $pkg"
             npm view "$pkg" dependencies --json
           done
       - name: Resolve scoped patches in disposable checkout
         run: |
-          pnpm add --save-exact --lockfile-only zod@4.6.7
+          pnpm install --frozen-lockfile --strict-peer-dependencies
           pnpm update --depth 100 --lockfile-only picomatch source-map-js undici
           git diff --exit-code -- pnpm-workspace.yaml
           git diff -- package.json
