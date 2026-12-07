@@ -1,5 +1,5 @@
 import { Show, createMemo, createSignal } from "solid-js";
-import { useAction } from "@solidjs/router";
+import { revalidate, useAction } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { OrderStatusBadge, ShipmentTrackingCard } from "~/components/orders";
 import { getOrderStatusLabel } from "~/lib/orders/order-display.utils";
@@ -12,6 +12,9 @@ import { PackageIcon, XCircleIcon, CheckCircleIcon } from "~/components/icons";
 import { OrderTimeline, OrderItemsSection, OrderSummaryWithPayment, ShopInfoCard, ShippingAddressCompact, formatFullDate, buildTimelineFromHistory } from "./index";
 import { cancelOrderAction, confirmDeliveryAction, submitReviewAction } from "../actions";
 import { OrderStatusBanner } from "./OrderStatusBanner";
+import { getOrderGroup, getOrders, getOrdersStats } from "~/lib/api/endpoints/buyer/orders.api";
+import { invalidateReviewEligibility } from "~/lib/api/endpoints/buyer/reviews.api";
+import { createReviewSchema } from "~/lib/reviews/review-contract";
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 
 export function OrderCard(props: { order: OrderDetail; groupId: string }) {
@@ -49,6 +52,17 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const isConfirming = () => mutation.pending() === "confirm";
   const isReviewing = () => mutation.pending() === "review";
 
+  const refreshOrders = (groupId: string) => Promise.allSettled([
+    getOrderGroup.keyFor(groupId), getOrders.key, getOrdersStats.key,
+  ].map(key => Promise.resolve().then(() => revalidate(key))));
+
+  const resetReviewForm = () => {
+    setReviewItem(null);
+    setReviewRating(5);
+    setReviewTitle("");
+    setReviewComment("");
+  };
+
   const executeCancel = async () => {
     if (!canCancel() || !mutation.tryStart("cancel")) return;
     try {
@@ -58,6 +72,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
         reason: cancelReason().trim() || undefined,
       });
       if (result?.success === true) {
+        await refreshOrders(props.groupId);
         toaster.success(t("buyer.orders.details.cancelSuccess"));
         setCancelReason("");
         setIsCancelModalOpen(false);
@@ -79,6 +94,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
         groupId: props.groupId,
       });
       if (result?.success === true) {
+        await refreshOrders(props.groupId);
         toaster.success(t("buyer.orders.details.confirmReceiptSuccess"));
         setIsConfirmReceiptOpen(false);
       } else if (result?.success === false) {
@@ -92,22 +108,31 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
   };
 
   const executeSubmitReview = async () => {
-    const item = reviewItem();
-    if (!item?.canReview || !mutation.tryStart("review")) return;
+    const selected = reviewItem();
+    const item = props.order.items.find(entry => entry.id === selected?.id);
+    if (!item?.canReview || mutation.pending() !== null) return;
+    const parsed = createReviewSchema.safeParse({
+      orderItemId: item.id, rating: reviewRating(),
+      title: reviewTitle().trim() || undefined, comment: reviewComment().trim() || undefined,
+    });
+    if (!parsed.success) {
+      toaster.error(parsed.error.issues[0]?.message ?? "Invalid review");
+      return;
+    }
+    const groupId = props.groupId;
+    if (!mutation.tryStart("review")) return;
     try {
       const result = await submitReviewTrigger({
-        groupId: props.groupId,
+        groupId,
         orderItemId: item.id,
-        rating: reviewRating(),
-        title: reviewTitle().trim() || undefined,
-        comment: reviewComment().trim() || undefined,
+        rating: parsed.data.rating,
+        title: parsed.data.title ?? undefined,
+        comment: parsed.data.comment ?? undefined,
       });
       if (result?.success === true) {
+        await Promise.allSettled([refreshOrders(groupId), Promise.resolve().then(() => invalidateReviewEligibility(item.id))]);
         toaster.success("Review submitted for moderation");
-        setReviewItem(null);
-        setReviewRating(5);
-        setReviewTitle("");
-        setReviewComment("");
+        resetReviewForm();
       } else if (result?.success === false) {
         toaster.error(result.error?.message || "Failed to submit review");
       }
@@ -179,7 +204,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
         <div class="lg:col-span-2 space-y-6">
           <OrderItemsSection
             items={props.order.items}
-            onReview={(item) => { if (!isReviewing()) setReviewItem(item); }}
+            onReview={(item) => { if (mutation.pending() === null && item.canReview) { resetReviewForm(); setReviewItem(item); } }}
           />
           <Show when={props.order.shipment}>
             {(shipment) => <ShipmentTrackingCard shipment={shipment()} />}
@@ -294,7 +319,7 @@ export function OrderCard(props: { order: OrderDetail; groupId: string }) {
 
       <ConfirmDialog
         isOpen={reviewItem() !== null}
-        onClose={() => { if (!isReviewing()) setReviewItem(null); }}
+        onClose={() => { if (!isReviewing()) resetReviewForm(); }}
         onConfirm={executeSubmitReview}
         loading={isReviewing()}
         closeOnConfirm={false}

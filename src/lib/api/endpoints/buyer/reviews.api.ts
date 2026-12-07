@@ -1,5 +1,6 @@
-import { query } from "@solidjs/router";
+import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { createReviewSchema, reviewIdSchema, validateReviewRequest } from "~/lib/reviews/review-contract";
 import type {
   BuyerReviewEligibility,
   CreateReviewRequest,
@@ -11,7 +12,7 @@ export const getReviewEligibility = query(
   async (orderItemId: string) => {
     "use server";
     return fetcher<BuyerReviewEligibility>(
-      `${BASE_PATH}/eligibility/${orderItemId}`
+      `${BASE_PATH}/eligibility/${validateReviewRequest(reviewIdSchema, orderItemId)}`
     );
   },
   "buyer-review-eligibility"
@@ -20,6 +21,8 @@ export const getReviewEligibility = query(
 export const createReview = async (input: CreateReviewRequest) => {
   return fetcher(`${BASE_PATH}`, {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify(validateReviewRequest(createReviewSchema, input)),
   });
 };
+
+export const invalidateReviewEligibility = (orderItemId: string) => revalidate(getReviewEligibility.keyFor(orderItemId));

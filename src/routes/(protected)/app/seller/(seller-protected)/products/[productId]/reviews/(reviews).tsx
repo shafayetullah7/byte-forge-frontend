@@ -12,8 +12,8 @@ import { SectionCard } from "~/routes/(protected)/app/seller/(seller-protected)/
 import { StarRatingDisplay } from "../components/StarRatingDisplay";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { formatDate } from "../helpers";
-import { getSellerProductReviews, reportSellerReview } from "~/lib/api/endpoints/seller/reviews.api";
-import { ApiError } from "~/lib/api/types";
+import { getSellerProductReviews, reportSellerReview, invalidateSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 const reportReviewAction = action(
   async (input: { productId: string; reviewId: string; reason: string; details?: string }) => {
@@ -25,10 +25,10 @@ const reportReviewAction = action(
       });
       return { success: true };
     } catch (error) {
-      const apiError = error as ApiError;
+      const { message } = normalizeApiError(error, "Failed to report review");
       return {
         success: false,
-        error: apiError.response?.message ?? apiError.message,
+        error: message,
       };
     }
   },
@@ -38,10 +38,14 @@ const reportReviewAction = action(
 export default function ProductReviewsRoute() {
   const params = useParams<{ productId: string }>();
   const [reviewFilter, setReviewFilter] = createSignal<number | null>(null);
+  const [page, setPage] = createSignal(1);
+  const changeFilter = (rating: number | null) => { setPage(1); setReviewFilter(rating); };
   const reviewsData = createMemo(
     () =>
       getSellerProductReviews(params.productId, {
         rating: reviewFilter() ?? undefined,
+        page: page(),
+        limit: 10,
       }),
     { deferStream: true },
   );
@@ -66,6 +70,7 @@ export default function ProductReviewsRoute() {
         reviewId,
         reason: "Seller requested policy review",
       });
+      if (result?.success) await Promise.allSettled([Promise.resolve().then(invalidateSellerProductReviews)]);
       if (result) {
         setReportResults((previous) => ({ ...previous, [reviewId]: result }));
       }
@@ -126,7 +131,7 @@ export default function ProductReviewsRoute() {
           <SectionCard title="Filter Reviews">
             <div class="space-y-2">
               <button
-                onClick={() => setReviewFilter(null)}
+                onClick={() => changeFilter(null)}
                 class={["w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors", reviewFilter() === null
                     ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
                     : "text-gray-700 dark:text-gray-300 hover:bg-cream-50 dark:hover:bg-forest-700"]}
@@ -141,7 +146,7 @@ export default function ProductReviewsRoute() {
                   return (
                     <button
                       onClick={() =>
-                        setReviewFilter(reviewFilter() === stars ? null : stars)
+                        changeFilter(reviewFilter() === stars ? null : stars)
                       }
                       class={["w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors", reviewFilter() === stars
                           ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
@@ -226,12 +231,12 @@ export default function ProductReviewsRoute() {
                   <button
                     type="button"
                     onClick={() => handleReport(review.id)}
-                    disabled={reportingId() !== null}
+                    disabled={reportingId() !== null || reportResults()[review.id]?.success === true}
                     class="ml-auto text-xs rounded-md border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-2 py-1 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-60"
                   >
                     {reportingId() === review.id
                       ? "Reporting..."
-                      : "Report to Admin"}
+                      : reportResults()[review.id]?.success ? "Reported" : "Report to Admin"}
                   </button>
                 </div>
                 <Show when={reportResults()[review.id]}>
@@ -248,6 +253,13 @@ export default function ProductReviewsRoute() {
               </div>
             )}
           </For>
+          <Show when={(reviewsData()?.meta.pages ?? 0) > 1 || page() > 1}>
+            <div class="flex items-center justify-between gap-3 text-sm">
+              <button type="button" disabled={page() <= 1} onClick={() => setPage(value => Math.max(1, value - 1))} class="rounded-lg border px-3 py-2 disabled:opacity-50">Previous</button>
+              <span>Page {page()} of {Math.max(1, reviewsData()?.meta.pages ?? 1)}</span>
+              <button type="button" disabled={page() >= (reviewsData()?.meta.pages ?? 1)} onClick={() => setPage(value => value + 1)} class="rounded-lg border px-3 py-2 disabled:opacity-50">Next</button>
+            </div>
+          </Show>
         </div>
       </div>
     </Errored>

@@ -2,7 +2,6 @@ import { action } from "@solidjs/router";
 import {
   cancelOrder,
   confirmDelivery,
-  invalidateAllOrders,
 } from "~/lib/api/endpoints/buyer/orders.api";
 import { createReview } from "~/lib/api/endpoints/buyer/reviews.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
@@ -30,7 +29,6 @@ export const cancelOrderAction = action(async (input: CancelOrderActionData) => 
   "use server";
   try {
     await cancelOrder(input.orderId, input.reason);
-    invalidateAllOrders(input.groupId);
     return { success: true };
   } catch (error) {
     const { statusCode, message } = normalizeApiError(error, "Order operation failed");
@@ -42,7 +40,6 @@ export const confirmDeliveryAction = action(async (input: ConfirmDeliveryActionD
   "use server";
   try {
     await confirmDelivery(input.orderId);
-    invalidateAllOrders(input.groupId);
     return { success: true };
   } catch (error) {
     const { statusCode, message } = normalizeApiError(error, "Order operation failed");
@@ -59,7 +56,6 @@ export const submitReviewAction = action(async (input: SubmitReviewActionData) =
       title: input.title,
       comment: input.comment,
     });
-    invalidateAllOrders(input.groupId);
     return { success: true };
   } catch (error) {
     const { statusCode, message } = normalizeApiError(error, "Order operation failed");
