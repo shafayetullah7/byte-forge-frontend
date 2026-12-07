@@ -28,7 +28,6 @@ async function runSellerOrderMutation(
   } catch (error) {
     const apiError = normalizeApiError(error, "Order operation failed");
     if (apiError.statusCode === 409) {
-      invalidateAllSellerOrderCaches(orderId);
       return {
         success: false,
         stale: true,
