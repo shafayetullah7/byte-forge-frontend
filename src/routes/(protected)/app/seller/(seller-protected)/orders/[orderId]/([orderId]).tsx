@@ -163,11 +163,11 @@ const SellerOrderDetailPage: Component = () => {
       carrier: shipMethod() === "COURIER" ? shipCarrier().trim() || undefined : undefined,
       trackingNumber: shipMethod() === "COURIER" ? shipTracking().trim() || undefined : undefined,
       shippingMethod: shipMethod(),
-
       notes: shipNotes() || undefined,
       expectedUpdatedAt: current.updatedAt,
     };
-    return runMutation(() => shipTrigger({ ...input, estimatedDelivery: toEstimatedDeliveryTimestamp(shipEstimatedDelivery()) }), t("seller.orders.toast.shipped"));
+    const deliveryDate = shipEstimatedDelivery();
+    return runMutation(() => shipTrigger({ ...input, estimatedDelivery: toEstimatedDeliveryTimestamp(deliveryDate) }), t("seller.orders.toast.shipped"));
   };
 
   const runCancel = (reason?: string) => {
