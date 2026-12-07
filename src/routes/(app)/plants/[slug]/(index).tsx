@@ -29,6 +29,7 @@ import { toaster } from "~/components/ui/Toast";
 import { formatPrice, getDifficultyLabel, getDifficultyColor, lightLabel, wateringLabel } from "../constants";
 import { getPlantBySlug } from "~/lib/public-plants/public-plant.service";
 import { cartApi, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
@@ -56,10 +57,9 @@ const addToCartAction = action(async (data: { variantId: string; quantity: numbe
     await cartApi.add(data);
     return { success: true };
   } catch (error) {
-    const apiError = error as any;
     return {
       success: false,
-      error: { message: apiError.message || "Failed to add to cart" },
+      error: { message: normalizeApiError(error, "Failed to add to cart").message || "Failed to add to cart" },
     };
   }
 }, "add-to-cart-action");
@@ -76,6 +76,10 @@ export default function PlantDetailPage() {
   const plant = createMemo(() => getPlantBySlug(params.slug), { deferStream: true });
   const [selectedVariant, setSelectedVariant] = createSignal<string | undefined>(undefined);
   const [quantity, setQuantity] = createSignal(1);
+  const growthRateLabel = () => {
+    const rate = plant()?.growthRate;
+    return rate ? t(`public.plants.growthOptions.${rate.toLowerCase()}`) : null;
+  };
 
   const addToCartTriggerAction = useAction(addToCartAction);
   const [addToCartPending, setAddToCartPending] = createSignal(false);
@@ -311,7 +315,7 @@ export default function PlantDetailPage() {
               <Meta property="og:description" content={pageDescription()} />
               <Meta property="og:type" content="product" />
               <Show when={primaryImage()}>
-                <Meta property="og:image" content={primaryImage()!} />
+                {(image) => <Meta property="og:image" content={image()} />}
               </Show>
               <Link rel="canonical" href={absoluteUrl(`/plants/${plant().slug}`)} />
               <HreflangLinks path={`/plants/${plant().slug}`} />
@@ -519,7 +523,7 @@ export default function PlantDetailPage() {
                           {t("public.plants.detail.description")}
                         </h2>
                         <div class="prose prose-sm dark:prose-invert max-w-none">
-                          <For each={plant().description!.split("\n")}>
+                          <For each={plant().description?.split("\n") ?? []}>
                             {(paragraph) => (
                               <p class="text-gray-600 dark:text-gray-300 leading-relaxed mb-4 last:mb-0">
                                 {paragraph}
@@ -539,56 +543,56 @@ export default function PlantDetailPage() {
                           <CareInstructionCard
                             icon={SunIcon}
                             title={t("public.plants.detail.lightCare")}
-                            description={plant().careInstructions!.lightInstructions}
+                            description={plant().careInstructions?.lightInstructions ?? null}
                             iconColor="text-cream-600 dark:text-cream-400"
                             bgColor="bg-cream-50 dark:bg-forest-900/30"
                           />
                           <CareInstructionCard
                             icon={DropletIcon}
                             title={t("public.plants.detail.wateringGuide")}
-                            description={plant().careInstructions!.wateringInstructions}
+                            description={plant().careInstructions?.wateringInstructions ?? null}
                             iconColor="text-blue-600 dark:text-blue-400"
                             bgColor="bg-blue-50 dark:bg-blue-900/20"
                           />
                           <CareInstructionCard
                             icon={CloudIcon}
                             title={t("public.plants.detail.humidityCare")}
-                            description={plant().careInstructions!.humidityInstructions}
+                            description={plant().careInstructions?.humidityInstructions ?? null}
                             iconColor="text-sky-600 dark:text-sky-400"
                             bgColor="bg-sky-50 dark:bg-sky-900/20"
                           />
                           <CareInstructionCard
                             icon={BeakerIcon}
                             title={t("public.plants.detail.fertilizerSchedule")}
-                            description={plant().careInstructions!.fertilizerSchedule}
+                            description={plant().careInstructions?.fertilizerSchedule ?? null}
                             iconColor="text-sage-600 dark:text-sage-400"
                             bgColor="bg-sage-50 dark:bg-sage-900/20"
                           />
                           <CareInstructionCard
                             icon={SproutIcon}
                             title={t("public.plants.detail.repotting")}
-                            description={plant().careInstructions!.repottingFrequency}
+                            description={plant().careInstructions?.repottingFrequency ?? null}
                             iconColor="text-forest-600 dark:text-forest-400"
                             bgColor="bg-forest-50 dark:bg-forest-900/20"
                           />
                           <CareInstructionCard
                             icon={ScissorsIcon}
                             title={t("public.plants.detail.pruning")}
-                            description={plant().careInstructions!.pruningNotes}
+                            description={plant().careInstructions?.pruningNotes ?? null}
                             iconColor="text-purple-600 dark:text-purple-400"
                             bgColor="bg-purple-50 dark:bg-purple-900/20"
                           />
                           <CareInstructionCard
                             icon={ExclamationCircleIcon}
                             title={t("public.plants.detail.commonProblems")}
-                            description={plant().careInstructions!.commonProblems}
+                            description={plant().careInstructions?.commonProblems ?? null}
                             iconColor="text-amber-600 dark:text-amber-400"
                             bgColor="bg-amber-50 dark:bg-amber-900/20"
                           />
                           <CareInstructionCard
                             icon={CalendarIcon}
                             title={t("public.plants.detail.seasonalCare")}
-                            description={plant().careInstructions!.seasonalCare}
+                            description={plant().careInstructions?.seasonalCare ?? null}
                             iconColor="text-amber-600 dark:text-amber-400"
                             bgColor="bg-amber-50 dark:bg-amber-900/20"
                           />
@@ -604,7 +608,7 @@ export default function PlantDetailPage() {
                       </h2>
                       <div class="space-y-0">
                         <DetailRow icon={GlobeAltIcon} label={t("public.plants.detail.origin")} value={plant().origin} />
-                        <DetailRow icon={SproutIcon} label={t("public.plants.detail.growthRate")} value={plant().growthRate ? t(`public.plants.growthOptions.${plant().growthRate!.toLowerCase()}`) : null} />
+                        <DetailRow icon={SproutIcon} label={t("public.plants.detail.growthRate")} value={growthRateLabel()} />
                         <DetailRow icon={RulerIcon} label={t("public.plants.detail.matureHeight")} value={plant().matureHeight} />
                         <DetailRow icon={RulerIcon} label={t("public.plants.detail.matureSpread")} value={plant().matureSpread} />
                         <DetailRow icon={ThermometerIcon} label={t("public.plants.detail.temperature")} value={plant().temperatureRange} />
@@ -614,7 +618,7 @@ export default function PlantDetailPage() {
                     </div>
 
                     <Show when={plant().toxicityInfo}>
-                      <ToxicityInfoCard toxicityInfo={plant().toxicityInfo!} t={t} />
+                      {(toxicityInfo) => <ToxicityInfoCard toxicityInfo={toxicityInfo()} t={t} />}
                     </Show>
 
                     <div class="bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 p-6">

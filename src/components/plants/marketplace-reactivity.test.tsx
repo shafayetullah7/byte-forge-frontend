@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { StarRatingIcon } from "~/components/icons/StarRatingIcon";
 import { Pagination } from "~/components/plants/pagination";
 import CheckoutStepIndicator from "~/routes/(app)/checkout/components/CheckoutStepIndicator";
+import CareInstructionCard from "~/routes/(app)/plants/[slug]/components/CareInstructionCard";
 
 describe("marketplace and checkout reactive presentation", () => {
   it("updates star rating size and fill", async () => {
@@ -37,6 +38,27 @@ describe("marketplace and checkout reactive presentation", () => {
     fireEvent.click(next);
     await flush();
     expect(untrack(page)).toBe(4);
+  });
+
+  it("updates optional plant care instructions without rendering missing content", async () => {
+    const [description, setDescription] = createSignal<string | null>(null);
+    render(() => (
+      <CareInstructionCard
+        icon={() => <span />}
+        title="Watering"
+        description={description()}
+        iconColor="text-blue-600"
+        bgColor="bg-blue-50"
+      />
+    ));
+    await flush();
+    expect(screen.queryByText("Watering")).not.toBeInTheDocument();
+    setDescription("Water weekly");
+    await flush();
+    expect(screen.getByText("Water weekly")).toBeInTheDocument();
+    setDescription(null);
+    await flush();
+    expect(screen.queryByText("Watering")).not.toBeInTheDocument();
   });
 
   it("updates checkout progress without remounting", async () => {

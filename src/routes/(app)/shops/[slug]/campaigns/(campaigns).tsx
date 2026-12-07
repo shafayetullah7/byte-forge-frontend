@@ -60,12 +60,14 @@ export default function ShopCampaignsPage() {
       when={campaigns() && highlights()}
       fallback={<div class="h-48 bg-cream-200 dark:bg-forest-800 rounded-xl animate-pulse" />}
     >
-      <ShopCampaignHistory
-        shopSlug={params.slug}
-        campaigns={campaigns() ?? []}
-        highlights={highlights()!}
-        labels={labels()}
-      />
+      {(campaignHighlights) => (
+        <ShopCampaignHistory
+          shopSlug={params.slug}
+          campaigns={campaigns() ?? []}
+          highlights={campaignHighlights()}
+          labels={labels()}
+        />
+      )}
     </Show>
   );
 }

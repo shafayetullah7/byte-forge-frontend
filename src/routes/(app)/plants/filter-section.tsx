@@ -46,10 +46,12 @@ export function FilterSection(props: {
     const tags = props.tags();
     const groups = new Map<string, { id: string; name: string; tags: typeof tags }>();
     for (const tag of tags) {
-      if (!groups.has(tag.groupId)) {
-        groups.set(tag.groupId, { id: tag.groupId, name: tag.groupName, tags: [] });
+      const group = groups.get(tag.groupId);
+      if (group) {
+        group.tags.push(tag);
+      } else {
+        groups.set(tag.groupId, { id: tag.groupId, name: tag.groupName, tags: [tag] });
       }
-      groups.get(tag.groupId)!.tags.push(tag);
     }
     return [...groups.values()];
   });
@@ -161,7 +163,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyLevel")} checked={props.careDifficulty() === ""} onChange={() => setCare("")} />
           <For each={CARE_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.careDifficulty() === opt.value} onChange={() => setCare(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.careDifficulty() === opt.value} onChange={() => setCare(opt.value)} />
             )}
           </For>
         </div>
@@ -175,7 +177,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyLight")} checked={props.lightRequirement() === ""} onChange={() => setLight("")} />
           <For each={LIGHT_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.lightRequirement() === opt.value} onChange={() => setLight(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.lightRequirement() === opt.value} onChange={() => setLight(opt.value)} />
             )}
           </For>
         </div>
@@ -189,7 +191,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyFrequency")} checked={props.wateringFrequency() === ""} onChange={() => setWater("")} />
           <For each={WATERING_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.wateringFrequency() === opt.value} onChange={() => setWater(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.wateringFrequency() === opt.value} onChange={() => setWater(opt.value)} />
             )}
           </For>
         </div>
@@ -203,7 +205,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyLevel")} checked={props.humidityLevel() === ""} onChange={() => setHum("")} />
           <For each={HUMIDITY_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.humidityLevel() === opt.value} onChange={() => setHum(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.humidityLevel() === opt.value} onChange={() => setHum(opt.value)} />
             )}
           </For>
         </div>
@@ -217,7 +219,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyRate")} checked={props.growthRate() === ""} onChange={() => setGrowth("")} />
           <For each={GROWTH_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.growthRate() === opt.value} onChange={() => setGrowth(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.growthRate() === opt.value} onChange={() => setGrowth(opt.value)} />
             )}
           </For>
         </div>

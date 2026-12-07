@@ -83,7 +83,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
   };
 
   createEffect(() => [searchParams.tab, slug()] as const, ([tab, currentSlug]) => {
-    if (!tab || typeof tab !== "string") return;
+    if (!tab || typeof tab !== "string" || !Object.hasOwn(TAB_TO_SECTION, tab)) return;
     const section = TAB_TO_SECTION[tab];
     if (section === undefined) return;
     const target = section === "" ? `/shops/${currentSlug}` : `/shops/${currentSlug}/${section}`;
@@ -155,7 +155,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
             <Link rel="canonical" href={absoluteUrl(`/shops/${slug()}`)} />
             <HreflangLinks path={`/shops/${slug()}`} />
             <Show when={shopData().banner?.url}>
-              <Meta property="og:image" content={cloudinaryUrl(shopData().banner!.url, "og")} />
+              {(url) => <Meta property="og:image" content={cloudinaryUrl(url(), "og")} />}
             </Show>
 
             <div class="min-h-screen bg-cream-50 dark:bg-forest-900 pb-16">
