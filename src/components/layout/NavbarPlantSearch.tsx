@@ -202,7 +202,7 @@ export function NavbarPlantSearch(props: NavbarPlantSearchProps) {
           id={inputId()}
           type="search"
           name="search"
-          maxLength={MAX_CATALOG_SEARCH_LENGTH}
+          maxlength={MAX_CATALOG_SEARCH_LENGTH}
           value={query()}
           onInput={(e) => {
             setSuggestDismissed(false);

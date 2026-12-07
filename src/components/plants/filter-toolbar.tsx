@@ -27,7 +27,7 @@ export function FilterToolbar(props: {
             <MagnifyingGlassIcon class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
-              maxLength={MAX_CATALOG_SEARCH_LENGTH}
+              maxlength={MAX_CATALOG_SEARCH_LENGTH}
               placeholder={t("public.plants.toolbar.searchPlaceholder")}
               value={props.searchQuery()}
               onInput={(e) => props.setSearchQuery(e.currentTarget.value)}

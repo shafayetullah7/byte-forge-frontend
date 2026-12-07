@@ -1,4 +1,5 @@
-import { createSignal, createMemo, createEffect, Show, For } from "solid-js";
+import { normalizeShopSearch, validStorefrontPage } from "~/lib/public-shops/storefront-contract";
+import { createSignal, createMemo, createEffect, Show, For, isPending } from "solid-js";
 import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { listShops } from "~/lib/public-shops/public-shop.service";
@@ -45,7 +46,7 @@ export default function ShopsDirectoryPage() {
 
   createEffect(search, (query) => {
     const debounceTimer = setTimeout(() => {
-      const trimmed = query.trim();
+      const trimmed = normalizeShopSearch(query);
       if (trimmed !== debouncedSearch()) {
         setDebouncedSearch(trimmed);
         setPage(1);
@@ -74,6 +75,10 @@ export default function ShopsDirectoryPage() {
   }));
 
   const shopsResult = createMemo(() => listShops(filterParams()), { deferStream: true });
+
+  createEffect(() => isPending(shopsResult) ? undefined : shopsResult()?.meta, (meta) => {
+    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
+  });
 
   const sortOptions = () => [
     { value: "popular", label: t("public.shops.directory.sortPopular") },
@@ -112,7 +117,7 @@ export default function ShopsDirectoryPage() {
           resultsCount={shopsResult()?.meta.total ?? 0}
           searchPlaceholder={t("public.shops.directory.searchPlaceholder")}
           onSearchChange={(v) => {
-            setSearch(v);
+            setSearch(v.slice(0, 255).toWellFormed());
           }}
           onSortChange={(v) => {
             setSort(v as PublicShopSortOption);
@@ -154,7 +159,7 @@ export default function ShopsDirectoryPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page() <= 1}
+                    disabled={isPending(shopsResult) || page() <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
                     {t("common.previous")}
@@ -165,7 +170,7 @@ export default function ShopsDirectoryPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page() >= (shopsResult()?.meta.pages ?? 1)}
+                    disabled={isPending(shopsResult) || page() >= (shopsResult()?.meta.pages ?? 1)}
                     onClick={() => setPage((p) => p + 1)}
                   >
                     {t("common.next")}

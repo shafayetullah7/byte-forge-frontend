@@ -1,4 +1,6 @@
 import { fetcher } from "../../api-client";
+import { validateCatalogRequest } from "~/lib/plants/public-catalog-contract";
+import { campaignFeedFilterSchema } from "~/lib/public-shops/storefront-contract";
 import type {
   ApiPaginatedEnvelope,
   ApiPublicCampaignFeedItem,
@@ -14,9 +16,7 @@ export type PublicCampaignsFeedFilter = {
  * Public endpoint — no authentication required.
  */
 export async function getPublicCampaignsFeed(filter?: PublicCampaignsFeedFilter) {
-  const params: Record<string, number | undefined> = {};
-  if (filter?.page !== undefined) params.page = filter.page;
-  if (filter?.limit !== undefined) params.limit = filter.limit;
+  const params = validateCatalogRequest(campaignFeedFilterSchema, filter ?? {});
 
   return fetcher<ApiPaginatedEnvelope<ApiPublicCampaignFeedItem>>("/api/v1/campaigns/feed", {
     params: Object.keys(params).length > 0 ? params : undefined,

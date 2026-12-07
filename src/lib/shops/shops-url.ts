@@ -8,6 +8,8 @@
  * | page        | page   | default 1 |
  */
 
+import { MAX_CATALOG_PAGE } from "~/lib/plants/public-catalog-contract";
+import { normalizeShopSearch } from "~/lib/public-shops/storefront-contract";
 import type { PublicShopSortOption } from "~/lib/types/public/shops.types";
 
 export type ShopsSearchParams = Record<string, string | string[] | undefined>;
@@ -47,14 +49,14 @@ function parseSort(raw: string): PublicShopSortOption {
 }
 
 function parsePage(raw: string): number {
-  const n = Number.parseInt(raw, 10);
-  if (!Number.isFinite(n) || n < 1) return SHOPS_URL_DEFAULT_PAGE;
+  const n = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < 1 || n > MAX_CATALOG_PAGE) return SHOPS_URL_DEFAULT_PAGE;
   return n;
 }
 
 export function parseShopsSearchParams(params: ShopsSearchParams): ParsedShopsUrlState {
   return {
-    search: readStringParam(params, "search"),
+    search: normalizeShopSearch(readStringParam(params, "search")),
     sort: parseSort(readStringParam(params, "sort")),
     page: parsePage(readStringParam(params, "page")),
   };
@@ -66,7 +68,7 @@ export function shopsUrlStateFromPageSignals(signals: {
   page: number;
 }): ParsedShopsUrlState {
   return {
-    search: signals.debouncedSearch.trim(),
+    search: normalizeShopSearch(signals.debouncedSearch),
     sort: signals.sort,
     page: signals.page,
   };
@@ -75,7 +77,7 @@ export function shopsUrlStateFromPageSignals(signals: {
 export function serializeShopsUrlState(state: ParsedShopsUrlState): URLSearchParams {
   const params = new URLSearchParams();
 
-  const search = state.search.trim();
+  const search = normalizeShopSearch(state.search);
   if (search) params.set("search", search);
 
   if (state.sort !== SHOPS_URL_DEFAULT_SORT) {

@@ -15,7 +15,6 @@ import {
   mapApiReview,
   mapApiReviewSummary,
   mapPaginatedEnvelope,
-  mergeProductWithPlaceholders,
   mergeProfileWithPlaceholders,
   unwrapSuccess,
 } from "~/lib/public-shops/shop.mappers";
@@ -42,23 +41,6 @@ import type {
   PublicShopStatistics,
 } from "~/lib/types/public/shops.types";
 
-function applyProductCategoryFilter(
-  result: PaginatedResult<PublicShopProduct>,
-  category?: string,
-): PaginatedResult<PublicShopProduct> {
-  if (!category?.trim()) return result;
-
-  const data = result.data.filter((p) => p.category === category);
-  return {
-    data,
-    meta: {
-      ...result.meta,
-      total: data.length,
-      pages: Math.ceil(data.length / result.meta.limit),
-    },
-  };
-}
-
 export const listShops = query(
   async (params: ListShopsParams = {}) => {
     "use server";
@@ -66,6 +48,7 @@ export const listShops = query(
       page: params.page,
       limit: params.limit,
       search: params.search?.trim() || undefined,
+      category: params.category?.trim() || undefined,
       sort: params.sort,
     });
     return mapPaginatedEnvelope(envelope, mapApiListItem);
@@ -99,17 +82,13 @@ export const getShopProducts = query(
     params: ListShopProductsParams = {},
   ): Promise<PaginatedResult<PublicShopProduct>> => {
     "use server";
-    const category = params.category?.trim() || undefined;
     const envelope = await getPublicShopProducts(slug, {
       page: params.page,
       limit: params.limit,
       search: params.search?.trim() || undefined,
       sort: params.sort,
     });
-    const result = mapPaginatedEnvelope(envelope, (item) =>
-      mergeProductWithPlaceholders(mapApiProduct(item)),
-    );
-    return applyProductCategoryFilter(result, category);
+    return mapPaginatedEnvelope(envelope, mapApiProduct);
   },
   "public-shop-products-mapped",
 );
@@ -118,15 +97,14 @@ export const getShopReviews = query(
   async (
     slug: string,
     params: { page?: number; limit?: number } = {},
-  ): Promise<{ summary: PublicShopReviewSummary; reviews: PublicShopReview[] }> => {
+  ): Promise<{ summary: PublicShopReviewSummary; reviews: PublicShopReview[]; meta: import("~/lib/api/types/pagination.types").PaginationMeta }> => {
     "use server";
     const envelope = await getPublicShopReviews(slug, params);
     const data = unwrapSuccess(envelope);
-    return mergeReviewsWithPlaceholders(
-      slug,
-      mapApiReviewSummary(data.summary),
-      data.reviews.map(mapApiReview),
-    );
+    return {
+      ...mergeReviewsWithPlaceholders(slug, mapApiReviewSummary(data.summary), data.reviews.map(mapApiReview)),
+      meta: data.meta,
+    };
   },
   "public-shop-reviews-mapped",
 );
