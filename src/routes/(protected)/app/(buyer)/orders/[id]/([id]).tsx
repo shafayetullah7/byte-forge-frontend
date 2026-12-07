@@ -1,5 +1,5 @@
-import { Component, Show, For, createMemo, createEffect, createSignal, Loading } from "solid-js";
-import { useParams, useAction, useSubmission } from "@solidjs/router";
+import { Component, Show, For, createMemo, createSignal, Loading } from "solid-js";
+import { useParams, useAction } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { OrderStatusBadge, ShipmentTrackingCard } from "~/components/orders";
@@ -107,77 +107,81 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
   const cancelTrigger = useAction(cancelOrderAction);
   const confirmDeliveryTrigger = useAction(confirmDeliveryAction);
   const submitReviewTrigger = useAction(submitReviewAction);
-  const cancelSubmission = useSubmission(cancelOrderAction);
-  const confirmDeliverySubmission = useSubmission(confirmDeliveryAction);
-  const submitReviewSubmission = useSubmission(submitReviewAction);
+  const [isCancelling, setIsCancelling] = createSignal(false);
+  const [isConfirming, setIsConfirming] = createSignal(false);
+  const [isReviewing, setIsReviewing] = createSignal(false);
 
-  createEffect(() => cancelSubmission.result, (result) => {
-    if (!result) return;
-
-    if (result.success === true) {
-      toaster.success(t("buyer.orders.details.cancelSuccess"));
-      setCancelReason("");
-      setIsCancelModalOpen(false);
-    } else if (result.success === false && result.error) {
-      toaster.error(result.error.message || t("buyer.orders.details.cancelFailed"));
+  const executeCancel = async () => {
+    if (isCancelling()) return;
+    setIsCancelling(true);
+    try {
+      const result = await cancelTrigger({
+        orderId: props.order.id,
+        groupId: props.groupId,
+        reason: cancelReason().trim() || undefined,
+      });
+      if (result?.success === true) {
+        toaster.success(t("buyer.orders.details.cancelSuccess"));
+        setCancelReason("");
+        setIsCancelModalOpen(false);
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message || t("buyer.orders.details.cancelFailed"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("buyer.orders.details.cancelFailed"));
+    } finally {
+      setIsCancelling(false);
     }
-  });
-
-  createEffect(() => submitReviewSubmission.result, (result) => {
-    if (!result) return;
-
-    if (result.success === true) {
-      toaster.success("Review submitted for moderation");
-      setReviewItem(null);
-      setReviewRating(5);
-      setReviewTitle("");
-      setReviewComment("");
-    } else if (result.success === false && result.error) {
-      toaster.error(result.error.message || "Failed to submit review");
-    }
-  });
-
-  createEffect(() => confirmDeliverySubmission.result, (result) => {
-    if (!result) return;
-
-    if (result.success === true) {
-      toaster.success(t("buyer.orders.details.confirmReceiptSuccess"));
-      setIsConfirmReceiptOpen(false);
-    } else if (result.success === false && result.error) {
-      toaster.error(result.error.message || t("buyer.orders.details.confirmReceiptFailed"));
-    }
-  });
-
-  const executeCancel = () => {
-    cancelTrigger({
-      orderId: props.order.id,
-      groupId: props.groupId,
-      reason: cancelReason().trim() || undefined,
-    });
   };
 
-  const executeConfirmReceipt = () => {
-    confirmDeliveryTrigger({
-      orderId: props.order.id,
-      groupId: props.groupId,
-    });
+  const executeConfirmReceipt = async () => {
+    if (isConfirming()) return;
+    setIsConfirming(true);
+    try {
+      const result = await confirmDeliveryTrigger({
+        orderId: props.order.id,
+        groupId: props.groupId,
+      });
+      if (result?.success === true) {
+        toaster.success(t("buyer.orders.details.confirmReceiptSuccess"));
+        setIsConfirmReceiptOpen(false);
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message || t("buyer.orders.details.confirmReceiptFailed"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("buyer.orders.details.confirmReceiptFailed"));
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
-  const executeSubmitReview = () => {
+  const executeSubmitReview = async () => {
     const item = reviewItem();
-    if (!item) return;
-
-    submitReviewTrigger({
-      groupId: props.groupId,
-      orderItemId: item.id,
-      rating: reviewRating(),
-      title: reviewTitle().trim() || undefined,
-      comment: reviewComment().trim() || undefined,
-    });
+    if (!item || isReviewing()) return;
+    setIsReviewing(true);
+    try {
+      const result = await submitReviewTrigger({
+        groupId: props.groupId,
+        orderItemId: item.id,
+        rating: reviewRating(),
+        title: reviewTitle().trim() || undefined,
+        comment: reviewComment().trim() || undefined,
+      });
+      if (result?.success === true) {
+        toaster.success("Review submitted for moderation");
+        setReviewItem(null);
+        setReviewRating(5);
+        setReviewTitle("");
+        setReviewComment("");
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message || "Failed to submit review");
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : "Failed to submit review");
+    } finally {
+      setIsReviewing(false);
+    }
   };
-
-  const isCancelling = createMemo(() => cancelSubmission.pending === true);
-  const isConfirming = createMemo(() => confirmDeliverySubmission.pending === true);
 
   return (
     <div class="space-y-5">
@@ -240,7 +244,7 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
         <div class="lg:col-span-2 space-y-6">
           <OrderItemsSection
             items={props.order.items}
-            onReview={(item) => setReviewItem(item)}
+            onReview={(item) => { if (!isReviewing()) setReviewItem(item); }}
           />
           <Show when={props.order.shipment}>
             {(shipment) => <ShipmentTrackingCard shipment={shipment()} />}
@@ -316,8 +320,10 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
 
       <ConfirmDialog
         isOpen={isCancelModalOpen()}
-        onClose={() => setIsCancelModalOpen(false)}
+        onClose={() => { if (!isCancelling()) setIsCancelModalOpen(false); }}
         onConfirm={executeCancel}
+        loading={isCancelling()}
+        closeOnConfirm={false}
         title={t("buyer.orders.details.cancelOrder")}
         description={t("buyer.orders.details.confirmCancel")}
         confirmLabel={t("buyer.orders.details.cancelOrder")}
@@ -339,8 +345,10 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
 
       <ConfirmDialog
         isOpen={isConfirmReceiptOpen()}
-        onClose={() => setIsConfirmReceiptOpen(false)}
+        onClose={() => { if (!isConfirming()) setIsConfirmReceiptOpen(false); }}
         onConfirm={executeConfirmReceipt}
+        loading={isConfirming()}
+        closeOnConfirm={false}
         title={t("buyer.orders.details.confirmReceiptDialogTitle")}
         description={t("buyer.orders.details.confirmReceiptDialogBody", {
           shopName: props.order.shopName,
@@ -351,8 +359,10 @@ function OrderCard(props: { order: OrderDetail; groupId: string }) {
 
       <ConfirmDialog
         isOpen={reviewItem() !== null}
-        onClose={() => setReviewItem(null)}
+        onClose={() => { if (!isReviewing()) setReviewItem(null); }}
         onConfirm={executeSubmitReview}
+        loading={isReviewing()}
+        closeOnConfirm={false}
         title="Write a review"
         description={
           reviewItem()
