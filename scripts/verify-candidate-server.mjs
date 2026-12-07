@@ -101,6 +101,18 @@ try {
       assert.match(await response.text(), /status.{0,40}ok/);
     });
   }
+  await check("cross-origin and unverified RPC requests rejected before dispatch", async () => {
+    for (const headers of [
+      { origin: "https://other.example.invalid", "sec-fetch-site": "cross-site" },
+      { origin: "null" },
+      {},
+    ]) {
+      const response = await request("/_server/candidate-invalid-id", { method: "POST", headers, body: "{}" });
+      assert.equal(response.status, 403);
+      assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+      assert.equal(await response.text(), "Invalid request origin.");
+    }
+  });
   await check("robots middleware GET", async () => {
     const response = await request("/robots.txt");
     assert.equal(response.status, 200);

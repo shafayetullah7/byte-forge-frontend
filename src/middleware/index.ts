@@ -4,6 +4,7 @@ import { createAPIHandler } from "filesystem-routing/api";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { isProtectedDocumentPath } from "~/lib/auth/protected-path";
 import { requiresPrivateResponse } from "~/lib/auth/private-response";
+import { allowsMutationOrigin } from "~/lib/auth/mutation-origin";
 import { verifySession } from "~/lib/auth/session-verification";
 import { ApiError } from "~/lib/api/types";
 import { getOidcLoginUrl, getOidcLoginUrlFromLocation } from "~/lib/auth/login-redirect";
@@ -28,6 +29,14 @@ const middleware: StartMiddleware = async (event, next) => {
   // Protect credential-bearing documents and RPC responses before streaming.
   if (requiresPrivateResponse(url.pathname, request.headers)) {
     event.response.headers.set("Cache-Control", "private, no-store");
+  }
+  // The API transport synthesizes XSRF from cookies during SSR. Establish
+  // browser request provenance before any RPC or application route can run.
+  if (!allowsMutationOrigin(request, process.env.BYTE_FORGE_PUBLIC_ORIGIN)) {
+    return new Response("Invalid request origin.", {
+      status: 403,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store" },
+    });
   }
   if (request.method !== "GET" && request.method !== "HEAD") return next();
 
