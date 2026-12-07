@@ -2,7 +2,10 @@ import { createSignal, createMemo, createEffect, isPending } from "solid-js";
 import { useNavigate, useAction, useLocation } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { useSession, goToLoginFromLocation } from "~/lib/auth";
-import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { getCart, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { invalidateAllOrders } from "~/lib/api/endpoints/buyer/orders.api";
+import { refreshQueryKeys } from "~/lib/api/refresh-query-keys";
+import { publicCatalogKeys } from "~/lib/plants/public-catalog-cache";
 import { getAddresses } from "~/lib/api/endpoints/buyer/address.api";
 import { calculatePriceBreakdown } from "~/lib/api/endpoints/buyer/checkout.api";
 import { placeOrderAction } from "./actions";
@@ -134,6 +137,10 @@ export function useCheckout() {
         return;
       }
 
+      await Promise.allSettled([
+        invalidateAllCart(), invalidateAllOrders(result.data.orderGroup.orderGroupId),
+        refreshQueryKeys(publicCatalogKeys()),
+      ]);
       navigate(buildOrderConfirmationPath(result.data.orderGroup, paymentMethod));
       toaster.success(t("checkout.orderPlaced"));
     } catch (error) {

@@ -1,6 +1,5 @@
 import { action } from "@solidjs/router";
 import {
-  invalidateAllCart,
   removeCartItem,
   updateCartItem,
 } from "~/lib/api/endpoints/buyer/cart.api";
@@ -15,7 +14,6 @@ export const updateCartItemAction = action(
     "use server";
     try {
       await updateCartItem(input.itemId, { quantity: input.quantity });
-      invalidateAllCart();
       return { success: true };
     } catch (error) {
       const { statusCode, message } = normalizeApiError(error, "Cart operation failed");
@@ -30,7 +28,6 @@ export const removeCartItemAction = action(
     "use server";
     try {
       await removeCartItem(input.itemId);
-      invalidateAllCart();
       return { success: true };
     } catch (error) {
       const { statusCode, message } = normalizeApiError(error, "Cart operation failed");

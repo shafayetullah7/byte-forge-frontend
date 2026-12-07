@@ -91,7 +91,7 @@ export default function PlantDetailPage() {
       const result = await addToCartTriggerAction(...args);
       if (result?.success === true) {
         toaster.success(t("public.plants.detail.addedToCart"));
-        invalidateAllCart();
+        await invalidateAllCart();
       } else if (result?.success === false) {
         toaster.error(result.error?.message ?? t("common.error"));
       }

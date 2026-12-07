@@ -1,5 +1,7 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { publicCatalogKeys } from "~/lib/plants/public-catalog-cache";
 import { validateInventoryRequest, restockRequestSchema, adjustStockRequestSchema, damagedRequestSchema } from "~/lib/inventory/inventory-contract";
 import { getProducts, getProductById, getProductOverview, getProductSummary } from "./products.api";
 import { getPlantById, getPlants } from "./plants.api";
@@ -62,13 +64,10 @@ export const invalidateMovements = (_productId: string) =>
   revalidate(getStockMovements.key);
 
 /** Stock projections also appear in seller catalog lists and details. */
-export const invalidateInventoryProjections = (productId: string) => Promise.all([
-  revalidate(getProducts.key),
-  revalidate(getProductById.keyFor(productId)),
-  revalidate(getProductOverview.keyFor(productId)),
-  revalidate(getProductSummary.keyFor(productId)),
-  revalidate(getPlants.key),
-  revalidate(getPlantById.keyFor(productId)),
+export const invalidateInventoryProjections = (productId: string) => refreshQueryKeys([
+  getProducts.key, getProductById.keyFor(productId), getProductOverview.keyFor(productId),
+  getProductSummary.keyFor(productId), getPlants.key, getPlantById.keyFor(productId),
+  ...publicCatalogKeys(),
 ]);
 
 /**

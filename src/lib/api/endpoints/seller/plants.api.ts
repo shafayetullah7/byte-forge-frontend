@@ -1,5 +1,7 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { publicCatalogKeys } from "~/lib/plants/public-catalog-cache";
 import { getProducts, getProductById, getProductSummary, getProductOverview } from "./products.api";
 import { createPlantRequestSchema, updatePlantRequestSchema, plantStatusRequestSchema, validatePlantRequest } from "~/lib/plants/plant-contract";
 import type {
@@ -96,13 +98,10 @@ export const invalidatePlants = () =>
   revalidate(getPlants.key);
 
 /** Refresh client projections without turning a committed mutation into a failed write. */
-export const invalidateAllPlantCaches = (id: string) => Promise.allSettled([
-  invalidatePlants(),
-  invalidatePlant(id),
-  revalidate(getProducts.key),
-  revalidate(getProductById.keyFor(id)),
-  revalidate(getProductSummary.keyFor(id)),
-  revalidate(getProductOverview.keyFor(id)),
+export const invalidateAllPlantCaches = (id: string) => refreshQueryKeys([
+  getPlants.key, getPlantById.keyFor(id), getProducts.key,
+  getProductById.keyFor(id), getProductSummary.keyFor(id), getProductOverview.keyFor(id),
+  ...publicCatalogKeys(),
 ]);
 
 /**

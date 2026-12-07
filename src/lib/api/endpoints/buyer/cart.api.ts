@@ -1,5 +1,7 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { calculatePriceBreakdown } from "./checkout.api";
 import { assertCartQuantity, assertCartBatchSize } from "~/lib/cart/cart-contract";
 import type {
   Cart,
@@ -55,11 +57,9 @@ export const invalidateCartCount = () => revalidate(getCartCount.keyFor());
 /**
  * Invalidate all cart-related caches
  */
-export const invalidateAllCart = () => {
-  revalidate(getCart.keyFor());
-  revalidate(getCartCount.keyFor());
-  revalidate(validateCart.keyFor());
-};
+export const invalidateAllCart = () => refreshQueryKeys([
+  getCart.key, getCartCount.key, validateCart.key, calculatePriceBreakdown.key,
+]);
 
 /**
  * Add item to cart

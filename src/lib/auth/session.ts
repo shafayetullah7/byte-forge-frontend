@@ -1,12 +1,9 @@
 import { createMemo } from "solid-js";
 import { getRequestEvent } from "@solidjs/web";
 import { authUserSchema } from "~/lib/api/types/auth.types";
-import { confirmLocalLogout } from "./local-logout";
+import { confirmLocalLogout, clearAfterConfirmedLogout } from "./local-logout";
 import { query, action } from "@solidjs/router";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
-import { invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
-import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
-import { invalidateAllOrders } from "~/lib/api/endpoints/buyer/orders.api";
 
 /**
  * Session Management for ByteForge Frontend
@@ -48,17 +45,12 @@ export const logoutAction = action(async (): Promise<{ success: boolean }> => {
     event.locals.isAuthenticated = false;
     event.locals.localLogoutConfirmed = true;
   }
-  const { revalidate } = await import("@solidjs/router");
-  await revalidate("user-session");
-  invalidateAllCart();
-  invalidateWishlist();
-  invalidateAllOrders();
   return { success: true };
 }, "logout-action");
 
 export const performLogout = async (): Promise<boolean> => {
   const result = await logoutAction();
-  return result.success;
+  return clearAfterConfirmedLogout(result?.success === true, () => query.clear());
 };
 
 export const useSession = () => createMemo(() => getSession(), { deferStream: true });

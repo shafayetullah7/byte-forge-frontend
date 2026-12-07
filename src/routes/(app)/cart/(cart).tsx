@@ -10,7 +10,7 @@ import {
 import { useAction } from "@solidjs/router";
 import { useI18n, type Translator } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
-import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { getCart, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import {
   removeCartItemAction,
   updateCartItemAction,
@@ -79,9 +79,13 @@ export default function CartPage() {
     setUpdatingId(id);
     try {
       const result = await updateCartTrigger({ itemId: id, quantity: qty });
-      if (result?.success === false) {
-        toaster.error(result.error?.message ?? t("common.error"));
+      if (result?.success === true) {
+        await invalidateAllCart();
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
       }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
       setUpdatingId(null);
     }
@@ -91,9 +95,13 @@ export default function CartPage() {
     setRemovingId(id);
     try {
       const result = await removeCartTrigger({ itemId: id });
-      if (result?.success === false) {
-        toaster.error(result.error?.message ?? t("common.error"));
+      if (result?.success === true) {
+        await invalidateAllCart();
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
       }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
       setRemovingId(null);
     }
