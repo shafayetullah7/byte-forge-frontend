@@ -124,11 +124,11 @@ const ParentNavItem: Component<{
             : "bg-forest-100 dark:bg-forest-900/40 border-l-4 border-forest-500 text-forest-800 dark:text-sage-400";
     });
 
-    const activeIconStyles = createMemo(() => {
-        return props.brandColor === "terracotta"
-            ? "text-terracotta-600 dark:text-terracotta-400"
-            : "text-forest-600 dark:text-sage-500";
-    });
+    const parentIconClass = () => !isActive()
+        ? "mr-3 shrink-0 h-5 w-5 transition-colors text-forest-600/60 dark:text-forest-400/60 group-hover:text-forest-600 dark:group-hover:text-forest-400"
+        : props.brandColor === "terracotta"
+            ? "mr-3 shrink-0 h-5 w-5 transition-colors text-terracotta-600 dark:text-terracotta-400"
+            : "mr-3 shrink-0 h-5 w-5 transition-colors text-forest-600 dark:text-sage-500";
 
     return (
         <div class="mb-1">
@@ -143,9 +143,7 @@ const ParentNavItem: Component<{
                     aria-current={isActive() ? "page" : undefined}
                 >
                     <props.link.icon
-                        class={["mr-3 shrink-0 h-5 w-5 transition-colors", isActive()
-                                ? activeIconStyles()
-                                : "text-forest-600/60 dark:text-forest-400/60 group-hover:text-forest-600 dark:group-hover:text-forest-400"].join(" ")}
+                        class={parentIconClass()}
                     />
                     <span class="whitespace-nowrap">{props.link.label}</span>
                 </a>
