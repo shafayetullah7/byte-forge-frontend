@@ -1,3 +1,4 @@
+import { For } from "solid-js";
 import {
   ShieldCheckIcon,
   CheckCircleIcon,
@@ -51,7 +52,8 @@ export function TrustBar() {
     >
       <div class="max-w-7xl mx-auto px-4 py-6">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {trustItems.map((item) => {
+          <For each={trustItems}>
+            {(item) => {
             const Icon = item.icon;
             const content = (
               <>
@@ -83,7 +85,8 @@ export function TrustBar() {
                 )}
               </div>
             );
-          })}
+            }}
+          </For>
         </div>
       </div>
     </section>

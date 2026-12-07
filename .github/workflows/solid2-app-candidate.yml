@@ -447,17 +447,22 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm install --global --allow-scripts=pnpm pnpm@12.27.0
-      - name: Resolve Solid 2 testing library
+      - name: Resolve Solid 2 testing and Vite 8-compatible styling dependencies
         id: test_resolve
         run: |
           npm view @solidjs/testing-library@1.0.0-rc.2 version peerDependencies engines dist.integrity --json
+          npm view @tailwindcss/vite@4.3.5 version peerDependencies engines --json
+          npm view @solidjs/vite-plugin@3.0.1 dependencies peerDependencies --json
+          npm view vitefu@latest version peerDependencies engines --json
           node --input-type=module <<'JS'
           import { readFileSync, writeFileSync } from "node:fs";
           const p = JSON.parse(readFileSync("package.json", "utf8"));
           p.devDependencies["@solidjs/testing-library"] = "1.0.0-rc.2";
+          p.devDependencies["@tailwindcss/vite"] = "4.3.5";
+          p.devDependencies["tailwindcss"] = "4.3.5";
           writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
           JS
-          pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies
+          pnpm update vitefu --depth 100 --lockfile-only --no-frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- pnpm-workspace.yaml
           sha256sum package.json pnpm-lock.yaml > "$RUNNER_TEMP/testing-library.sha256"
       - name: Verify frozen installation

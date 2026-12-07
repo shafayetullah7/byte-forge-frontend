@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { For, createSignal } from "solid-js";
 import { EnvelopeIcon, SparklesIcon } from "~/components/icons";
 import { Button } from "~/components/ui";
 import { useI18n } from "~/i18n";
@@ -41,7 +41,8 @@ export function Newsletter() {
             </p>
 
             <div class="space-y-3 mb-8">
-              {benefits.map((benefit) => (
+              <For each={benefits}>
+                {(benefit) => (
                 <div class="flex items-center gap-3">
                   <div class="w-5 h-5 rounded-full bg-sage-100 dark:bg-sage-800 flex items-center justify-center flex-shrink-0">
                     <svg class="w-3 h-3 text-sage-600 dark:text-sage-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -50,7 +51,8 @@ export function Newsletter() {
                   </div>
                   <span class="body-base text-gray-700 dark:text-gray-300">{benefit}</span>
                 </div>
-              ))}
+                )}
+              </For>
             </div>
           </div>
 
