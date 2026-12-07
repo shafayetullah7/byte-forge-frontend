@@ -132,7 +132,6 @@ export interface InventoryDetail {
   lowStockCount: number;
   outOfStockCount: number;
   variants: VariantInventoryDetail[];
-  stockMovements: InventoryMovement[];
 }
 
 /**
@@ -196,7 +195,7 @@ export interface AdjustStockRequest {
   quantityChange: number;
   referenceType?: string;
   referenceId?: string;
-  reason?: string;
+  reason: string;
 }
 
 /**
@@ -212,13 +211,9 @@ export interface MarkDamagedRequest {
  * Generic inventory operation response
  */
 export interface InventoryOperationResponse {
-  success: boolean;
-  message: string;
-  data: {
-    movement: InventoryMovement;
-    newQuantity: number;
-    newReserved: number;
-  };
+  movement: InventoryMovement;
+  newQuantity: number;
+  newReserved: number;
 }
 
 /**
@@ -444,7 +439,7 @@ export interface CreatePlantRequest {
 /** Catalog updates exclude inventory fields and can reference existing variants. */
 export type UpdatePlantVariantInput = Omit<PlantVariantInput, "inventoryCount" | "trackInventory" | "lowStockThreshold"> & { id?: string };
 
-export type UpdatePlantRequest = Omit<CreatePlantRequest, "variants"> & { variants: UpdatePlantVariantInput[] };
+export type UpdatePlantRequest = Omit<CreatePlantRequest, "variants" | "thumbnailId"> & { thumbnailId?: string; variants: UpdatePlantVariantInput[] };
 
 /**
  * Create plant response (backend returns { id })

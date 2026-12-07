@@ -20,6 +20,7 @@ import {
   getStockMovements,
   invalidateInventory,
   invalidateMovements,
+  invalidateInventoryProjections,
 } from "~/lib/api/endpoints/seller/inventory.api";
 import type {
   VariantInventoryDetail,
@@ -70,30 +71,30 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
 
   const lowStockVariants = createMemo(() =>
     (inventory()?.variants ?? []).filter(
-      (v) => v.status === "low_stock" || v.status === "out_of_stock",
+      (v) => v.trackInventory && v.status === "low_stock",
     ),
   );
 
   const outOfStockVariants = createMemo(() =>
-    (inventory()?.variants ?? []).filter((v) => v.status === "out_of_stock"),
+    (inventory()?.variants ?? []).filter((v) => v.trackInventory && v.status === "out_of_stock"),
   );
 
   const totalMovementPages = createMemo(() => movements()?.meta?.pages ?? 1);
 
   const handleOpenRestock = (variant: VariantInventoryDetail) => {
-    if (pending()) return;
+    if (pending() || !variant.trackInventory) return;
     setSelectedVariant(variant);
     setActiveModal("restock");
   };
 
   const handleOpenAdjust = (variant: VariantInventoryDetail) => {
-    if (pending()) return;
+    if (pending() || !variant.trackInventory) return;
     setSelectedVariant(variant);
     setActiveModal("adjust");
   };
 
   const handleOpenDamaged = (variant: VariantInventoryDetail) => {
-    if (pending()) return;
+    if (pending() || !variant.trackInventory) return;
     setSelectedVariant(variant);
     setActiveModal("damaged");
   };
@@ -119,7 +120,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         setSelectedVariant(null);
         // A refresh failure must not turn a successful stock change into a retry.
         try {
-          await Promise.all([invalidateInventory(id), invalidateMovements(id)]);
+          await Promise.all([invalidateInventory(id), invalidateMovements(id), invalidateInventoryProjections(id)]);
         } catch (error) {
           toaster.error(error instanceof Error ? error.message : t("common.error"));
         }

@@ -1,4 +1,5 @@
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
+import { parseStockInteger, MAX_STOCK_QUANTITY, MAX_INVENTORY_REASON_LENGTH } from "~/lib/inventory/inventory-contract";
 import type { Translator } from "~/i18n";
 import { createSignal, createMemo, Show } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
@@ -22,15 +23,15 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
   const [error, setError] = createSignal("");
 
   const parsedQuantity = createMemo(() => {
-    const val = parseInt(quantity(), 10);
-    return isNaN(val) ? 0 : val;
+    return parseStockInteger(quantity());
   });
 
   const currentStock = createMemo(() => props.variant?.quantity ?? 0);
   const availableQuantity = createMemo(() => props.variant?.availableQuantity ?? 0);
 
   const isFormValid = createMemo(() =>
-    parsedQuantity() > 0 && parsedQuantity() <= availableQuantity()
+    parsedQuantity() > 0 && parsedQuantity() <= Math.min(availableQuantity(), MAX_STOCK_QUANTITY) &&
+    note().trim().length > 0 && note().trim().length <= MAX_INVENTORY_REASON_LENGTH
   );
 
   const resetForm = () => {
@@ -115,6 +116,7 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
             placeholder={props.t("seller.products.inventoryDetail.damagedModal.reasonPlaceholder")}
             value={note()}
             onInput={(e) => setNote(e.currentTarget.value)}
+            maxLength={MAX_INVENTORY_REASON_LENGTH}
             rows={3}
             required
           />

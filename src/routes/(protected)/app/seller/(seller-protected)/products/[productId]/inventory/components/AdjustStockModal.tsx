@@ -1,4 +1,5 @@
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
+import { parseStockInteger, MAX_STOCK_QUANTITY, MAX_INVENTORY_REASON_LENGTH, MAX_INVENTORY_REFERENCE_LENGTH } from "~/lib/inventory/inventory-contract";
 import type { Translator } from "~/i18n";
 import { createSignal, createMemo, Show } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
@@ -23,15 +24,17 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
   const [error, setError] = createSignal("");
 
   const parsedChange = createMemo(() => {
-    const val = parseInt(quantityChange(), 10);
-    return isNaN(val) ? 0 : val;
+    return parseStockInteger(quantityChange());
   });
 
   const isPositive = createMemo(() => parsedChange() > 0);
   const isNegative = createMemo(() => parsedChange() < 0);
   const isZero = createMemo(() => parsedChange() === 0);
 
-  const isFormValid = createMemo(() => !isZero());
+  const isFormValid = createMemo(() => !isZero() && note().trim().length > 0 &&
+    note().trim().length <= MAX_INVENTORY_REASON_LENGTH && reference().trim().length <= MAX_INVENTORY_REFERENCE_LENGTH &&
+    parsedChange() >= -(props.variant?.availableQuantity ?? 0) &&
+    parsedChange() <= MAX_STOCK_QUANTITY - (props.variant?.quantity ?? 0));
 
   const resetForm = () => {
     setQuantityChange("");
@@ -112,6 +115,7 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
             placeholder={props.t("seller.products.inventoryDetail.adjustModal.referencePlaceholder")}
             value={reference()}
             onInput={(e) => setReference(e.currentTarget.value)}
+            maxLength={MAX_INVENTORY_REFERENCE_LENGTH}
           />
 
           <Textarea
@@ -119,6 +123,7 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
             placeholder={props.t("seller.products.inventoryDetail.adjustModal.reasonPlaceholder")}
             value={note()}
             onInput={(e) => setNote(e.currentTarget.value)}
+            maxLength={MAX_INVENTORY_REASON_LENGTH}
             rows={3}
             required
           />

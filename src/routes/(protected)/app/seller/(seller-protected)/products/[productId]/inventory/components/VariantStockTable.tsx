@@ -124,6 +124,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                     <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={() => props.onRestock(variant)}
+                        disabled={!variant.trackInventory}
                         class="p-1.5 rounded-lg text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:bg-forest-50 dark:hover:bg-forest-700 transition-colors"
                         title={props.t("seller.products.inventoryDetail.restock")}
                       >
@@ -131,6 +132,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                       </button>
                       <button
                         onClick={() => props.onAdjust(variant)}
+                        disabled={!variant.trackInventory}
                         class="p-1.5 rounded-lg text-gray-400 hover:text-cream-600 dark:hover:text-cream-400 hover:bg-cream-50 dark:hover:bg-cream-900/30 transition-colors"
                         title={props.t("seller.products.inventoryDetail.adjustStock")}
                       >
@@ -138,6 +140,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                       </button>
                       <button
                         onClick={() => props.onDamaged(variant)}
+                        disabled={!variant.trackInventory || variant.availableQuantity <= 0}
                         class="p-1.5 rounded-lg text-gray-400 hover:text-terracotta-600 dark:hover:text-terracotta-400 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 transition-colors"
                         title={props.t("seller.products.inventoryDetail.markDamaged")}
                       >

@@ -25,7 +25,7 @@ export const adjustStockAction = action(async (data: { productId: string; varian
       variantId: data.variantId,
       quantityChange: data.quantityChange,
       referenceType: data.reference || undefined,
-      reason: data.note || undefined,
+      reason: data.note.trim(),
     });
     return { success: true as const };
   } catch (error) {
