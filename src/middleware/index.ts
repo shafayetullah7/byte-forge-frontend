@@ -2,6 +2,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import routes from "virtual:file-routes";
 import { createAPIHandler } from "filesystem-routing/api";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
+import { verifySession } from "~/lib/auth/session-verification";
 import { ApiError } from "~/lib/api/types";
 import { getOidcLoginUrl, getOidcLoginUrlFromLocation } from "~/lib/auth/login-redirect";
 import { safeReturnTo } from "~/lib/auth/return-to";
@@ -19,6 +20,7 @@ function redirectDocument(location: string): Response {
 const middleware: StartMiddleware = async (event, next) => {
   event.locals.isAuthenticated = false;
   event.locals.sessionId = null;
+  delete event.locals.verifiedPageSession;
   const request = event.request;
   if (request.method !== "GET" && request.method !== "HEAD") return next();
 
@@ -34,13 +36,17 @@ const middleware: StartMiddleware = async (event, next) => {
       const headers = new Headers();
       const cookie = request.headers.get("cookie");
       if (cookie) headers.set("cookie", cookie);
-      const user = await authApi.oidcCheck(headers);
+      const user = await verifySession(() => authApi.oidcCheck(headers));
       if (!user?.id) return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
       event.locals.verifiedPageSession = user;
       event.locals.isAuthenticated = true;
     } catch (error) {
-      if (error instanceof ApiError && [401, 403].includes(error.statusCode)) {
-        return redirectDocument(getOidcLoginUrlFromLocation(url.pathname, url.search));
+      if (error instanceof Response) throw error;
+      if (error instanceof ApiError && error.statusCode === 403) {
+        return new Response("Access to this account is forbidden.", {
+          status: 403,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" },
+        });
       }
       console.error("[auth middleware] Session verification unavailable", error instanceof ApiError ? error.statusCode : "unknown");
       return new Response("Service temporarily unavailable. Please try again.", {

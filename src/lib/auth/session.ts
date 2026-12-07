@@ -1,5 +1,6 @@
 import { createMemo } from "solid-js";
 import { getRequestEvent } from "@solidjs/web";
+import { verifySession, readOptionalSession } from "./session-verification";
 import { authUserSchema } from "~/lib/api/types/auth.types";
 import { confirmLocalLogout, clearAfterConfirmedLogout } from "./local-logout";
 import { query, action } from "@solidjs/router";
@@ -12,24 +13,13 @@ import { authApi } from "~/lib/api/endpoints/user/auth.api";
  * Access tokens live in HTTP-only cookies on the API host (`bfAccessToken`).
  */
 
-function logSessionCheckFailure(error: unknown): void {
-  if (!import.meta.env.DEV) return;
-  const message = error instanceof Error ? error.message : String(error);
-  console.warn("[Auth] oidc-check failed:", message);
-}
-
 export const getSession = query(async () => {
   "use server";
-  try {
-    const event = getRequestEvent();
-    if (event?.locals.localLogoutConfirmed === true) return null;
-    const verified = authUserSchema.safeParse(event?.locals.verifiedPageSession);
-    if (verified.success) return verified.data;
-    return await authApi.oidcCheck();
-  } catch (error) {
-    logSessionCheckFailure(error);
-    return null;
-  }
+  const event = getRequestEvent();
+  if (event?.locals.localLogoutConfirmed === true) return null;
+  const verified = authUserSchema.safeParse(event?.locals.verifiedPageSession);
+  if (verified.success) return verified.data;
+  return verifySession(() => authApi.oidcCheck());
 }, "user-session");
 
 export const logoutAction = action(async (): Promise<{ success: boolean }> => {
@@ -53,4 +43,8 @@ export const performLogout = async (): Promise<boolean> => {
   return clearAfterConfirmedLogout(result?.success === true, () => query.clear());
 };
 
-export const useSession = () => createMemo(() => getSession(), { deferStream: true });
+/** Required-session consumers must preserve denials and temporary failures. */
+export const useVerifiedSession = () => createMemo(() => getSession(), { deferStream: true });
+
+/** Optional public UI projection, not an authorization decision. */
+export const useSession = () => createMemo(() => readOptionalSession(() => getSession()), { deferStream: true });

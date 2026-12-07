@@ -1,7 +1,7 @@
 import { createSignal, createMemo, createEffect, isPending } from "solid-js";
 import { useNavigate, useAction, useLocation } from "@solidjs/router";
 import { useI18n } from "~/i18n";
-import { useSession, goToLoginFromLocation } from "~/lib/auth";
+import { useVerifiedSession, goToLoginFromLocation } from "~/lib/auth";
 import { getCart, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { invalidateAllOrders } from "~/lib/api/endpoints/buyer/orders.api";
 import { refreshQueryKeys } from "~/lib/api/refresh-query-keys";
@@ -26,7 +26,7 @@ export function useCheckout() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
-  const session = useSession();
+  const session = useVerifiedSession();
   const placeOrderTrigger = useAction(placeOrderAction);
 
   createEffect(() => [session(), location.pathname, location.search] as const, ([user, pathname, search]) => {
@@ -72,7 +72,7 @@ export function useCheckout() {
 
   const selectedItems = createMemo(() => selectCheckoutCartItems(cartItems(), location.search));
 
-  const addresses = createMemo(() => getAddresses({ type: "shipping" }), { deferStream: true });
+  const addresses = createMemo(() => session() ? getAddresses({ type: "shipping" }) : Promise.resolve(undefined), { deferStream: true });
 
   createEffect(() => [addresses(), selectedAddressId()] as const, ([addrList, selected]) => {
     if (!addrList) return;
@@ -102,6 +102,7 @@ export function useCheckout() {
 
   const canPlaceOrder = createMemo(
     () =>
+      Boolean(session()) &&
       !isPending(addresses) &&
       (addresses()?.some(address => address.id === selectedAddressId()) ?? false) &&
       selectedItems().length > 0 &&
