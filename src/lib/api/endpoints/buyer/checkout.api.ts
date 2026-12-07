@@ -1,6 +1,7 @@
 import { query } from "@solidjs/router";
 import { fetcher } from "../../api-client";
-import type { PriceBreakdownResponse, PlaceOrderResponse, PaymentMethod } from "../../types/checkout.types";
+import { placeOrderResponseSchema, type PriceBreakdownResponse, type PlaceOrderResponse, type PaymentMethod } from "../../types/checkout.types";
+import { ApiError } from "../../types";
 
 export interface CalculatePriceBreakdownRequest {
   addressId: string;
@@ -36,11 +37,14 @@ export const calculatePriceBreakdown = query(
  * Place order with the specified payment method
  */
 export const placeOrder = async (request: PlaceOrderRequest): Promise<PlaceOrderResponse> => {
-  return fetcher<PlaceOrderResponse>(
+  const data = await fetcher<unknown>(
     "/api/v1/user/buyer/checkout/place-order",
     {
       method: "POST",
       body: JSON.stringify(request),
     }
   );
+  const parsed = placeOrderResponseSchema.safeParse(data);
+  if (!parsed.success) throw new ApiError("Invalid order placement response", 502);
+  return parsed.data;
 };

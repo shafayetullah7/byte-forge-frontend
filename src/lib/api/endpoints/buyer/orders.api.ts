@@ -74,8 +74,9 @@ export const cancelOrder = async (
  * Confirm order delivery (buyer)
  */
 export const confirmDelivery = async (orderId: string): Promise<void> => {
-  await fetcher<null>(`${BASE_PATH}/${orderId}/confirm-delivery`, {
+  await fetcher(`${BASE_PATH}/${orderId}/confirm-delivery`, {
     method: "POST",
+    responseType: "void",
   });
 };
 

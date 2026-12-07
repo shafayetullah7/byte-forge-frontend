@@ -1,9 +1,10 @@
 import type { Component } from "solid-js";
 import { For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
-import type {
-  PaymentMethod,
-  CheckoutPaymentMethodOption,
+import {
+  MAX_ORDER_NOTES_LENGTH,
+  type PaymentMethod,
+  type CheckoutPaymentMethodOption,
 } from "~/lib/api/types/checkout.types";
 import { ChevronLeftIcon } from "~/components/icons";
 import { Button, Textarea } from "~/components/ui";
@@ -151,6 +152,7 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
           onInput={(e) => props.onOrderNotesChange?.(e.currentTarget.value)}
           placeholder={t("checkout.orderNotesPlaceholder")}
           class="min-h-24"
+          maxLength={MAX_ORDER_NOTES_LENGTH}
           rows={4}
         />
       </Show>

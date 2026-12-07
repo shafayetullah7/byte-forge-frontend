@@ -1,4 +1,9 @@
-export type PaymentMethod = 'COD' | 'CARD' | 'BKASH' | 'NAGAD' | 'SSLCOMMERCE';
+import { z } from "zod";
+
+export const paymentMethodSchema = z.enum(["COD", "CARD", "BKASH", "NAGAD", "SSLCOMMERCE"]);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+
+export const MAX_ORDER_NOTES_LENGTH = 1000;
 
 export interface CheckoutPaymentMethodOption {
   key: PaymentMethod;
@@ -98,21 +103,22 @@ export interface PlaceOrder {
   statusHistory: PlaceOrderStatusHistory[];
 }
 
-export interface PlaceOrderGroup {
-  id: string;
-  orderGroupId: string;
-  orderNumbers: string[];
-  totalAmount: string;
-  orders: {
-    orderId: string;
-    orderNumber: string;
-    shopId: string;
-    shopName: string;
-    total: string;
-    itemCount: number;
-  }[];
-}
+/** The command's actual response, including idempotent replay results. */
+export const placeOrderResponseSchema = z.object({
+  orderGroup: z.object({
+    orderGroupId: z.string().min(1),
+    orderNumbers: z.array(z.string().min(1)).min(1),
+    totalAmount: z.string(),
+    orders: z.array(z.object({
+      orderId: z.string().min(1),
+      orderNumber: z.string().min(1),
+      shopId: z.string().min(1),
+      shopName: z.string(),
+      total: z.string(),
+      itemCount: z.number().int().positive(),
+    })).min(1),
+  }),
+});
 
-export interface PlaceOrderResponse {
-  orderGroup: PlaceOrderGroup;
-}
+export type PlaceOrderResponse = z.infer<typeof placeOrderResponseSchema>;
+export type PlaceOrderGroup = PlaceOrderResponse["orderGroup"];

@@ -8,10 +8,12 @@ import { calculatePriceBreakdown } from "~/lib/api/endpoints/buyer/checkout.api"
 import { placeOrderAction } from "./actions";
 import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
 import type { Address } from "~/lib/api/types/address.types";
-import type {
-  PaymentMethod,
-  CheckoutPaymentMethodOption,
+import {
+  MAX_ORDER_NOTES_LENGTH,
+  type PaymentMethod,
+  type CheckoutPaymentMethodOption,
 } from "~/lib/api/types/checkout.types";
+import { buildOrderConfirmationPath } from "./utils/confirmation-path";
 import { toaster } from "~/components/ui/Toast";
 
 export type CheckoutStep = "address" | "review" | "payment";
@@ -35,6 +37,7 @@ export function useCheckout() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = createSignal<PaymentMethod>("COD");
   const [orderNotes, setOrderNotes] = createSignal("");
   const [isPlacingOrder, setIsPlacingOrder] = createSignal(false);
+  let placementInFlight = false;
   const [itemsInitialized, setItemsInitialized] = createSignal(false);
   const [addressInitialized, setAddressInitialized] = createSignal(false);
 
@@ -109,15 +112,18 @@ export function useCheckout() {
     () =>
       selectedAddressId() !== null &&
       selectedItems().length > 0 &&
-      paymentMethods().length > 0
+      paymentMethods().length > 0 &&
+      paymentMethods().some((method) => method.key === selectedPaymentMethod()) &&
+      orderNotes().trim().length <= MAX_ORDER_NOTES_LENGTH
   );
 
   const handlePlaceOrder = async () => {
     const addressId = selectedAddressId();
     const items = selectedItems();
     const paymentMethod = selectedPaymentMethod();
-    if (!addressId || items.length === 0) return;
+    if (placementInFlight || !addressId || items.length === 0 || !canPlaceOrder()) return;
 
+    placementInFlight = true;
     setIsPlacingOrder(true);
     try {
       const result = await placeOrderTrigger({
@@ -136,14 +142,12 @@ export function useCheckout() {
         return;
       }
 
-      const firstOrderNumber = result.data.orderGroup.orderNumbers[0] ?? "";
-      navigate(
-        `/checkout/confirmation?order=${firstOrderNumber}&method=${paymentMethod}&groupId=${result.data.orderGroup.orderGroupId}`
-      );
+      navigate(buildOrderConfirmationPath(result.data.orderGroup, paymentMethod));
       toaster.success(t("checkout.orderPlaced"));
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("checkout.errors.placeOrderFailed"));
     } finally {
+      placementInFlight = false;
       setIsPlacingOrder(false);
     }
   };
