@@ -21,8 +21,8 @@ export const savePlantSectionAction = action(async (payload: SavePlantSectionPay
     await updatePlant(payload.plantId, toUpdatePlantDto(payload.form, payload.sectionId === "careGuide"));
     return { success: true as const, id: payload.plantId };
   } catch (error: unknown) {
-    const { message, statusCode, validationErrors } = normalizeApiError(error, "Failed to save section");
-    return { success: false as const, error: { message, statusCode, validationErrors } };
+    const { message, statusCode, validationErrors, code } = normalizeApiError(error, "Failed to save section");
+    return { success: false as const, error: { message, statusCode, validationErrors, code } };
   }
 }, "save-plant-section-action");
 

@@ -4,7 +4,7 @@ import Card from "~/components/ui/Card";
 import Input from "~/components/ui/Input";
 import Button from "~/components/ui/Button";
 import { useI18n } from "~/i18n";
-import { invalidateSellerSubscription } from "~/lib/api/endpoints/seller/subscription.api";
+import { refreshSellerEntitlementCaches } from "~/lib/subscription/subscription-cache";
 import { redeemSubscriptionCouponAction } from "~/lib/api/endpoints/seller/subscription.actions";
 import type { SellerSubscription } from "~/lib/api/types/seller/subscription.types";
 import { toaster } from "~/components/ui/Toast";
@@ -40,7 +40,7 @@ export function CouponRedeemForm(props: CouponRedeemFormProps) {
       if (result?.success) {
         setCode("");
         props.onRedeemed?.(result.data);
-        await Promise.allSettled([Promise.resolve().then(invalidateSellerSubscription)]);
+        await refreshSellerEntitlementCaches();
         toaster.success(t("seller.subscription.coupon.redeemed"));
         return;
       }

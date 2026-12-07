@@ -22,7 +22,7 @@ export function CheckoutReturnBanner(props: { onReturn: (pending: boolean) => vo
 
         if (checkout === "success") {
           markStripeCheckoutPending();
-          invalidateSellerSubscription();
+          void Promise.resolve().then(invalidateSellerSubscription).catch(() => undefined);
           props.onReturn(true);
         } else if (checkout === "cancel") {
           clearStripeCheckoutPending();

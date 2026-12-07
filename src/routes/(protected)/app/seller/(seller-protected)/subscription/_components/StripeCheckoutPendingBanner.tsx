@@ -1,9 +1,9 @@
 import { createSignal, createEffect, Show } from "solid-js";
+import { revalidate } from "@solidjs/router";
+import { refreshSellerEntitlementCaches } from "~/lib/subscription/subscription-cache";
 import { useI18n } from "~/i18n";
 import {
   getSellerSubscription,
-  invalidateSellerSubscription,
-  invalidateSellerSubscriptionInvoices,
 } from "~/lib/api/endpoints/seller/subscription.api";
 import {
   clearStripeCheckoutPending,
@@ -26,8 +26,9 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
   createEffect(() => [props.isActive, props.checkoutReturned] as const, ([active, returned]) => {
     if (typeof window === "undefined") return;
     if (active) {
-      if (isStripeCheckoutPending()) {
+      if (returned || isStripeCheckoutPending()) {
         clearStripeCheckoutPending();
+        void refreshSellerEntitlementCaches();
       }
       setPending(false);
       setTimedOut(false);
@@ -50,13 +51,12 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
       if (cancelled || props.isActive) return;
 
       try {
-        invalidateSellerSubscription();
+        await revalidate(getSellerSubscription.key);
         const subscription = await getSellerSubscription();
         if (cancelled || props.isActive) return;
         if (subscription.active) {
           clearStripeCheckoutPending();
-          invalidateSellerSubscriptionInvoices();
-          invalidateSellerSubscription();
+          await refreshSellerEntitlementCaches();
           setPending(false);
           setTimedOut(false);
           return;

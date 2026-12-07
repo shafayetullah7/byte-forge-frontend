@@ -3,6 +3,7 @@ import { createSignal, type Accessor } from "solid-js";
 import { useAction, useNavigate } from "@solidjs/router";
 import { invalidateAllPlantCaches } from "~/lib/api/endpoints/seller/plants.api";
 import { toaster } from "~/components/ui/Toast";
+import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { toCreatePlantDto, type PlantFormState } from "~/lib/types/plant-form";
 import { findFirstStepWithError, type FormErrors } from "./plant-wizard-validation";
 import { savePlantAction } from "./plant-wizard-actions";
@@ -28,7 +29,10 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
   let created = false;
 
   const handleSaveResult = async (result: Awaited<ReturnType<typeof savePlantTrigger>>) => {
-    if (!result) return;
+    if (!result) {
+      toaster.error(t("seller.products.newPlant.createFailed"));
+      return;
+    }
 
     if (result.success === true) {
       created = true;
@@ -41,6 +45,11 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
         navigate(`/app/seller/products/plants/${plantId}`);
       }
     } else if (result.success === false && result.error) {
+      if (result.error.code === "SUBSCRIPTION_REQUIRED") {
+        setValidationErrors([]);
+        showSubscriptionGateToast(t("seller.subscription.errors.publishRequiresSubscription"), t("seller.subscription.gate.viewSubscription"));
+        return;
+      }
       const errs = result.error.validationErrors;
       if (errs && errs.length > 0) {
         setValidationErrors(errs);

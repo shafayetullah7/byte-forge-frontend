@@ -3,6 +3,7 @@ import { createStore, reconcile } from "solid-js";
 import { useAction } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
+import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { fromPlantDetailToForm, createEmptyForm } from "~/lib/types/plant-form";
 import type { PlantFormState } from "~/lib/types/plant-form";
 import type { PlantDetail } from "~/lib/api/types/seller.types";
@@ -72,6 +73,10 @@ export function usePlantSectionEdit(
         return true;
       }
       if (result?.success === false) {
+        if (result.error.code === "SUBSCRIPTION_REQUIRED") {
+          showSubscriptionGateToast(t("seller.subscription.errors.publishRequiresSubscription"), t("seller.subscription.gate.viewSubscription"));
+          return false;
+        }
         const apiErrors = result.error.validationErrors;
         if (apiErrors?.length) {
           const mapped: FormErrors = {};

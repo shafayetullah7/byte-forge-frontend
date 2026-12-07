@@ -10,7 +10,7 @@ import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { ShipmentTrackingCard } from "~/components/orders";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { toaster } from "~/components/ui/Toast";
-import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
+import { isSubscriptionFulfillmentDisabledReason, showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { PackageIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { getSellerOrder, invalidateAllSellerOrderCaches } from "~/lib/api/endpoints/seller/orders.api";
@@ -186,7 +186,9 @@ const SellerOrderDetailPage: Component = () => {
   const handleAction = (action: SellerOrderActionDescriptor) => {
     if (isPending()) return;
     if (action.disabled) {
-      if (action.disabledReason) {
+      if (isSubscriptionFulfillmentDisabledReason(action.disabledReason)) {
+        showSubscriptionGateToast(t("seller.subscription.errors.fulfillmentRequired"), t("seller.subscription.gate.viewSubscription"));
+      } else if (action.disabledReason) {
         toaster.error(action.disabledReason);
       }
       return;
