@@ -84,6 +84,21 @@ describe("shared control reactive props", () => {
     expect(select).toHaveAttribute("aria-describedby", "explicit-id-error");
   });
 
+  it("renders file metadata without a missing image source and updates the preview", async () => {
+    const [preview, setPreview] = createSignal<string | null>(null);
+    render(() => <FileUpload preview={preview()} fileName="plant.png" fileType="image/png" isUploading={false} onFileSelect={() => {}} />);
+    await flush();
+    expect(screen.getByText("plant.png")).toBeInTheDocument();
+    expect(screen.queryByAltText("Preview")).not.toBeInTheDocument();
+    setPreview("https://example.test/plant.png");
+    await flush();
+    expect(screen.getByAltText("Preview")).toHaveAttribute("src", "https://example.test/plant.png");
+    setPreview(null);
+    await flush();
+    expect(screen.queryByAltText("Preview")).not.toBeInTheDocument();
+    expect(screen.getByText("plant.png")).toBeInTheDocument();
+  });
+
   it("updates file input label association", async () => {
     const [label, setLabel] = createSignal("Photo");
     render(() => <FileUpload label={label()} isUploading={false} onFileSelect={() => {}} />);

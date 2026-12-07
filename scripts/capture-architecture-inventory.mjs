@@ -23,6 +23,12 @@ const report = {
   mockReferences: references(/(?:\/mocks\/|["']\.\/mock-data|\bMOCK_[A-Z0-9_]+\b)/).filter(({ path }) => !mocks.some(mock => mock.path === path)),
   legacyAuthReferences: references(/\b(?:getAuthStatus|buildLoginHref|buildLoginHrefFromLocation)\b/),
   diagnosticLogs: references(/\bconsole\.(?:log|debug)\s*\(/),
-  limitations: ["Static source inventory, not proof of dead code. Dynamic imports and framework entrypoints require separate verification.", "Do not delete mock modules until consumer and backend contracts are reviewed."],
+  typeSafetyCandidates: {
+    suppressions: references(/@ts-(?:ignore|expect-error|nocheck)\b/),
+    explicitAny: references(/\bas\s+any\b|:\s*any\b|<\s*any\s*>/),
+    doubleAssertions: references(/\bas\s+unknown\s+as\b/),
+    nonNullAssertions: references(/[\w)\]]!(?:[.\[,);}]|$)/),
+  },
+  limitations: ["Static source inventory, not proof of dead code. Dynamic imports and framework entrypoints require separate verification.", "Do not delete mock modules until consumer and backend contracts are reviewed.", "Type-safety candidates are line-based heuristics, not compiler diagnostics; they may miss multiline expressions or match comments, strings and definite-assignment declarations. Review each in context before changing it."],
 };
 console.log(JSON.stringify(report, null, 2));

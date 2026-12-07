@@ -128,9 +128,10 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
 
     const displayFileName = () => {
         if (props.fileName) return props.fileName;
-        if (previewUrl()) {
+        const url = previewUrl();
+        if (url) {
             // Extract filename from URL if possible
-            const urlParts = previewUrl()!.split("/");
+            const urlParts = url.split("/");
             return urlParts[urlParts.length - 1]?.split("?")[0] || "uploaded-file";
         }
         return "file";
@@ -163,7 +164,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                     <div class="flex items-center gap-4 p-4 bg-cream-50/50 dark:bg-forest-900/50 rounded-lg border border-cream-200 dark:border-forest-700">
                         {/* File Preview */}
                         <Show
-                            when={props.fileType?.startsWith("image/") || previewUrl()}
+                            when={previewUrl()}
                             fallback={
                                 // Non-image file preview (icon + filename)
                                 <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -184,7 +185,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                             {/* Image preview */}
                             <div class="relative">
                                 <img
-                                    src={previewUrl()!}
+                                    src={previewUrl() ?? undefined}
                                     alt="Preview"
                                     class={`object-cover rounded-lg ${props.previewSize || "w-20 h-20"}`}
                                     onError={(e) => {
