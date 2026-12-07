@@ -56,17 +56,13 @@ const FrequentlyBoughtTogether: Component<{
                 <>
                   <button
                     onClick={() => toggleBundle(item.id)}
-                    class={`w-20 h-20 rounded-xl border-2 flex flex-col items-center justify-center p-2 transition-all ${
-                      bundleSelections().has(item.id)
+                    class={["w-20 h-20 rounded-xl border-2 flex flex-col items-center justify-center p-2 transition-all", bundleSelections().has(item.id)
                         ? "border-forest-500 dark:border-forest-400 bg-forest-50 dark:bg-forest-900/30"
-                        : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-forest-300"
-                    }`}
+                        : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-forest-300"]}
                   >
-                    <ShoppingBagIcon class={`w-5 h-5 mb-1 ${
-                      bundleSelections().has(item.id)
+                    <ShoppingBagIcon class={["w-5 h-5 mb-1", bundleSelections().has(item.id)
                         ? "text-forest-600 dark:text-forest-400"
-                        : "text-gray-400 dark:text-gray-500"
-                    }`} />
+                        : "text-gray-400 dark:text-gray-500"]} />
                     <span class="text-[10px] text-center text-gray-600 dark:text-gray-400 leading-tight line-clamp-2">
                       {item.name}
                     </span>

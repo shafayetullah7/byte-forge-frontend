@@ -73,19 +73,15 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
                     <button
                       type="button"
                       onClick={() => props.onSelectPaymentMethod(method.key)}
-                      class={`relative text-left p-5 rounded-xl border-2 transition-all ${
-                        isSelected()
+                      class={["relative text-left p-5 rounded-xl border-2 transition-all", isSelected()
                           ? "border-forest-600 dark:border-forest-400 bg-forest-50 dark:bg-forest-800/80 shadow-sm"
-                          : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-cream-300 dark:hover:border-forest-600"
-                      }`}
+                          : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-cream-300 dark:hover:border-forest-600"]}
                     >
                       <div class="flex items-center gap-4">
                         <div
-                          class={`w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden ${
-                            isSelected()
+                          class={["w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden", isSelected()
                               ? "bg-forest-100 dark:bg-forest-900/60"
-                              : "bg-cream-100 dark:bg-forest-900/40"
-                          }`}
+                              : "bg-cream-100 dark:bg-forest-900/40"]}
                         >
                           <Show
                             when={method.logoUrl}
@@ -124,11 +120,9 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
                         </div>
 
                         <div
-                          class={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                            isSelected()
+                          class={["w-5 h-5 rounded-full border-2 flex items-center justify-center", isSelected()
                               ? "border-forest-600 dark:border-forest-400"
-                              : "border-gray-300 dark:border-gray-600"
-                          }`}
+                              : "border-gray-300 dark:border-gray-600"]}
                         >
                           <Show when={isSelected()}>
                             <div class="w-2.5 h-2.5 rounded-full bg-forest-600 dark:bg-forest-400" />

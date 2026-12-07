@@ -14,7 +14,7 @@ const DetailRow: Component<{
         </div>
         <div class="flex-1 min-w-0">
           <p class="text-xs text-gray-500 dark:text-gray-400">{props.label}</p>
-          <p class={`text-sm font-medium mt-0.5 ${props.valueClass || "text-forest-800 dark:text-cream-50"}`}>
+          <p class={["text-sm font-medium mt-0.5", props.valueClass || "text-forest-800 dark:text-cream-50"]}>
             {props.value}
           </p>
         </div>

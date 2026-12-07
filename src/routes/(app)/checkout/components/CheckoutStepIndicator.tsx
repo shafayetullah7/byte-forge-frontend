@@ -46,11 +46,9 @@ const CheckoutStepIndicator: Component<StepIndicatorProps> = (props) => {
                     when={isCompleted()}
                     fallback={
                       <div
-                        class={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors ${
-                          isCurrent()
+                        class={["flex items-center justify-center w-10 h-10 rounded-full border-2 transition-colors", isCurrent()
                             ? "border-forest-600 bg-forest-600 text-white"
-                            : "border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500"
-                        }`}
+                            : "border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500"]}
                       >
                         <Icon class="w-5 h-5" />
                       </div>
@@ -65,13 +63,11 @@ const CheckoutStepIndicator: Component<StepIndicatorProps> = (props) => {
                 {/* Step label */}
                 <div class="ml-3">
                   <span
-                    class={`text-sm font-medium ${
-                      isCurrent()
+                    class={["text-sm font-medium", isCurrent()
                         ? "text-forest-800 dark:text-cream-50"
                         : isCompleted()
                         ? "text-forest-600 dark:text-forest-400"
-                        : "text-gray-400 dark:text-gray-500"
-                    }`}
+                        : "text-gray-400 dark:text-gray-500"]}
                   >
                     {t(`checkout.steps.${stepKey}`)}
                   </span>
@@ -80,9 +76,7 @@ const CheckoutStepIndicator: Component<StepIndicatorProps> = (props) => {
                 {/* Connector line */}
                 <Show when={index() < stepOrder.length - 1}>
                   <div
-                    class={`flex-1 h-0.5 mx-4 ${
-                      isCompleted() ? "bg-forest-600" : "bg-gray-200 dark:bg-gray-700"
-                    }`}
+                    class={["flex-1 h-0.5 mx-4", isCompleted() ? "bg-forest-600" : "bg-gray-200 dark:bg-gray-700"]}
                   />
                 </Show>
               </li>

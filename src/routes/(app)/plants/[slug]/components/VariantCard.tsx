@@ -26,11 +26,9 @@ const VariantCard: Component<{
   return (
     <button
       onClick={() => props.onSelect()}
-      class={`w-full text-left rounded-xl border-2 transition-all ${
-        props.isSelected
+      class={["w-full text-left rounded-xl border-2 transition-all", props.isSelected
           ? "border-forest-500 dark:border-forest-400 bg-forest-50 dark:bg-forest-900/30 shadow-md"
-          : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-forest-300 dark:hover:border-forest-600"
-      }`}
+          : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-forest-300 dark:hover:border-forest-600"]}
       disabled={!props.variant.inStock}
     >
       <div class="p-4">
@@ -40,7 +38,7 @@ const VariantCard: Component<{
             {props.variant.sku && (
               <p class="text-xs text-gray-400 dark:text-gray-500 font-mono mt-0.5">{props.variant.sku}</p>
             )}
-            <p class={`text-sm font-medium mt-2 ${stockColor()}`}>{stockLabel()}</p>
+            <p class={["text-sm font-medium mt-2", stockColor()]}>{stockLabel()}</p>
           </div>
           <p class="text-lg font-bold text-forest-800 dark:text-cream-50 shrink-0">{formatPrice(props.variant.price)}</p>
         </div>

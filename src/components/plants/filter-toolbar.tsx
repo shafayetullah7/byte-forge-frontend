@@ -43,11 +43,9 @@ export function FilterToolbar(props: {
 
           <button
             onClick={() => props.setSidebarOpen(!props.sidebarOpen())}
-            class={`lg:hidden inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border-2 transition-standard text-sm font-medium ${
-              props.sidebarOpen()
+            class={["lg:hidden inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border-2 transition-standard text-sm font-medium", props.sidebarOpen()
                 ? "border-forest-500 bg-forest-50 text-forest-700 dark:border-forest-400 dark:bg-forest-900/50 dark:text-forest-300"
-                : "border-cream-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:border-forest-300 dark:hover:border-forest-600"
-            }`}
+                : "border-cream-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:border-forest-300 dark:hover:border-forest-600"]}
           >
             <FilterIcon class="w-4 h-4" />
             {t("public.plants.toolbar.filters")}

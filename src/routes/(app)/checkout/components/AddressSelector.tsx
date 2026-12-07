@@ -60,11 +60,9 @@ const AddressSelector: Component<AddressSelectorProps> = (props) => {
                 <button
                   type="button"
                   onClick={() => props.onSelect(address.id)}
-                  class={`relative text-left p-5 rounded-xl border-2 transition-all ${
-                    isSelected()
+                  class={["relative text-left p-5 rounded-xl border-2 transition-all", isSelected()
                       ? "border-forest-600 dark:border-forest-400 bg-forest-50 dark:bg-forest-800/80 shadow-sm"
-                      : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-cream-300 dark:hover:border-forest-600"
-                  }`}
+                      : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-cream-300 dark:hover:border-forest-600"]}
                 >
                   {/* Selected indicator */}
                   <Show when={isSelected()}>

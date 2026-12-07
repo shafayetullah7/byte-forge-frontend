@@ -59,7 +59,7 @@ export function PlantCard(props: { plant: PublicPlantListItem; priority?: boolea
         <Show when={props.plant.careDifficulty}>
           {(difficulty) => (
             <div class="absolute top-3 right-3">
-              <span class={`inline-flex items-center px-2.5 py-1 rounded-lg backdrop-blur-sm text-xs font-semibold ${getDifficultyLabel(difficulty(), t) ? getDifficultyColor(difficulty()) : ""}`}>
+              <span class={["inline-flex items-center px-2.5 py-1 rounded-lg backdrop-blur-sm text-xs font-semibold", getDifficultyLabel(difficulty(), t) ? getDifficultyColor(difficulty()) : ""]}>
                 {getDifficultyLabel(difficulty(), t)}
               </span>
             </div>
@@ -134,9 +134,7 @@ export function PlantCard(props: { plant: PublicPlantListItem; priority?: boolea
               </span>
             )}
           </Show>
-          <span class={`inline-flex items-center gap-1 ${
-            inStock() ? "text-forest-600 dark:text-forest-400" : "text-terracotta-600 dark:text-terracotta-400"
-          }`}>
+          <span class={["inline-flex items-center gap-1", inStock() ? "text-forest-600 dark:text-forest-400" : "text-terracotta-600 dark:text-terracotta-400"]}>
             <CubeIcon class="w-3.5 h-3.5" />
             {inStock() ? getInventoryLabel(props.plant.inventoryCount, t) : t("public.plants.inventory.outOfStock")}
           </span>

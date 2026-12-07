@@ -88,11 +88,9 @@ const ImageGallery: Component<{
               <button
                 type="button"
                 onClick={() => setCurrentIndex(index())}
-                class={`aspect-square rounded-xl border-2 overflow-hidden transition-all flex items-center justify-center ${
-                  currentIndex() === index()
+                class={["aspect-square rounded-xl border-2 overflow-hidden transition-all flex items-center justify-center", currentIndex() === index()
                     ? "border-forest-500 dark:border-forest-400 shadow-md ring-2 ring-forest-500/20"
-                    : "border-cream-200 dark:border-forest-700 hover:border-forest-400 dark:hover:border-forest-500"
-                }`}
+                    : "border-cream-200 dark:border-forest-700 hover:border-forest-400 dark:hover:border-forest-500"]}
                 aria-label={t("public.plants.detail.goToImage", index() + 1)}
               >
                 {media.url ? (
