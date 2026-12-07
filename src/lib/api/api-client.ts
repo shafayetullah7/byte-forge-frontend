@@ -1,5 +1,6 @@
 import { getSetCookies } from "./response-cookies";
 import { ApiError } from "./types";
+import { parseApiErrorResponse, readApiRetryMessage } from "./parse-api-error-response";
 import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
 import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
@@ -244,12 +245,9 @@ export async function fetcher<T>(
 
     // 4. Hierarchical Error Handling
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const apiError = new ApiError(
-        errorData.message || `API Error: ${response.status}`,
-        response.status,
-        errorData
-      );
+      const body: unknown = await response.json().catch(() => undefined);
+      const errorData = parseApiErrorResponse(body, response.status);
+      const apiError = new ApiError(errorData.message, response.status, errorData);
 
       // 4a. CSRF bootstrap retry (token may be issued on first 403 response)
       if (
@@ -257,9 +255,7 @@ export async function fetcher<T>(
         stateChangingMethods.includes(method) &&
         !csrfRetried
       ) {
-        const csrfMessage = String(
-          errorData.message || errorData.error || ""
-        ).toLowerCase();
+        const csrfMessage = readApiRetryMessage(body);
         if (csrfMessage.includes("csrf")) {
           const setCookies = getSetCookies(response);
           if (import.meta.env.SSR && event) {
@@ -415,7 +411,7 @@ export async function fetcher<T>(
     }
 
     // Default to JSON with automatic unwrapping
-    const result = await response.json().catch(() => ({}));
+    const result: unknown = await response.json().catch(() => ({}));
 
     if (unwrapData === false) {
       return result as T;

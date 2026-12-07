@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "../pagination.types";
 export interface CampaignTranslationFields {
   title: string;
   description?: string | null;
@@ -56,5 +57,5 @@ export interface SellerCampaignListResponse {
   success: boolean;
   message: string;
   data: SellerCampaignListItem[];
-  meta: { page: number; limit: number; total: number; pages: number };
+  meta: PaginationMeta;
 }

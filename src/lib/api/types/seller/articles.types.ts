@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "../pagination.types";
 export interface ArticleTranslationFields {
   title: string;
   excerpt?: string | null;
@@ -49,5 +50,5 @@ export interface SellerArticleListResponse {
   success: boolean;
   message: string;
   data: SellerArticleListItem[];
-  meta: { page: number; limit: number; total: number; pages: number };
+  meta: PaginationMeta;
 }

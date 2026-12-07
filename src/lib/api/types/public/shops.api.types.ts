@@ -137,12 +137,8 @@ export interface ApiPublicShopReview {
   productName: string;
 }
 
-export interface ApiPaginationMeta {
-  page: number;
-  limit: number;
-  total: number;
-  pages: number;
-}
+import type { PaginationMeta } from "../pagination.types";
+export type ApiPaginationMeta = PaginationMeta;
 
 export interface ApiPaginatedEnvelope<T> {
   success: boolean;

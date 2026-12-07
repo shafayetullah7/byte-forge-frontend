@@ -40,6 +40,8 @@ export interface ApiErrorResponse {
   details?: string;
 }
 
+export type { PaginationMeta } from "./pagination.types";
+
 /**
  * Pagination query parameters
  */

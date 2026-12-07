@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "../pagination.types";
 /**
  * Public Plants API Types
  * Matches backend PublicPlantListItem and PublicPlantDetail response types
@@ -267,10 +268,5 @@ export interface PublicPlantFilter {
  */
 export interface PublicPlantListResponse {
   data: PublicPlantListItem[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }

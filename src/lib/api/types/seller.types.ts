@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "./pagination.types";
 /**
  * Shop Translation structure (matches backend LocalizedShopDetails.translations)
  */
@@ -173,12 +174,7 @@ export interface InventoryMovementFilter {
  */
 export interface InventoryMovementsResponse {
   movements: InventoryMovement[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 /**
@@ -324,12 +320,7 @@ export interface PlantListResponse {
   success: boolean;
   message: string;
   data: PlantListItem[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 /**
@@ -754,12 +745,7 @@ export interface ProductListResponse {
   success: boolean;
   message: string;
   data: ProductListItem[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 /**

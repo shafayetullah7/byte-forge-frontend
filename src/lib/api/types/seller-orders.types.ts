@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "./pagination.types";
 export type OrderStatus =
   | "PENDING_PAYMENT"
   | "CONFIRMED"
@@ -162,12 +163,7 @@ export interface SellerOrderFilterParams {
 
 export interface SellerOrderListResponse {
   data: SellerOrderSummary[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 export interface UpdateSellerOrderStatusRequest {

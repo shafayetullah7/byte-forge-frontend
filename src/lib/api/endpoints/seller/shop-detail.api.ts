@@ -164,7 +164,7 @@ export const sellerShopApi = {
   getMyShop: async (): Promise<Shop | null> => {
     try {
       return await fetcher<Shop>('/api/v1/user/seller/shops/my-shop');
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }
@@ -211,7 +211,7 @@ export const sellerShopApi = {
       return await fetcher<ShopVerificationStatus>(
         '/api/v1/user/seller/shops/my-shop/verification'
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }
