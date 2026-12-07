@@ -7,6 +7,7 @@ import { defaultAuthErrorConfig } from "./config";
 import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
 import { getRequestEvent } from "@solidjs/web";
 import { refreshWithCsrfBootstrap, requireRefreshOutcome, type RefreshResult } from "./oidc-refresh";
+import { withBrowserRefreshLock } from "./browser-refresh-lock";
 
 function resolveOidcLoginRedirectUrl(): string {
   if (import.meta.env.SSR) {
@@ -129,7 +130,7 @@ async function refreshOidcSession(
     return coordinateRequestRefresh(scope, () => postOidcRefresh(cookieHeader, event));
   }
   if (!refreshInFlight) {
-    refreshInFlight = postOidcRefresh(null).finally(() => {
+    refreshInFlight = withBrowserRefreshLock(() => postOidcRefresh(null)).finally(() => {
       refreshInFlight = null;
     });
   }
