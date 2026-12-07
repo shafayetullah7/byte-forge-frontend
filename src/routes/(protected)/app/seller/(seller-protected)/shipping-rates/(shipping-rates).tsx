@@ -271,11 +271,7 @@ export default function ShippingRatesPage() {
               </div>
             </div>
           }>
-            {(() => {
-              const districts = ratesData();
-              if (!districts) return null;
-
-              return (
+            <Show when={ratesData()}>
                 <>
                   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <StatCard icon={GlobeAltIcon} label={t("seller.shippingRates.totalDistricts")} value={stats().total} color="forest" />
@@ -417,8 +413,7 @@ export default function ShippingRatesPage() {
                     </div>
                   </Show>
                 </>
-              );
-            })()}
+            </Show>
           </Loading>
         </div>
       </div>

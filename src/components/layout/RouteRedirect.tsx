@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js";
+import { createEffect, untrack } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { isServer, httpStatus, httpHeader } from "@solidjs/web";
 
@@ -6,7 +6,7 @@ import { isServer, httpStatus, httpHeader } from "@solidjs/web";
 export default function RouteRedirect(props: { href: string }) {
   if (isServer) {
     httpStatus(302);
-    httpHeader("Location", props.href);
+    httpHeader("Location", untrack(() => props.href));
     return null;
   }
 

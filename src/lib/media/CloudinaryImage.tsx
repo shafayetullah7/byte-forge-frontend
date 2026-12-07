@@ -39,19 +39,22 @@ export const CloudinaryImage: Component<CloudinaryImageProps> = (props) => {
             src={blur()}
             alt=""
             aria-hidden="true"
-            class={`absolute inset-0 h-full w-full object-cover scale-105 blur-xl ${props.imgClass ?? ""}`}
+            class={["absolute inset-0 h-full w-full object-cover scale-105 blur-xl", props.imgClass]}
           />
         </Show>
         <img
           loading={props.loading}
           fetchpriority={props.fetchpriority}
           decoding={props.decoding}
-          onError={props.onError}
+          onError={(event) => {
+            const handler = props.onError;
+            if (typeof handler === "function") handler(event);
+          }}
           src={src()}
           srcset={srcSet()}
           sizes={sizes()}
           alt={props.alt}
-          class={`relative h-full w-full object-cover ${props.imgClass ?? ""}`}
+          class={["relative h-full w-full object-cover", props.imgClass]}
         />
       </div>
     </Show>

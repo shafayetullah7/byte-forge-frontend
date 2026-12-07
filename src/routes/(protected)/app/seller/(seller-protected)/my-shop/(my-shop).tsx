@@ -1,6 +1,6 @@
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { useAction, type RouteDefinition } from "@solidjs/router";
-import { Loading, createMemo, createSignal } from "solid-js";
+import { Loading, Show, createMemo, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import ShopHeader from "~/components/seller/ShopHeader";
 import ShopStatusCard from "~/components/seller/ShopStatusCard";
@@ -268,12 +268,7 @@ export default function MyShopPage() {
               </div>
             </div>
           }>
-            {(() => {
-              const shop = shopData();
-
-              if (!shop) {
-                return (
-                  <div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
+            <Show when={shopData()} fallback={<div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
                     <div class="flex flex-col items-center justify-center py-8">
                       <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center shadow-lg shadow-terracotta-500/30">
                         <ShopIcon class="w-11 h-11 text-white" />
@@ -291,50 +286,47 @@ export default function MyShopPage() {
                         </button>
                       </a>
                     </div>
-                  </div>
-                );
-              }
-
-              const enTranslation = shop.translations?.find(t => t.locale === "en");
-              const bnTranslation = shop.translations?.find(t => t.locale === "bn");
-
-              return (
-                <div class="space-y-8">
+                  </div>}>
+              {(shop) => {
+                const enTranslation = () => shop().translations?.find(t => t.locale === "en");
+                const bnTranslation = () => shop().translations?.find(t => t.locale === "bn");
+                return (
+                  <div class="space-y-8">
                   {/* Header with Logo & Banner */}
                   <ShopHeader
-                    logo={shop.logo}
-                    banner={shop.banner}
-                    slug={shop.slug}
+                    logo={shop().logo}
+                    banner={shop().banner}
+                    slug={shop().slug}
                     onEdit={() => setIsBrandingModalOpen(true)}
                   />
 
                   {/* Status Card */}
                   <ShopStatusCard
-                    shopName={enTranslation?.name ?? ""}
-                    bengaliName={bnTranslation?.name ?? ""}
-                    status={shop.status}
-                    slug={shop.slug}
+                    shopName={enTranslation()?.name ?? ""}
+                    bengaliName={bnTranslation()?.name ?? ""}
+                    status={shop().status}
+                    slug={shop().slug}
                     statusConfig={statusConfig()}
                   />
 
                   {/* Shop Information - Bilingual */}
                   <BilingualInfoCard
                     enData={{
-                      name: enTranslation?.name,
-                      description: enTranslation?.description,
-                      businessHours: enTranslation?.businessHours,
+                      name: enTranslation()?.name,
+                      description: enTranslation()?.description,
+                      businessHours: enTranslation()?.businessHours,
                     }}
                     bnData={{
-                      name: bnTranslation?.name,
-                      description: bnTranslation?.description,
-                      businessHours: bnTranslation?.businessHours,
+                      name: bnTranslation()?.name,
+                      description: bnTranslation()?.description,
+                      businessHours: bnTranslation()?.businessHours,
                     }}
                     onEdit={() => setIsInfoModalOpen(true)}
                   />
 
                   {/* Contact Information */}
                   <ContactInfoCard 
-                    contact={shop.contact} 
+                    contact={shop().contact} 
                     onEdit={() => setIsContactModalOpen(true)}
                   />
 
@@ -343,7 +335,7 @@ export default function MyShopPage() {
                     isOpen={isContactModalOpen()}
                     onClose={handleContactModalClose}
                     onSave={handleSaveContact}
-                    contact={shop.contact}
+                    contact={shop().contact}
                     isSaving={pending() !== null}
                     shouldClose={shouldCloseContactModal()}
                   />
@@ -353,7 +345,7 @@ export default function MyShopPage() {
                     isOpen={isBrandingModalOpen()}
                     onClose={handleBrandingModalClose}
                     onSave={handleSaveBranding}
-                    shop={shop}
+                    shop={shop()}
                     isSaving={pending() !== null}
                     shouldClose={shouldCloseBrandingModal()}
                   />
@@ -363,14 +355,14 @@ export default function MyShopPage() {
                     isOpen={isInfoModalOpen()}
                     onClose={handleInfoModalClose}
                     onSave={handleSaveInfo}
-                    shop={shop}
+                    shop={shop()}
                     isSaving={pending() !== null}
                     shouldClose={shouldCloseInfoModal()}
                   />
 
                   {/* Address */}
                   <AddressCard 
-                    address={shop.address}
+                    address={shop().address}
                     onSave={handleSaveAddress}
                     isSaving={pending() !== null}
                     shouldClose={shouldCloseModal()}
@@ -386,7 +378,7 @@ export default function MyShopPage() {
                         </div>
                         <div>
                           <h3 class="font-bold text-gray-900 dark:text-gray-100">
-                            {t("seller.shop.myShop.quickActions.verificationStatus")}
+                            {t("seller.shop().myShop.quickActions.verificationStatus")}
                           </h3>
                           <p class="text-sm text-gray-500 dark:text-gray-400">
                             {t("seller.verification.subtitle")}
@@ -408,42 +400,42 @@ export default function MyShopPage() {
                          </div>
                          <div>
                            <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">
-                             {t("seller.shop.myShop.quickActions.title")}
+                             {t("seller.shop().myShop.quickActions.title")}
                            </h3>
                            <p class="text-sm text-gray-500 dark:text-gray-400">
-                             {t("seller.shop.myShop.quickActions.subtitle")}
+                             {t("seller.shop().myShop.quickActions.subtitle")}
                            </p>
                          </div>
                        </div>
                      </div>
                      
                       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {shop.status === "ACTIVE" && (
+                          {shop().status === "ACTIVE" && (
                            <a href="/app/seller/products">
                              <button class="w-full p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-terracotta-500 dark:hover:border-terracotta-500 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 transition-all group text-left">
                                <div class="flex items-center gap-3">
                                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center flex-shrink-0">
                                    <PackageIcon class="w-4 h-4 text-white" />
                                  </div>
-                                 <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop.myShop.quickActions.manageProducts")}</span>
+                                 <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop().myShop.quickActions.manageProducts")}</span>
                                </div>
                              </button>
                            </a>
                          )}
 
-                         {shop.status === "APPROVED" && (
+                         {shop().status === "APPROVED" && (
                            <div class="w-full p-4 rounded-xl border-2 border-sage-500 bg-sage-50 dark:bg-sage-900/20 text-left">
                            <div class="flex items-center gap-3">
                              <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center flex-shrink-0">
                                <CheckCircleIcon class="w-4 h-4 text-white" />
                              </div>
-                             <span class="font-semibold text-sage-700 dark:text-sage-400">{t("seller.shop.myShop.quickActions.shopApproved")}</span>
+                             <span class="font-semibold text-sage-700 dark:text-sage-400">{t("seller.shop().myShop.quickActions.shopApproved")}</span>
                            </div>
                          </div>
                          )}
 
                          <a
-                           href={shop.slug ? `/shops/${shop.slug}` : "/"}
+                           href={shop().slug ? `/shops/${shop().slug}` : "/"}
                            target="_blank"
                            rel="noopener noreferrer"
                          >
@@ -452,15 +444,16 @@ export default function MyShopPage() {
                                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center flex-shrink-0">
                                  <EyeIcon class="w-4 h-4 text-white" />
                                </div>
-                               <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop.myShop.quickActions.viewPublicPage")}</span>
+                               <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop().myShop.quickActions.viewPublicPage")}</span>
                              </div>
                            </button>
                          </a>
                        </div>
                      </div>
                 </div>
-              );
-            })()}
+                );
+              }}
+            </Show>
           </Loading>
         </div>
       </div>

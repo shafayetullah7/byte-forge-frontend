@@ -13,6 +13,8 @@ import { BoltIcon } from '~/components/icons';
  * Submit Verification Action
  * Handles server-side verification submission and automatic cache revalidation.
  */
+const dateOrNull = (value: string | Date | null | undefined) => value ? new Date(typeof value === 'string' ? value : value.getTime()) : null;
+
 const submitVerificationAction = action(async (data: VerificationFormData) => {
     "use server";
     try {
@@ -145,14 +147,7 @@ export default function VerificationPage() {
                         <span class="ml-3 text-gray-600 dark:text-gray-400">{t('seller.verification.loadingVerification')}</span>
                     </div>
                 }>
-                    {(() => {
-                        const shop = shopData();
-                        const verification = verificationData();
-
-                        // No shop exists
-                        if (!shop) {
-                            return (
-                                <div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
+                    <Show when={shopData()} fallback={<div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
                                     <div class="flex flex-col items-center justify-center py-8">
                                         <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center shadow-lg shadow-terracotta-500/30">
                                             <svg class="w-11 h-11 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -172,42 +167,38 @@ export default function VerificationPage() {
                                             {t('seller.verification.createShopBtn')}
                                         </button>
                                     </div>
-                                </div>
-                            );
-                        }
-
-                        return (
-                            <div class="space-y-6">
+                                </div>}>
+                      <div class="space-y-6">
                                 {/* Verification Status Card */}
                                 <VerificationStatusCard
-                                    status={verification?.status ?? null}
-                                    rejectionReason={verification?.rejectionReason ?? null}
-                                    verifiedAt={verification?.verifiedAt ? new Date(verification.verifiedAt) : null}
-                                    updatedAt={verification?.updatedAt ? new Date(verification.updatedAt) : null}
-                                    createdAt={verification?.createdAt ? new Date(verification.createdAt) : null}
-                                    tradeLicenseNumber={verification?.tradeLicenseNumber ?? null}
-                                    tinNumber={verification?.tinNumber ?? null}
-                                    tradeLicenseDocument={verification?.tradeLicenseDocument ?? null}
-                                    tinDocument={verification?.tinDocument ?? null}
-                                    utilityBillDocument={verification?.utilityBillDocument ?? null}
-                                    hasDocuments={!!verification?.tradeLicenseDocumentId}
+                                    status={verificationData()?.status ?? null}
+                                    rejectionReason={verificationData()?.rejectionReason ?? null}
+                                    verifiedAt={dateOrNull(verificationData()?.verifiedAt)}
+                                    updatedAt={dateOrNull(verificationData()?.updatedAt)}
+                                    createdAt={dateOrNull(verificationData()?.createdAt)}
+                                    tradeLicenseNumber={verificationData()?.tradeLicenseNumber ?? null}
+                                    tinNumber={verificationData()?.tinNumber ?? null}
+                                    tradeLicenseDocument={verificationData()?.tradeLicenseDocument ?? null}
+                                    tinDocument={verificationData()?.tinDocument ?? null}
+                                    utilityBillDocument={verificationData()?.utilityBillDocument ?? null}
+                                    hasDocuments={!!verificationData()?.tradeLicenseDocumentId}
                                     onAction={canSubmitDocuments() ? handleStartVerification : undefined}
-                                    actionLabel={verification?.status === 'REJECTED' ? 'Resubmit Documents' : 'Submit Documents'}
+                                    actionLabel={verificationData()?.status === 'REJECTED' ? 'Resubmit Documents' : 'Submit Documents'}
                                 />
 
                                 {/* Verification Form - Show when user clicks action button or has no verification */}
                                 <Show when={showForm() && canSubmitDocuments()}>
                                     <div class="bg-white dark:bg-forest-900 rounded-xl border border-forest-200 dark:border-forest-700 p-6">
                                     <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                        {verification?.status === 'REJECTED' ? t('seller.verification.resubmitDocumentsBtn') : t('seller.verification.submitDocumentsBtn')}
+                                        {verificationData()?.status === 'REJECTED' ? t('seller.verification.resubmitDocumentsBtn') : t('seller.verification.submitDocumentsBtn')}
                                     </h2>
                                         <VerificationForm
                                             initialData={{
-                                                tradeLicenseNumber: verification?.tradeLicenseNumber ?? undefined,
-                                                tinNumber: verification?.tinNumber ?? undefined,
-                                                tradeLicenseDocumentId: verification?.tradeLicenseDocumentId ?? undefined,
-                                                tinDocumentId: verification?.tinDocumentId ?? undefined,
-                                                utilityBillDocumentId: verification?.utilityBillDocumentId ?? undefined,
+                                                tradeLicenseNumber: verificationData()?.tradeLicenseNumber ?? undefined,
+                                                tinNumber: verificationData()?.tinNumber ?? undefined,
+                                                tradeLicenseDocumentId: verificationData()?.tradeLicenseDocumentId ?? undefined,
+                                                tinDocumentId: verificationData()?.tinDocumentId ?? undefined,
+                                                utilityBillDocumentId: verificationData()?.utilityBillDocumentId ?? undefined,
                                             }}
                                             onSubmit={handleSubmit}
                                             isLoading={isSubmitting()}
@@ -253,8 +244,7 @@ export default function VerificationPage() {
                                     </div>
                                 </div>
                             </div>
-                        );
-                    })()}
+                    </Show>
                 </Loading>
             </div>
         </div>
