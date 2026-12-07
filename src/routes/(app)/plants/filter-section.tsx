@@ -2,7 +2,7 @@ import { createMemo, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { Input, fieldLabel } from "~/components/ui";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
-import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "./constants";
+import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "~/lib/plants/plant-display";
 
 export function FilterSection(props: {
   categories: () => CategoryTree[] | undefined;

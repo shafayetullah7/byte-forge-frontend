@@ -4,7 +4,7 @@ import { TrashIcon, ClipboardDocumentIcon } from "~/components/icons";
 import { Select } from "~/components/ui/Select";
 import Input from "~/components/ui/Input";
 import { labelFromOptions } from "~/lib/utils/select-options";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { getVariantCompletionPercent, updateVariantById, selectBaseVariantById } from "~/lib/plants/variant-catalog";
 import { VariantImageUpload } from "./VariantImageUpload";
 import type { VariantCatalogFieldsProps, VariantStore } from "./VariantCatalogFields";

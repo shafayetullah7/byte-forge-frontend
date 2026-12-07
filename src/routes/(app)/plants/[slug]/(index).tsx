@@ -26,7 +26,7 @@ import {
 } from "~/components/icons";
 import { Button } from "~/components/ui";
 import { toaster } from "~/components/ui/Toast";
-import { formatPrice, getDifficultyLabel, getDifficultyColor, lightLabel, wateringLabel } from "../constants";
+import { formatPrice, getDifficultyLabel, getDifficultyColor, lightLabel, wateringLabel } from "~/lib/plants/plant-display";
 import { getPlantBySlug } from "~/lib/public-plants/public-plant.service";
 import { cartApi, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";

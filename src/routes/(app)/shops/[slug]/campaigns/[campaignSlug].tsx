@@ -10,7 +10,7 @@ import { mapApiCampaign } from "~/lib/public-shops/content.mappers";
 import { unwrapSuccess } from "~/lib/public-shops/shop.mappers";
 import { formatPageTitle } from "~/lib/seo/meta";
 import { ApiError } from "~/lib/api/types";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 export const route = {

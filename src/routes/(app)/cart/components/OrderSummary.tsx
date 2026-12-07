@@ -2,7 +2,7 @@ import type { Component } from "solid-js";
 import { createSignal, createMemo, Show, createEffect } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { CartItem } from "~/lib/api/types/cart.types";
-import { formatPrice } from "../../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { Button } from "~/components/ui";
 import { toaster } from "~/components/ui/Toast";
 import { getPublicShippingRate } from "~/lib/api/endpoints/public/shops.api";

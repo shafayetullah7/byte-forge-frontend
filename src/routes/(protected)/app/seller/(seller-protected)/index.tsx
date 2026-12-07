@@ -4,7 +4,7 @@ import { SubscriptionDashboardBanner } from "~/components/seller/SubscriptionDas
 import { useI18n } from "~/i18n";
 import { getSellerAnalyticsOverview } from "~/lib/api/endpoints/seller/analytics.api";
 import { getShopStatus } from "~/lib/context/shop-context";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 
 export const route = {
   preload: async () => {

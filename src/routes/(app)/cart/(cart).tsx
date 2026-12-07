@@ -16,7 +16,7 @@ import {
   updateCartItemAction,
 } from "~/lib/cart/cart.actions";
 import type { CartItem } from "~/lib/api/types/cart.types";
-import { formatPrice } from "../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 import { getStockStatusLabel } from "./cart.helpers";
 import {

@@ -3,7 +3,7 @@ import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import type { WishlistItem } from "~/lib/api/endpoints/buyer/wishlist.api";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl, cloudinarySizes, cloudinarySrcSet } from "~/lib/media/cloudinary-url";
 
 export interface WishlistCardProps {

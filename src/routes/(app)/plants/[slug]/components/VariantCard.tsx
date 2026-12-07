@@ -1,7 +1,7 @@
 import { createMemo, type Component } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { PublicPlantVariant } from "~/lib/api/types/public/plants.types";
-import { formatPrice } from "../../constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 
 const VariantCard: Component<{
   variant: PublicPlantVariant;

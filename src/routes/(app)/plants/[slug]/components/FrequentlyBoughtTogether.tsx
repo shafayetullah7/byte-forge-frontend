@@ -1,6 +1,6 @@
 import { For, Show, createSignal, createMemo, untrack, type Component } from "solid-js";
 import { Button } from "~/components/ui";
-import { formatPrice } from "../../constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { BoltIcon, ShoppingBagIcon, PlusIcon } from "~/components/icons";
 import SectionHeader from "./SectionHeader";
 

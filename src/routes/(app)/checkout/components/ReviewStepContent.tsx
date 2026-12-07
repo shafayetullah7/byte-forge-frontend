@@ -3,7 +3,7 @@ import { createMemo, Show, For } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { Address } from "~/lib/api/types/address.types";
 import type { PriceBreakdown } from "~/lib/api/types/checkout.types";
-import { formatPrice } from "../../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { LeafIcon, ChevronLeftIcon } from "~/components/icons";
 import { Button } from "~/components/ui";
 

@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { Show, For } from "solid-js";
 import type { SelectOption } from "~/components/ui/Select";
 import { labelFromOptions } from "~/lib/utils/select-options";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import type { VariantStore } from "./Step4Variants";
 import type { CareGuideSection } from "~/lib/types/plant-form";
 import type { Translator } from "~/i18n";

@@ -15,7 +15,7 @@ export const routeDiscoveryOptions = {
           ["components", "_components", "hooks", "utils", "__tests__"].includes(segment)
         ) &&
         normalized !== "/components/(components)") return undefined;
-    if (/\/(?:Step[1-7][A-Za-z]+|StepIndicator|filter-section|plant-card|mock-data)$/.test(normalized)) return undefined;
+    if (/\/(?:Step[1-7][A-Za-z]+|StepIndicator|filter-section|mock-data)$/.test(normalized)) return undefined;
     return routePathFromFile(normalized);
   },
 };

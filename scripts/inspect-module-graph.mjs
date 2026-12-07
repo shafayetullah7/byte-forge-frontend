@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-function inspectModuleGraph(entries) {
+function inspectModuleGraph(entries, trackedPaths = new Set()) {
   const paths = new Set(entries.map(entry => entry.path));
   const edges = new Map(entries.map(entry => [entry.path, new Set()]));
   const unresolved = [];
+  const trackedAssetImports = [];
   const sharedToRoutes = [];
   const normalize = value => {
     const segments = [];
@@ -14,10 +15,11 @@ function inspectModuleGraph(entries) {
     }
     return segments.join("/");
   };
+  const localPath = (source, specifier) => normalize(specifier.startsWith("~/")
+    ? "src/" + specifier.slice(2)
+    : source.slice(0, source.lastIndexOf("/") + 1) + specifier);
   const resolve = (source, specifier) => {
-    const base = normalize(specifier.startsWith("~/")
-      ? "src/" + specifier.slice(2)
-      : source.slice(0, source.lastIndexOf("/") + 1) + specifier);
+    const base = localPath(source, specifier);
     const withoutJs = base.replace(/\.[cm]?jsx?$/, "");
     const candidates = [base, ...[base, withoutJs].flatMap(name =>
       [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"].map(ext => name + ext)),
@@ -37,7 +39,12 @@ function inspectModuleGraph(entries) {
       if (!specifier.startsWith("~/") && !specifier.startsWith(".")) continue;
       const target = resolve(path, specifier);
       if (!target) {
-        unresolved.push({ source: path, specifier });
+        const assetPath = localPath(path, specifier);
+        if (trackedPaths.has(assetPath) && /\.(?:css|scss|sass|less|svg|png|jpe?g|webp|gif|avif|ico|woff2?|ttf|otf|json)$/.test(assetPath)) {
+          trackedAssetImports.push({ source: path, target: assetPath });
+        } else {
+          unresolved.push({ source: path, specifier });
+        }
         continue;
       }
       if (edges.get(path).has(target)) continue;
@@ -79,9 +86,7 @@ function inspectModuleGraph(entries) {
     staticEdges: [...edges.values()].reduce((sum, targets) => sum + targets.size, 0),
     circularGroups: cycles.sort((a, b) => a[0].localeCompare(b[0])),
     sharedToRoutes: sharedToRoutes.sort(bySource),
-    routeHelperConsumers: [...edges].flatMap(([source, targets]) => [...targets]
-      .filter(target => /^src\/routes\/\(app\)\/plants\/(?:constants\.ts|plant-card\.tsx)$/.test(target))
-      .map(target => ({ source, target }))).sort(bySource),
+    trackedAssetImports: trackedAssetImports.sort(bySource),
     unresolvedLocalImports: unresolved.sort(bySource),
     limitations: ["Static declaration heuristics; not a parser, compiler or bundler.", "Excludes explicit type-only declarations, dynamic imports, virtual modules and generated framework routes. Comments and unusual syntax can produce false positives or misses.", "Unresolved local imports may be assets or generated files. Cycles and route imports are review candidates, not automatic defects."]
   };
@@ -95,22 +100,24 @@ function verifyGraph() {
     {path:"src/lib/d.ts", source:'import "./a";'},
     {path:"src/routes/page.tsx", source:'import { a,\n b } from "~/lib/a";'},
     {path:"src/self.ts", source:'import "./self";'},
-    {path:"src/entry.ts", source:'import Default, { item } from "./dir";\nimport "./other.js";'},
+    {path:"src/entry.ts", source:'import Default, { item } from "./dir";\nimport "./other.js";\nimport "./app.css";'},
     {path:"src/dir/index.ts",source:""},
     {path:"src/other.ts",source:""}
-  ]);
+  ], new Set(["src/app.css"]));
   if (report.modules !== 9 || report.staticEdges !== 9 || report.circularGroups.length !== 2 ||
     !report.circularGroups.some(group => group.join(",") === "src/lib/a.ts,src/lib/b.ts,src/routes/page.tsx") ||
     !report.circularGroups.some(group => group.join(",") === "src/self.ts") ||
     report.sharedToRoutes.length !== 1 || report.unresolvedLocalImports.length !== 1 ||
-    report.unresolvedLocalImports[0].specifier !== "./missing") {
+    report.unresolvedLocalImports[0].specifier !== "./missing" ||
+    report.trackedAssetImports.length !== 1 || report.trackedAssetImports[0].target !== "src/app.css") {
     throw new Error("Module graph fixture failed: " + JSON.stringify(report));
   }
   return report;
 }
 
 verifyGraph();
-const paths = execFileSync("git", ["ls-files", "-z", "--", "src"], { encoding: "utf8" })
-  .split("\0").filter(path => /\.[cm]?[jt]sx?$/.test(path) && !/\.(test|spec)\.[cm]?[jt]sx?$|^src\/test\//.test(path));
+const trackedPaths = new Set(execFileSync("git", ["ls-files", "-z", "--", "src"], { encoding: "utf8" })
+  .split("\0").filter(Boolean));
+const paths = [...trackedPaths].filter(path => /\.[cm]?[jt]sx?$/.test(path) && !/\.(test|spec)\.[cm]?[jt]sx?$|^src\/test\//.test(path));
 const entries = paths.map(path => ({ path, source: readFileSync(path, "utf8") }));
-console.log(JSON.stringify(inspectModuleGraph(entries), null, 2));
+console.log(JSON.stringify(inspectModuleGraph(entries, trackedPaths), null, 2));
