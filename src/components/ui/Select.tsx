@@ -24,22 +24,21 @@ export interface SelectProps
 }
 
 export function Select(props: SelectProps) {
-  const local = props;
   const rest = () => {
-    const { label, options, error, class: _class, value, id, placeholder, required, size, ...attributes } = props;
+    const { label: _label, options: _options, error: _error, class: _class, value: _value, id: _id, placeholder: _placeholder, required: _required, size: _size, ...attributes } = props;
     return attributes;
   };
   const generatedId = createUniqueId();
-  const id = () => local.id ?? generatedId;
+  const id = () => props.id ?? generatedId;
   const errorId = () => `${id()}-error`;
-  const size = () => local.size ?? "md";
+  const size = () => props.size ?? "md";
 
   return (
     <div class="w-full">
-      <Show when={local.label}>
+      <Show when={props.label}>
         <label for={id()} class={fieldLabelClass(size())}>
-          {local.label}
-          <Show when={local.required}>
+          {props.label}
+          <Show when={props.required}>
             <span class={fieldRequiredMark}>*</span>
           </Show>
         </label>
@@ -47,22 +46,22 @@ export function Select(props: SelectProps) {
       <select
         {...rest()}
         id={id()}
-        value={local.value ?? ""}
-        class={[fieldControlClass({ size: size(), error: !!local.error }), local.class]}
-        required={local.required}
-        aria-invalid={local.error ? "true" : (local["aria-invalid"] ?? "false")}
-        aria-describedby={local.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
+        value={props.value ?? ""}
+        class={[fieldControlClass({ size: size(), error: !!props.error }), props.class]}
+        required={props.required}
+        aria-invalid={props.error ? "true" : (local["aria-invalid"] ?? "false")}
+        aria-describedby={props.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
       >
         <option value="" disabled>
-          {local.placeholder || "Select an option"}
+          {props.placeholder || "Select an option"}
         </option>
-        <For each={local.options}>
+        <For each={props.options}>
           {(option) => <option value={option.value}>{option.label}</option>}
         </For>
       </select>
-      <Show when={local.error}>
+      <Show when={props.error}>
         <p id={errorId()} class={fieldError} role="alert">
-          {local.error}
+          {props.error}
         </p>
       </Show>
     </div>

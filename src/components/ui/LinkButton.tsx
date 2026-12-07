@@ -15,21 +15,19 @@ export interface LinkButtonProps extends JSX.AnchorHTMLAttributes<HTMLAnchorElem
 }
 
 export default function LinkButton(props: LinkButtonProps) {
-    const local = props;
     const others = () => {
-        const { variant, size, class: _class, children, ...attributes } = props;
+        const { variant: _variant, size: _size, class: _class, children: _children, ...attributes } = props;
         return attributes;
     };
 
-    const variant = () => local.variant || "primary";
-    const size = () => local.size || "md";
+    const variant = () => props.variant || "primary";
+    const size = () => props.size || "md";
 
-    const classes = () => `${buttonBase} ${buttonSizes[size()]} ${buttonVariants[variant()]} ${local.class || ""
-        }`;
+    const classes = () => [buttonBase, buttonSizes[size()], buttonVariants[variant()], props.class];
 
     return (
         <a class={classes()} {...others()}>
-            {local.children}
+            {props.children}
         </a>
     );
 }

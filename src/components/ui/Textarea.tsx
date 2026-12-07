@@ -19,17 +19,16 @@ export interface TextareaProps extends JSX.TextareaHTMLAttributes<HTMLTextAreaEl
 }
 
 export default function Textarea(props: TextareaProps) {
-  const local = props;
   const others = () => {
-    const { label, error, class: _class, required, maxLength, minLength, maxlength, minlength, size, id, onInput, ...attributes } = props;
+    const { label: _label, error: _error, class: _class, required: _required, maxLength: _maxLength, minLength: _minLength, maxlength: _maxlength, minlength: _minlength, size: _size, id: _id, onInput: _onInput, ...attributes } = props;
     return attributes;
   };
 
   const generatedId = createUniqueId();
-  const textareaId = () => local.id ?? generatedId;
-  const maxLength = () => local.maxLength ?? local.maxlength;
-  const minLength = () => local.minLength ?? local.minlength;
-  const size = () => local.size ?? "md";
+  const textareaId = () => props.id ?? generatedId;
+  const maxLength = () => props.maxLength ?? props.maxlength;
+  const minLength = () => props.minLength ?? props.minlength;
+  const size = () => props.size ?? "md";
 
   const charCount = createMemo(() => {
     const val = props.value ?? "";
@@ -44,10 +43,10 @@ export default function Textarea(props: TextareaProps) {
   const hasCounter = createMemo(() => !!maxLength());
 
   const textareaClass = () => [
-    fieldControlClass({ size: size(), error: !!local.error }),
+    fieldControlClass({ size: size(), error: !!props.error }),
     "resize-none",
     hasCounter() && "pr-20",
-    local.class,
+    props.class,
   ];
 
   const handleInput = (e: InputEvent) => {
@@ -72,10 +71,10 @@ export default function Textarea(props: TextareaProps) {
 
   return (
     <div class="w-full">
-      <Show when={local.label}>
+      <Show when={props.label}>
         <label for={textareaId()} class={fieldLabelClass(size())}>
-          {local.label}
-          <Show when={local.required}>
+          {props.label}
+          <Show when={props.required}>
             <span class={fieldRequiredMark}>*</span>
           </Show>
         </label>
@@ -85,26 +84,24 @@ export default function Textarea(props: TextareaProps) {
           id={textareaId()}
           class={textareaClass()}
           {...others()}
-          required={local.required}
+          required={props.required}
           maxlength={maxLength()}
           minlength={minLength()}
           onInput={onInputHandler}
-          aria-invalid={local.error ? "true" : (local["aria-invalid"] ?? "false")}
-          aria-describedby={local.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
+          aria-invalid={props.error ? "true" : (local["aria-invalid"] ?? "false")}
+          aria-describedby={props.error ? [local["aria-describedby"], errorId()].filter(Boolean).join(" ") : local["aria-describedby"]}
         />
         <Show when={hasCounter()}>
           <span
-            class={`absolute right-3 bottom-2.5 text-xs select-none pointer-events-none ${
-              isNearLimit() ? fieldCounterWarn : fieldCounterIdle
-            }`}
+            class={["absolute right-3 bottom-2.5 text-xs select-none pointer-events-none", isNearLimit() ? fieldCounterWarn : fieldCounterIdle]}
           >
             {charCount()}
           </span>
         </Show>
       </div>
-      <Show when={local.error}>
+      <Show when={props.error}>
         <p id={errorId()} class={fieldError} role="alert">
-          {local.error}
+          {props.error}
         </p>
       </Show>
     </div>

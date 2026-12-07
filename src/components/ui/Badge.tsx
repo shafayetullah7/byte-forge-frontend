@@ -5,13 +5,12 @@ export interface BadgeProps extends JSX.HTMLAttributes<HTMLSpanElement> {
 }
 
 export default function Badge(props: BadgeProps) {
-  const local = props;
   const others = () => {
-    const { variant, class: _class, children, ...attributes } = props;
+    const { variant: _variant, class: _class, children: _children, ...attributes } = props;
     return attributes;
   };
 
-  const variant = () => local.variant || "default";
+  const variant = () => props.variant || "default";
 
   // Base styles
   const baseStyles =
@@ -28,12 +27,11 @@ export default function Badge(props: BadgeProps) {
     default: "bg-cream-100 text-forest-600 dark:bg-forest-700 dark:text-gray-100",
   };
 
-  const classes = () => `${baseStyles} ${variantStyles[variant()]} ${local.class || ""
-    }`;
+  const classes = () => [baseStyles, variantStyles[variant()], props.class];
 
   return (
     <span class={classes()} {...others()}>
-      {local.children}
+      {props.children}
     </span>
   );
 }

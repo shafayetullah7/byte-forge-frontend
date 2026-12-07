@@ -16,25 +16,23 @@ export interface ButtonProps
 }
 
 export default function Button(props: ButtonProps) {
-  const local = props;
   const others = () => {
-    const { variant, size, class: _class, children, loading, disabled, ...attributes } = props;
+    const { variant: _variant, size: _size, class: _class, children: _children, loading: _loading, disabled: _disabled, ...attributes } = props;
     return attributes;
   };
 
-  const variant = () => local.variant || "primary";
-  const size = () => local.size || "md";
+  const variant = () => props.variant || "primary";
+  const size = () => props.size || "md";
 
-  const classes = () => `${buttonBase} ${buttonSizes[size()]} ${buttonVariants[variant()]} ${local.class || ""
-    }`;
+  const classes = () => [buttonBase, buttonSizes[size()], buttonVariants[variant()], props.class];
 
   return (
     <button 
       class={classes()} 
-      disabled={local.loading || local.disabled}
+      disabled={props.loading || props.disabled}
       {...others()}
     >
-      <Show when={local.loading}>
+      <Show when={props.loading}>
         <svg 
           class="animate-spin -ml-1 mr-2 h-4 w-4 text-current" 
           xmlns="http://www.w3.org/2000/svg" 
@@ -56,7 +54,7 @@ export default function Button(props: ButtonProps) {
           />
         </svg>
       </Show>
-      {local.children}
+      {props.children}
     </button>
   );
 }

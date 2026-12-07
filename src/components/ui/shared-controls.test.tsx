@@ -2,12 +2,61 @@ import { render, screen } from "@solidjs/testing-library";
 import { createSignal, flush } from "solid-js";
 import { describe, expect, it } from "vitest";
 import Button from "./Button";
+import Input from "./Input";
+import Textarea from "./Textarea";
+import LinkButton from "./LinkButton";
 import Badge from "./Badge";
 import Card from "./Card";
 import { Select } from "./Select";
 import { FileUpload } from "./FileUpload";
 
 describe("shared control reactive props", () => {
+  it("forwards changing native field attributes without leaking custom props", async () => {
+    const [disabled, setDisabled] = createSignal(false);
+    const [name, setName] = createSignal("initial");
+    const [value, setValue] = createSignal("first");
+    render(() => (
+      <>
+        <Input label="Input field" name={name()} value={value()} disabled={disabled()} size="sm" />
+        <Textarea label="Text area" name={name()} value={value()} disabled={disabled()} size="lg" />
+      </>
+    ));
+    await flush();
+    const input = screen.getByRole("textbox", { name: "Input field" });
+    const textarea = screen.getByRole("textbox", { name: "Text area" });
+    for (const field of [input, textarea]) {
+      expect(field).toHaveAttribute("name", "initial");
+      expect(field).not.toHaveAttribute("size");
+      expect(field).toHaveValue("first");
+      expect(field).toBeEnabled();
+    }
+    setName("updated");
+    setValue("second");
+    setDisabled(true);
+    await flush();
+    for (const field of [input, textarea]) {
+      expect(field).toHaveAttribute("name", "updated");
+      expect(field).toHaveValue("second");
+      expect(field).toBeDisabled();
+    }
+  });
+
+  it("forwards changing link attributes and variant classes", async () => {
+    const [href, setHref] = createSignal("/initial");
+    const [variant, setVariant] = createSignal<"primary" | "outline">("primary");
+    render(() => <LinkButton href={href()} variant={variant()}>Continue</LinkButton>);
+    await flush();
+    const link = screen.getByRole("link", { name: "Continue" });
+    expect(link).toHaveAttribute("href", "/initial");
+    expect(link).toHaveClass("bg-forest-600");
+    setHref("/updated");
+    setVariant("outline");
+    await flush();
+    expect(link).toHaveAttribute("href", "/updated");
+    expect(link).toHaveClass("bg-transparent");
+    expect(screen.getByRole("link", { name: "Continue" })).toBe(link);
+  });
+
   it("updates button variants, sizes, classes and loading state", async () => {
     const [variant, setVariant] = createSignal<"primary" | "outline">("primary");
     const [size, setSize] = createSignal<"sm" | "lg">("sm");

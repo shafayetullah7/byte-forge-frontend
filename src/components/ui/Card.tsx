@@ -8,13 +8,12 @@ export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
 }
 
 export default function Card(props: CardProps) {
-  const local = props;
   const others = () => {
-    const { variant, class: _class, title, description, children, ...attributes } = props;
+    const { variant: _variant, class: _class, title: _title, description: _description, children: _children, ...attributes } = props;
     return attributes;
   };
 
-  const variant = () => local.variant || "default";
+  const variant = () => props.variant || "default";
 
   // Base styles
   const baseStyles = "flat-card transition-standard bg-white dark:bg-forest-800 rounded-2xl shadow-sm";
@@ -26,21 +25,21 @@ export default function Card(props: CardProps) {
     tinted: "bg-forest-50 dark:bg-forest-900/50 border-transparent",
   };
 
-  const classes = () => `${baseStyles} ${variantStyles[variant()]} p-6 ${local.class || ""}`;
+  const classes = () => [baseStyles, variantStyles[variant()], "p-6", props.class];
 
   return (
     <div class={classes()} {...others()}>
-      <Show when={local.title}>
+      <Show when={props.title}>
         <h3 class="h5 mb-2">
-          {local.title}
+          {props.title}
         </h3>
       </Show>
-      <Show when={local.description}>
+      <Show when={props.description}>
         <p class="body-small text-forest-700/70 dark:text-gray-400 mb-4">
-          {local.description}
+          {props.description}
         </p>
       </Show>
-      {local.children}
+      {props.children}
     </div>
   );
 }
