@@ -14,6 +14,7 @@ import {
   type CheckoutPaymentMethodOption,
 } from "~/lib/api/types/checkout.types";
 import { buildOrderConfirmationPath } from "./utils/confirmation-path";
+import { selectCheckoutCartItems } from "~/lib/cart/cart-contract";
 import { toaster } from "~/components/ui/Toast";
 
 export type CheckoutStep = "address" | "review" | "payment";
@@ -38,7 +39,6 @@ export function useCheckout() {
   const [orderNotes, setOrderNotes] = createSignal("");
   const [isPlacingOrder, setIsPlacingOrder] = createSignal(false);
   let placementInFlight = false;
-  const [itemsInitialized, setItemsInitialized] = createSignal(false);
   const [addressInitialized, setAddressInitialized] = createSignal(false);
 
   const activePaymentMethods = createMemo(
@@ -68,18 +68,7 @@ export function useCheckout() {
   const cartItems = createMemo(() => cart()?.items ?? []);
   const cartLoaded = createMemo(() => cart() !== undefined);
 
-  const [selectedItemIds, setSelectedItemIds] = createSignal<Set<string>>(new Set());
-
-  createEffect(() => [cartItems(), itemsInitialized()] as const, ([items, initialized]) => {
-    if (items.length > 0 && !initialized) {
-      setSelectedItemIds(new Set(items.map((item) => item.id)));
-      setItemsInitialized(true);
-    }
-  });
-
-  const selectedItems = createMemo(() =>
-    cartItems().filter((item) => selectedItemIds().has(item.id))
-  );
+  const selectedItems = createMemo(() => selectCheckoutCartItems(cartItems(), location.search));
 
   const addresses = createMemo(() => getAddresses({ type: "shipping" }), { deferStream: true });
 
@@ -164,7 +153,7 @@ export function useCheckout() {
     breakdown,
     canPlaceOrder,
     handlePlaceOrder,
-    cartItems,
+    cartItems: selectedItems,
     cartLoaded,
     paymentMethods,
     paymentMethodsLoading: () => isPending(activePaymentMethods),

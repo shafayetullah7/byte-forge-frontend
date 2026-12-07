@@ -19,6 +19,7 @@ import type { CartItem } from "~/lib/api/types/cart.types";
 import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 import { getStockStatusLabel } from "./cart.helpers";
+import { cartQuantityLimit } from "~/lib/cart/cart-contract";
 import {
   ExclamationCircleIcon,
   SpinnerIcon,
@@ -68,10 +69,13 @@ export default function CartPage() {
   const deselectAll = () => setSelectedIds(new Set<string>());
 
   const allSelected = createMemo(
-    () => items().length > 0 && selectedIds().size === items().length
+    () => items().length > 0 && selectedItems().length === items().length
   );
 
   const updateQuantity = async (id: string, qty: number) => {
+    const item = items().find((entry) => entry.id === id);
+    if (!item || !Number.isInteger(qty) || qty < 1 || qty === item.quantity ||
+      (qty > item.quantity && qty > cartQuantityLimit(item.maxQuantity))) return;
     setUpdatingId(id);
     try {
       const result = await updateCartTrigger({ itemId: id, quantity: qty });
@@ -150,9 +154,9 @@ export default function CartPage() {
                     >
                       {allSelected() ? t("cart.deselectAll") : t("cart.selectAll")}
                     </button>
-                    <Show when={selectedIds().size > 0 && !allSelected()}>
+                    <Show when={selectedItems().length > 0 && !allSelected()}>
                       <span class="text-sm text-gray-500 dark:text-gray-400">
-                        {selectedIds().size} selected
+                        {selectedItems().length} selected
                       </span>
                     </Show>
                   </div>
@@ -265,8 +269,8 @@ function QuantityControls(props: { item: CartItem; onUpdate: (id: string, qty: n
         {props.item.quantity}
       </span>
       <button
-        onClick={() => props.onUpdate(props.item.id, Math.min(props.item.maxQuantity || 999, props.item.quantity + 1))}
-        disabled={props.item.quantity >= (props.item.maxQuantity || 999) || props.updating === props.item.id}
+        onClick={() => props.onUpdate(props.item.id, Math.min(cartQuantityLimit(props.item.maxQuantity), props.item.quantity + 1))}
+        disabled={props.item.quantity >= (cartQuantityLimit(props.item.maxQuantity)) || props.updating === props.item.id}
         class="px-2.5 py-1 text-xs text-gray-500 dark:text-gray-400 hover:bg-cream-50 dark:hover:bg-forest-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         aria-label="Increase quantity"
       >+</button>
