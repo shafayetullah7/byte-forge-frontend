@@ -1,4 +1,4 @@
-import { applyRetryCookies, readCookie, USER_XSRF_COOKIE, USER_XSRF_HEADER } from "./request-cookies";
+import { applyRetryCookies, filterStorefrontRequestCookies, readCookie, USER_XSRF_COOKIE, USER_XSRF_HEADER } from "./request-cookies";
 import { ApiError } from "./types";
 import { readSuccessfulJson, readSuccessfulBody } from "./read-successful-response";
 import { parseApiErrorResponse, readApiRetryMessage } from "./parse-api-error-response";
@@ -60,9 +60,25 @@ export const buildURL = (
   endpoint: string,
   params?: Record<string, string | number | boolean | undefined>
 ): string => {
-  const base = baseURL.endsWith("/") ? baseURL : `${baseURL}/`;
-  const path = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
-  const url = new URL(path, base);
+  let url: URL;
+  try {
+    const base = new URL(baseURL);
+    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
+      throw new Error("Invalid API base");
+    }
+    if (!base.pathname.endsWith("/")) base.pathname += "/";
+    const path = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
+    // Only relative API paths may carry storefront credentials.
+    if (!path || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(path) || /[\\\s]/.test(path) || path.includes("#")) {
+      throw new Error("Invalid API endpoint");
+    }
+    url = new URL(path, base);
+    if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) {
+      throw new Error("Invalid API destination");
+    }
+  } catch {
+    throw new ApiError("Invalid API destination", 400);
+  }
 
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -92,7 +108,10 @@ let loginRedirectStarted = false;
 
 async function postOidcRefresh(cookieHeader: string | null, event?: ReturnType<typeof getRequestEvent>): Promise<RefreshResult> {
   const refreshHeaders = new Headers();
-  if (import.meta.env.SSR && cookieHeader) refreshHeaders.set("cookie", cookieHeader);
+  if (import.meta.env.SSR && cookieHeader) {
+    const filtered = filterStorefrontRequestCookies(cookieHeader);
+    if (filtered) refreshHeaders.set("cookie", filtered);
+  }
   return refreshWithCsrfBootstrap({
     readToken: () => getUserXsrfToken(refreshHeaders),
     post: (token) => {
@@ -101,6 +120,7 @@ async function postOidcRefresh(cookieHeader: string | null, event?: ReturnType<t
       return fetch(buildURL(config.api.baseUrl, OIDC_REFRESH_PATH), {
         method: "POST",
         credentials: "include",
+        redirect: "error",
         headers: new Headers(refreshHeaders),
       });
     },
@@ -201,6 +221,13 @@ async function fetchResponse(
     }
   }
 
+  // Never forward other application or admin cookies, including explicit SSR headers.
+  if (import.meta.env.SSR) {
+    const filtered = filterStorefrontRequestCookies(headers.get("cookie") ?? "");
+    if (filtered) headers.set("cookie", filtered);
+    else headers.delete("cookie");
+  }
+
   // 2. Automatic Locale Injection
   const locale = getUniversalCookie("locale", headers) || "en";
   // Sanitize locale value to prevent invalid header characters
@@ -225,6 +252,7 @@ async function fetchResponse(
       ...opts,
       headers: new Headers(currentHeaders),
       credentials: "include",
+      redirect: "error",
     });
 
   try {

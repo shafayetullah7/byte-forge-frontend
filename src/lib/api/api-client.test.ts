@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetcher, refreshSessionTokens } from "./api-client";
+import { buildURL, fetcher, refreshSessionTokens } from "./api-client";
 
 function failure(status: number, message: string): Response {
   return Response.json({ success: false, message }, { status });
@@ -31,6 +31,31 @@ describe("API transport requests", () => {
     expect(url.searchParams.get("active")).toBe("false");
     expect(url.searchParams.has("empty")).toBe(false);
     expect(request.mock.calls[0]?.[1]?.credentials).toBe("include");
+    expect(request.mock.calls[0]?.[1]?.redirect).toBe("error");
+  });
+
+  it("rejects external or malformed destinations before sending credentials", async () => {
+    for (const endpoint of ["https://other.example/path", "//other.example/path", "/\\other.example/path", "/https://other.example/path", "data:text/plain,hello"]) {
+      await expect(fetcher(endpoint)).rejects.toMatchObject({ statusCode: 400 });
+    }
+    expect(request).not.toHaveBeenCalled();
+    expect(() => buildURL("https://api.example/base", "../outside")).toThrow("Invalid API destination");
+    expect(() => buildURL("https://user:pass@api.example", "/api/v1/plants")).toThrow("Invalid API destination");
+    expect(buildURL("https://api.example/base", "/api/v1/plants")).toBe("https://api.example/base/api/v1/plants");
+  });
+
+  it("disables redirect following even when caller options request it", async () => {
+    request.mockRejectedValueOnce(new TypeError("Redirect rejected"));
+    await expect(fetcher("/api/v1/orders", { redirect: "follow" })).rejects.toMatchObject({ statusCode: 0 });
+    expect(request.mock.calls[0]?.[1]?.redirect).toBe("error");
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables redirect following during token refresh", async () => {
+    request.mockRejectedValueOnce(new TypeError("Redirect rejected"));
+    await expect(refreshSessionTokens()).rejects.toMatchObject({ statusCode: 503 });
+    expect(request.mock.calls[0]?.[1]?.redirect).toBe("error");
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("retries a CSRF challenge once with the changed canonical token", async () => {

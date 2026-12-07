@@ -10,6 +10,33 @@ const RETRY_COOKIE_NAMES = new Set([
   "guestToken",
 ]);
 
+const REQUEST_COOKIE_NAMES = new Set([...RETRY_COOKIE_NAMES, "locale"]);
+
+// Include legacy and PKCE cookie clearing emitted by explicit local logout.
+const RESPONSE_COOKIE_NAMES = new Set([
+  ...RETRY_COOKIE_NAMES,
+  "bfIdToken",
+  "bfOidcVerifier",
+  "bfOidcState",
+  "bfOidcNonce",
+  "bfOidcReturnTo",
+]);
+
+function cookieName(pair: string): string {
+  const separator = pair.indexOf("=");
+  return separator > 0 ? pair.slice(0, separator) : "";
+}
+
+/** Keep only the cookies the storefront API actually needs. */
+export function filterStorefrontRequestCookies(header: string): string {
+  return header.split(";").map(pair => pair.trim())
+    .filter(pair => REQUEST_COOKIE_NAMES.has(cookieName(pair))).join("; ");
+}
+
+export function isStorefrontResponseCookie(header: string): boolean {
+  return RESPONSE_COOKIE_NAMES.has(cookieName(header.split(";")[0]?.trim() ?? ""));
+}
+
 export function readCookie(cookieHeader: string, name: string): string | undefined {
   const prefix = name + "=";
   const pair = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith(prefix));

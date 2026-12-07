@@ -1,5 +1,6 @@
 import type { RefreshResult } from "./oidc-refresh";
 import { getSetCookies } from "./response-cookies";
+import { isStorefrontResponseCookie } from "./request-cookies";
 
 type SsrRequestEvent = {
   response?: { committed: boolean; headers: Headers };
@@ -10,7 +11,7 @@ export async function propagateSetCookies(event: unknown, response: Response): P
   const target = (event as SsrRequestEvent | undefined)?.response;
   if (!target || target.committed) return;
   for (const cookie of getSetCookies(response)) {
-    target.headers.append("Set-Cookie", cookie);
+    if (isStorefrontResponseCookie(cookie)) target.headers.append("Set-Cookie", cookie);
   }
 }
 

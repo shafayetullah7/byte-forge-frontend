@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRetryCookies, readCookie, USER_XSRF_COOKIE } from "./request-cookies";
+import { applyRetryCookies, filterStorefrontRequestCookies, readCookie, USER_XSRF_COOKIE } from "./request-cookies";
 import { propagateSetCookies } from "./api-client.server";
 
 function responseWithCookies(...cookies: string[]): Response {
@@ -9,6 +9,12 @@ function responseWithCookies(...cookies: string[]): Response {
 }
 
 describe("storefront retry cookies", () => {
+  it("forwards only storefront credentials and locale", () => {
+    expect(filterStorefrontRequestCookies("adminAccessToken=admin; userAccessToken=sso; bfAccessToken=user; bfRefreshToken=refresh; bf-xsrf-token=x; guestToken=guest; locale=bn; theme=dark; bfOidcVerifier=secret"))
+      .toBe("bfAccessToken=user; bfRefreshToken=refresh; bf-xsrf-token=x; guestToken=guest; locale=bn");
+    expect(filterStorefrontRequestCookies("adminSessionId=admin; unknown=value")).toBe("");
+  });
+
   it("replaces the canonical CSRF token rather than a legacy cookie and preserves guest identity", () => {
     const headers = new Headers({ cookie: "locale=bn; bf-xsrf-token=old; userXsrfToken=legacy; guestToken=old-guest" });
     applyRetryCookies(headers, responseWithCookies(
@@ -45,7 +51,7 @@ describe("storefront retry cookies", () => {
 
   it("forwards rotated or cleared cookies only while the SSR response is writable", async () => {
     const cookies = ["bfAccessToken=; Max-Age=0; Path=/", "bf-xsrf-token=; Max-Age=0; Path=/"];
-    const response = responseWithCookies(...cookies);
+    const response = responseWithCookies(...cookies, "adminAccessToken=unexpected; Path=/", "otherCookie=unexpected; Path=/");
     const writable = { response: { committed: false, headers: new Headers() } };
     const committed = { response: { committed: true, headers: new Headers() } };
     await propagateSetCookies(writable, response);

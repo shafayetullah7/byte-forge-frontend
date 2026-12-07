@@ -15,7 +15,7 @@ const mock = createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1:" + apiPort);
   const identity = /(?:^|;\s*)bfAccessToken=(fixture-alice|fixture-bob)(?:;|$)/.exec(req.headers.cookie ?? "")?.[1];
   requests.push({ path: url.pathname, query: url.searchParams.toString(), identity,
-    authorization: req.headers.authorization, locale: req.headers["x-locale"] });
+    authorization: req.headers.authorization, locale: req.headers["x-locale"], cookie: req.headers.cookie });
   const send = (body, status = 200) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
@@ -41,8 +41,9 @@ const mock = createServer((req, res) => {
     if ((req.headers.cookie ?? "").includes("bfAccessToken=fixture-unavailable")) return send({ message: "CANDIDATE_INTERNAL_ERROR_MARKER" }, 503);
     if (!identity) return send({ message: "Unauthenticated fixture request" }, 401);
     res.setHeader("Set-Cookie", [
-      "candidate-access=" + identity + "; Path=/; HttpOnly",
-      "candidate-refresh=" + identity + "; Path=/; HttpOnly; Expires=Wed, 01 Jan 2031 00:00:00 GMT",
+      "bfAccessToken=" + identity + "; Path=/; HttpOnly",
+      "bfRefreshToken=" + identity + "; Path=/; HttpOnly; Expires=Wed, 01 Jan 2031 00:00:00 GMT",
+      "adminAccessToken=unexpected; Path=/; HttpOnly",
     ]);
     return send({ success: true, data: {
       id: identity, firstName: identity === "fixture-alice" ? "Alice" : "Bob",
@@ -142,14 +143,15 @@ try {
     const other = i % 2 ? "fixture-alice" : "fixture-bob";
     const locale = i % 2 ? "bn" : "en";
     return check("SSR request " + i + " (" + identity + ")", async () => {
-      const response = await request("/about", { headers: { cookie: "bfAccessToken=" + identity + "; locale=" + locale } });
+      const response = await request("/about", { headers: { cookie: "bfAccessToken=" + identity + "; locale=" + locale + "; adminAccessToken=fixture-admin; userAccessToken=fixture-sso" } });
       assert.equal(response.status, 200);
       const html = await response.text();
       assert.match(html, /About ByteForge/);
       const cookies = response.headers.getSetCookie();
-      assert.ok(cookies.some(c => c.startsWith("candidate-access=" + identity + ";")), "Missing access cookie");
-      assert.ok(cookies.some(c => c.startsWith("candidate-refresh=" + identity + ";") && c.includes("Expires=Wed, 01 Jan 2031")), "Missing or split refresh cookie");
+      assert.ok(cookies.some(c => c.startsWith("bfAccessToken=" + identity + ";")), "Missing access cookie");
+      assert.ok(cookies.some(c => c.startsWith("bfRefreshToken=" + identity + ";") && c.includes("Expires=Wed, 01 Jan 2031")), "Missing or split refresh cookie");
       assert.ok(!cookies.some(c => c.includes(other)), "Cross-request cookie leakage");
+      assert.ok(!cookies.some(c => c.startsWith("adminAccessToken=")), "Unexpected upstream cookie propagated");
       assert.ok(!html.includes(other), "Cross-request identity leakage");
     });
   }));
@@ -158,6 +160,7 @@ try {
       const matching = requests.filter(r => r.path === "/api/v1/user/auth/oidc-check" && r.identity === identity);
       assert.ok(matching.length >= 3, "Expected separate upstream session checks");
       assert.ok(matching.every(r => r.authorization === undefined && r.locale === locale), "Ambient cookie converted to bearer or incorrect locale");
+      assert.ok(matching.every(r => !r.cookie.includes("adminAccessToken=") && !r.cookie.includes("userAccessToken=")), "Unrelated cookies forwarded");
     });
   }
   const loginEndpoint = "http://127.0.0.1:" + apiPort + "/api/v1/user/auth/oidc/login";
