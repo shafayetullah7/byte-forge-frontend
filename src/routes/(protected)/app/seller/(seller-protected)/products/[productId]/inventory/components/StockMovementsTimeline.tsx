@@ -1,3 +1,4 @@
+import type { Translator } from "~/i18n";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { ChevronDownIcon, FilterIcon, XIcon, SpinnerIcon, ClockIcon, ArrowUpIcon, ArrowDownIcon, ArrowsRightLeftIcon } from "~/components/icons";
 import { FilterSelect, fieldLabelClass } from "~/components/ui";
@@ -10,7 +11,7 @@ import type { InventoryMovement } from "~/lib/api/types/seller.types";
 import { INVENTORY_MOVEMENT_TYPE } from "~/lib/api/types/seller.types";
 
 interface StockMovementsTimelineProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   movements: InventoryMovement[] | undefined;
   isLoading: boolean;
   error?: Error | null;

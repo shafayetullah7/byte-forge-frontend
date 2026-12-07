@@ -1,5 +1,7 @@
+import type { JSX } from "solid-js";
+
 export function StatCard(props: {
-  icon: any;
+  icon: JSX.Element;
   label: string;
   value: string | number;
   change?: string;

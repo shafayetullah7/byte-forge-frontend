@@ -235,7 +235,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                         <div class="mt-2 flex flex-wrap gap-2">
                           <For each={[...outOfStockVariants(), ...lowStockVariants()]}>
                             {(v) => {
-                              const label = getInventoryLabel(v.availableQuantity, v.lowStockThreshold, t as unknown as (key: string, ...args: unknown[]) => string);
+                              const label = getInventoryLabel(v.availableQuantity, v.lowStockThreshold, t);
                               return (
                                 <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-forest-800 rounded-lg border border-cream-200 dark:border-forest-700">
                                   <span class="text-xs font-medium text-forest-800 dark:text-cream-50 truncate max-w-[150px]">
@@ -281,7 +281,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                         </button>
                       </div>
                       <VariantStockTable
-                        t={t as unknown as (key: string, ...args: unknown[]) => string}
+                        t={t}
                         variants={inv().variants}
                         onRestock={handleOpenRestock}
                         onAdjust={handleOpenAdjust}
@@ -301,7 +301,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
                       </div>
                       <div class="p-4 max-h-[600px] overflow-y-auto custom-scrollbar">
                         <StockMovementsTimeline
-                          t={t as unknown as (key: string, ...args: unknown[]) => string}
+                          t={t}
                           movements={movements()?.movements}
                           isLoading={!movements()}
                           error={null}
@@ -322,7 +322,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
       </Loading>
 
       <RestockModal
-        t={t as unknown as (key: string, ...args: unknown[]) => string}
+        t={t}
         isOpen={activeModal() === "restock"}
         onClose={handleCloseModal}
         variant={selectedVariant()}
@@ -330,7 +330,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         isSubmitting={pending() === "restock"}
       />
       <AdjustStockModal
-        t={t as unknown as (key: string, ...args: unknown[]) => string}
+        t={t}
         isOpen={activeModal() === "adjust"}
         onClose={handleCloseModal}
         variant={selectedVariant()}
@@ -338,7 +338,7 @@ export function ProductInventoryPanel(props: ProductInventoryPanelProps) {
         isSubmitting={pending() === "adjust"}
       />
       <MarkDamagedModal
-        t={t as unknown as (key: string, ...args: unknown[]) => string}
+        t={t}
         isOpen={activeModal() === "damaged"}
         onClose={handleCloseModal}
         variant={selectedVariant()}

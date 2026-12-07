@@ -1,3 +1,4 @@
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { createSignal, For, Show } from "solid-js";
 import { useAction } from "@solidjs/router";
 import { uploadMediaAction } from "~/lib/media/media.actions";
@@ -44,8 +45,8 @@ export function VariantImageUpload(props: {
         };
       }));
       if (attached) toaster.success(props.t("seller.products.newPlant.imageUploaded"));
-    } catch (err: any) {
-      toaster.error(err.message || props.t("seller.products.newPlant.imageUploadFailed"));
+    } catch (err) {
+      toaster.error(normalizeApiError(err, props.t("seller.products.newPlant.imageUploadFailed")).message || props.t("seller.products.newPlant.imageUploadFailed"));
     } finally {
       setIsUploading(false);
     }

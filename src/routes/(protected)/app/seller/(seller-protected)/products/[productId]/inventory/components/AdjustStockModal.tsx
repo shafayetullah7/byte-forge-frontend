@@ -1,3 +1,5 @@
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
+import type { Translator } from "~/i18n";
 import { createSignal, createMemo, Show } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
@@ -6,7 +8,7 @@ import Button from "~/components/ui/Button";
 import type { VariantInventoryDetail } from "~/lib/api/types/seller.types";
 
 interface AdjustStockModalProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   isOpen: boolean;
   onClose: () => void;
   variant: VariantInventoryDetail | null;
@@ -62,8 +64,8 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
       } else if (result && !result.success) {
         setError(result.error?.message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
       }
-    } catch (err: any) {
-      setError(err?.message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
+    } catch (err) {
+      setError(normalizeApiError(err, props.t("seller.products.inventoryDetail.adjustModal.failedMessage")).message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
     }
   };
 

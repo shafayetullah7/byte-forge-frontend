@@ -1,3 +1,4 @@
+import type { Translator } from "~/i18n";
 import { For, Show } from "solid-js";
 import Badge from "~/components/ui/Badge";
 import {
@@ -9,7 +10,7 @@ import type { VariantInventoryDetail } from "~/lib/api/types/seller.types";
 import { formatPrice, getInventoryLabel } from "../../helpers";
 
 interface VariantStockTableProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   variants: VariantInventoryDetail[];
   onRestock: (variant: VariantInventoryDetail) => void;
   onAdjust: (variant: VariantInventoryDetail) => void;

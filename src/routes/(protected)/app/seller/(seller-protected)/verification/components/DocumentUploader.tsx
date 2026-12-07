@@ -1,3 +1,4 @@
+import { normalizeApiError } from '~/lib/api/normalize-api-error';
 import { createSignal, createEffect, untrack, Show } from 'solid-js';
 import { useAction } from '@solidjs/router';
 import { FileUpload } from '~/components/ui/FileUpload';
@@ -66,9 +67,8 @@ export function DocumentUploader(props: DocumentUploaderProps) {
 
             props.onMediaChange(result.data.id);
             toaster.success('File uploaded successfully');
-        } catch (error: any) {
-            const err = error instanceof Error ? error : new Error(error.message || 'Failed to upload document');
-            toaster.error(err.message);
+        } catch (error) {
+            toaster.error(normalizeApiError(error, 'Failed to upload document').message || 'Failed to upload document');
             setPreviewUrl(null);
             setFileName(null);
             setFileType(null);
@@ -108,9 +108,8 @@ export function DocumentUploader(props: DocumentUploaderProps) {
             setFileSize(null);
             props.onMediaChange(undefined);
             toaster.success('File deleted successfully');
-        } catch (error: any) {
-            const err = error instanceof Error ? error : new Error(error.message || 'Failed to delete document');
-            toaster.error(err.message);
+        } catch (error) {
+            toaster.error(normalizeApiError(error, 'Failed to delete document').message || 'Failed to delete document');
         } finally {
             setIsUploading(false);
         }

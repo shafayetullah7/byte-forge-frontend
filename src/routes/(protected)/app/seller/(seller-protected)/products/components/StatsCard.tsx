@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, type Component } from "solid-js";
 import {
   PackageIcon,
 } from "~/components/icons";
@@ -6,7 +6,7 @@ import {
 function StatsCard(props: {
   label: string;
   value: number;
-  icon: any;
+  icon: Component<{ class?: string }>;
   valueColor: string;
   iconBg: string;
   iconColor: string;
@@ -59,7 +59,7 @@ export function TableLoading() {
 export function OverallStatsCard(props: {
   label: string;
   value: number;
-  icon: any;
+  icon: Component<{ class?: string }>;
   valueColor: string;
   iconBg: string;
   iconColor: string;
