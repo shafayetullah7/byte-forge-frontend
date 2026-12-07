@@ -115,7 +115,7 @@ export function VerificationForm(props: VerificationFormProps) {
     const handleSubmit = (e: Event) => {
         e.preventDefault();
 
-        if (!validate()) {
+        if (props.isLoading || !validate()) {
             return;
         }
 

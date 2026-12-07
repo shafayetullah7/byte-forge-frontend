@@ -20,6 +20,7 @@ interface DivisionGroupProps {
   pendingCosts: Record<string, PendingEntry>;
   selectedIds: Accessor<Set<string>>;
   isSaving: boolean;
+  savingIds: ReadonlySet<string>;
   onToggleSelect: (id: string) => void;
   onCostChange: (id: string, val: string) => void;
   onCostPerKgChange: (id: string, val: string) => void;
@@ -54,7 +55,7 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
 
   const isConfigured = (item: DistrictItem) => item.cost !== "0";
   const isCostPerKgConfigured = (item: DistrictItem) => item.costPerKg !== "0" && item.costPerKg !== undefined && item.costPerKg !== "";
-  const isSavingThis = (item: DistrictItem) => props.isSaving && hasChanges(item);
+  const isSavingThis = (item: DistrictItem) => props.savingIds.has(item.districtId);
 
   return (
     <div class="bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 shadow-sm overflow-hidden">
@@ -96,6 +97,7 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
                 <input
                   type="checkbox"
                   checked={isSelected()}
+                  disabled={props.isSaving}
                   onChange={() => props.onToggleSelect(item.districtId)}
                   class="w-4 h-4 rounded border-cream-300 dark:border-forest-600 text-terracotta-600 dark:text-terracotta-500 accent-terracotta-600 dark:accent-terracotta-500 focus:ring-2 focus:ring-terracotta-500/30 cursor-pointer flex-shrink-0"
                 />
@@ -133,6 +135,7 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
                       size="sm"
                       placeholder="—"
                       value={displayCost()}
+                      disabled={props.isSaving}
                       onInput={(e) => props.onCostChange(item.districtId, e.currentTarget.value)}
                       onBlur={() => props.onBlur(item.districtId)}
                       class={`${
@@ -147,6 +150,7 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
                       size="sm"
                       placeholder="0"
                       value={displayCostPerKg()}
+                      disabled={props.isSaving}
                       onInput={(e) => props.onCostPerKgChange(item.districtId, e.currentTarget.value)}
                       onBlur={() => props.onBlur(item.districtId)}
                       class={`${

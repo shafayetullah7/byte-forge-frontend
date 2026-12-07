@@ -1,5 +1,5 @@
-import { createSignal, Show, Loading, createEffect, onSettled, createMemo } from 'solid-js';
-import { useNavigate, action, useSubmission, useAction, revalidate } from '@solidjs/router';
+import { createSignal, Show, Loading, onSettled, createMemo } from 'solid-js';
+import { useNavigate, action, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
 import { sellerShopApi } from '~/lib/api/endpoints/seller/shop-detail.api';
@@ -48,50 +48,22 @@ export default function VerificationPage() {
     
     // Use action for submission with automatic cache invalidation
     const submitAction = useAction(submitVerificationAction);
-    const submission = useSubmission(submitVerificationAction);
+    const [isSubmitting, setIsSubmitting] = createSignal(false);
     
     // Fetch shop data to check if shop exists
     const shopData = createMemo(() => getShop(), { deferStream: true });
 
     // Fetch verification status - automatically refreshes when action completes
     const verificationData = createMemo(
-        () => sellerShopApi.getVerificationStatus().catch(() => null),
+        () => sellerShopApi.getVerificationStatus().catch(() => undefined),
         { deferStream: true },
     );
 
-    // Handle server errors from the action - show in toast
-    createEffect(() => submission.result, (result) => {
-        if (result && result.success === false && result.error) {
-            const errorMessage = result.error.message || t('seller.verification.submissionFailed');
-            
-            // Handle specific error cases
-            if (errorMessage.includes('already pending') || errorMessage.includes('already reviewing')) {
-                // Refresh verification data to show current status
-                const timer = setTimeout(() => {
-                    revalidate("seller-shop-verification");
-                }, 500);
-                toaster.error(errorMessage);
-                return () => clearTimeout(timer);
-            }
-            
-            toaster.error(errorMessage);
-        }
-    });
-
-    // Handle successful submission
-    createEffect(() => submission.result, (result) => {
-        if (result?.success) {
-            toaster.success(t('seller.verification.submittedSuccessfully'));
-            setShowForm(false);
-            // Cache automatically invalidated by action
-        }
-    });
-
     // Determine if user can submit documents based on status
     const canSubmitDocuments = () => {
-        const status = verificationData()?.status;
-        // Can submit when: no status (null), or rejected
-        return status === null || status === 'REJECTED';
+        const verification = verificationData();
+        // Undefined means loading or a failed lookup, not a missing verification record.
+        return verification === null || verification?.status === 'REJECTED';
     };
 
     // Determine if this is a resubmission (rejected status with existing data)
@@ -100,8 +72,30 @@ export default function VerificationPage() {
         return status === 'REJECTED';
     };
 
-    const handleSubmit = (data: VerificationFormData) => {
-        submitAction(data);
+    const handleSubmit = async (data: VerificationFormData) => {
+        if (isSubmitting() || !canSubmitDocuments()) return;
+        setIsSubmitting(true);
+        try {
+            const result = await submitAction(data);
+            if (result?.success === true) {
+                toaster.success(t('seller.verification.submittedSuccessfully'));
+                setShowForm(false);
+            } else {
+                const message = result?.error?.message || t('seller.verification.submissionFailed');
+                toaster.error(message);
+                if (message.includes('already pending') || message.includes('already reviewing')) {
+                    try {
+                        await revalidate(sellerShopApi.getVerificationStatus.keyFor());
+                    } catch {
+                        // Preserve the submission error if refreshing the status also fails.
+                    }
+                }
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t('seller.verification.submissionFailed'));
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleStartVerification = () => {
@@ -109,7 +103,7 @@ export default function VerificationPage() {
     };
 
     const handleCancelForm = () => {
-        setShowForm(false);
+        if (!isSubmitting()) setShowForm(false);
     };
 
     onSettled(() => {
@@ -215,7 +209,7 @@ export default function VerificationPage() {
                                                 utilityBillDocumentId: verification?.utilityBillDocumentId ?? undefined,
                                             }}
                                             onSubmit={handleSubmit}
-                                            isLoading={submission.pending}
+                                            isLoading={isSubmitting()}
                                             onCancel={handleCancelForm}
                                             isResubmission={isResubmission()}
                                         />
