@@ -3,3 +3,6 @@ allowBuilds:
   '@parcel/watcher@2.5.1': true
   'esbuild@0.25.12': true
   'esbuild@0.27.2': true
+
+# Never silently exempt newly published packages during dependency resolution.
+minimumReleaseAgeStrict: true

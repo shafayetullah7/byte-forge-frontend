@@ -210,41 +210,92 @@ jobs:
             echo "Candidate: $pkg"
             npm view "$pkg" version peerDependencies engines --json
           done
+      - name: Report release-age eligibility for all upgrade candidates
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          const packages = {
+            "tailwindcss": "4.3.5", "@tailwindcss/vite": "4.3.5",
+            "@solidjs/testing-library": "1.0.0-rc.2", "@testing-library/jest-dom": "7.0.0",
+            "@testing-library/user-event": "14.6.14", "jsdom": "31.0.1",
+            "@fontsource-variable/plus-jakarta-sans": "5.3.1", "@fontsource/noto-sans-bengali": "5.3.1",
+            "solid-js": "2.0.5", "@solidjs/web": "2.0.5", "@solidjs/signals": "2.0.5", "@solidjs/diagnostics": "2.0.5"
+          };
+          let blocked = false;
+          const now = Date.now();
+          for (const [name, version] of Object.entries(packages)) {
+            const time = JSON.parse(execFileSync("npm", ["view", name, "time", "--json"], {encoding: "utf8"}));
+            const published = Date.parse(time[version]);
+            if (!Number.isFinite(published)) throw Error("Missing publication time: " + name + "@" + version);
+            const eligibleAt = published + 86400000;
+            const eligible = now >= eligibleAt;
+            blocked ||= !eligible;
+            console.log(JSON.stringify({name, version, eligible, eligibleAt: new Date(eligibleAt).toISOString()}));
+          }
+          if (blocked) process.exitCode = 1;
+          JS
       - name: Verify baseline frozen install
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml
       - name: Resolve consolidated upgrade in disposable checkout
+        id: candidate_install
         run: |
-          pnpm add -D --save-exact --lockfile-only tailwindcss@4.3.5 @tailwindcss/vite@4.3.5 @solidjs/testing-library@1.0.0-rc.2 @testing-library/jest-dom@7.0.0 @testing-library/user-event@14.6.14 jsdom@31.0.1
-          pnpm add --save-exact --lockfile-only @fontsource-variable/plus-jakarta-sans@5.3.1 @fontsource/noto-sans-bengali@5.3.1
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const p = JSON.parse(readFileSync("package.json", "utf8"));
+          Object.assign(p.devDependencies, {"tailwindcss":"4.3.5","@tailwindcss/vite":"4.3.5","@solidjs/testing-library":"1.0.0-rc.2","@testing-library/jest-dom":"7.0.0","@testing-library/user-event":"14.6.14","jsdom":"31.0.1"});
+          Object.assign(p.dependencies, {"@fontsource-variable/plus-jakarta-sans":"5.3.1","@fontsource/noto-sans-bengali":"5.3.1"});
+          writeFileSync("package.json", JSON.stringify(p,null,2)+"\n");
+          JS
+          pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- pnpm-workspace.yaml
+          sha256sum package.json pnpm-lock.yaml > "$RUNNER_TEMP/consolidated.sha256"
           pnpm install --frozen-lockfile --strict-peer-dependencies
+          sha256sum -c "$RUNNER_TEMP/consolidated.sha256"
           pnpm list --depth=0
-          node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/styling-audit" --enforce
-      - name: Build and verify consolidated candidate
+      - name: Audit consolidated dependencies
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
+        run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/styling-audit" --enforce
+      - name: Native TypeScript check
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
+        run: pnpm typecheck
+      - name: Compatibility TypeScript check
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
+        run: pnpm typecheck:compat
+      - name: Strict lint
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
+        run: pnpm lint
+      - name: Unit and component tests
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
+        run: pnpm test:run
+      - name: Schema regression tests
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
+        run: node --test scripts/verify-candidate-schemas.mjs
+      - name: Build consolidated candidate
+        id: candidate_build
+        if: steps.candidate_install.outcome == 'success' && !cancelled()
         env:
           VITE_API_BASE_URL: http://127.0.0.1:3005
           VITE_SITE_URL: https://candidate.example.invalid
-        run: |
-          pnpm typecheck
-          pnpm typecheck:compat
-          pnpm lint
-          pnpm test:run
-          node --test scripts/verify-candidate-schemas.mjs
-          pnpm build
+        run: pnpm build
       - name: Prepare isolated browser runner
+        id: candidate_browser
+        if: steps.candidate_build.outcome == 'success' && !cancelled()
         run: |
           npm install --prefix "$RUNNER_TEMP/candidate-browser" --ignore-scripts --no-audit --no-fund playwright@1.51.0
           command -v google-chrome
       - name: Verify browser and HTTP regression suite
+        if: steps.candidate_browser.outcome == 'success' && !cancelled()
         timeout-minutes: 5
         env:
           CANDIDATE_BROWSER_MODULE: ${{ runner.temp }}/candidate-browser/node_modules/playwright/index.mjs
         run: node scripts/verify-candidate-server.mjs
       - name: Record exact verified candidate for synchronization
         run: |
+          sha256sum -c "$RUNNER_TEMP/consolidated.sha256"
           sha256sum package.json pnpm-lock.yaml
+          git diff --exit-code -- pnpm-workspace.yaml
           node --input-type=module <<'JS'
           import { readFileSync } from "node:fs";
           for (const [name, path] of [["MANIFEST", "package.json"], ["LOCK", "pnpm-lock.yaml"]]) {
