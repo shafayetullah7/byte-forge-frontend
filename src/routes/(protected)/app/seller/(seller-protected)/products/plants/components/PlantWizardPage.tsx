@@ -252,7 +252,7 @@ export function PlantWizardPage() {
     }
   });
 
-  const { isSubmitting, plantCreated, validationErrors, handleSubmit } =
+  const { isSubmitting, plantCreated, validationErrors, clearValidationErrors, handleSubmit } =
     usePlantWizardSubmission({ form, effectiveSlug, collectValidationErrors, setErrors, goToStep, t });
 
   // ---- Step Titles for Navigation ----
@@ -356,7 +356,7 @@ export function PlantWizardPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setValidationErrors([])}
+                  onClick={clearValidationErrors}
                   class="text-red-400 hover:text-red-600 dark:text-red-500 dark:hover:text-red-300 transition-colors"
                 >
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

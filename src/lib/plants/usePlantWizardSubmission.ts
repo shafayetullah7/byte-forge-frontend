@@ -94,5 +94,5 @@ export function usePlantWizardSubmission(options: PlantWizardSubmissionOptions) 
     }
   };
 
-  return { isSubmitting, plantCreated, validationErrors, handleSubmit };
+  return { isSubmitting, plantCreated, validationErrors, clearValidationErrors: () => setValidationErrors([]), handleSubmit };
 }
