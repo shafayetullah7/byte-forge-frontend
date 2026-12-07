@@ -1,12 +1,12 @@
 import { defineConfig } from 'vitest/config';
 import solidPlugin from '@solidjs/vite-plugin';
-import { fileURLToPath } from 'url';
-import path from 'path';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  plugins: [solidPlugin()],
+  plugins: [solidPlugin({ ssr: false, extensions: ['.jsx', '.tsx'] })],
   resolve: {
     conditions: ['development', 'browser'],
     alias: {
@@ -22,6 +22,7 @@ export default defineConfig({
     },
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
+    exclude: ['**/node_modules/**', '**/dist/**', 'experiments/**'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

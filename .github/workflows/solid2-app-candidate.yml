@@ -116,18 +116,33 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --strict-peer-dependencies
           git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml
+      - name: Inspect testing ecosystem versions
+        if: always() && !cancelled()
+        run: |
+          for pkg in vitest @vitest/ui @vitest/coverage-v8 @solidjs/testing-library @testing-library/jest-dom @testing-library/user-event jsdom; do
+            echo "Registry: $pkg"
+            npm view "$pkg" dist-tags --json
+            npm view "$pkg@latest" version peerDependencies engines --json
+          done
       - name: Verify Solid 2 lint configuration
         if: steps.install.outcome == 'success' && !cancelled()
         run: pnpm lint
       - name: Run existing unit and component regression tests
         if: steps.install.outcome == 'success' && !cancelled()
         run: pnpm test:run --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/solid2-test-results.json"
+      - name: Verify coverage and UI package resolution
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: |
+          node -e 'console.log(require.resolve("@vitest/ui/package.json")); console.log(require.resolve("@vitest/coverage-v8"))'
+          pnpm test:coverage --run --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="$RUNNER_TEMP/solid2-coverage"
       - name: Preserve test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: solid2-ecosystem-test-results
-          path: ${{ runner.temp }}/solid2-test-results.json
+          path: |
+            ${{ runner.temp }}/solid2-test-results.json
+            ${{ runner.temp }}/solid2-coverage/
           if-no-files-found: ignore
   styling:
     name: Tailwind styling upgrade candidate
