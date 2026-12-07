@@ -103,13 +103,11 @@ export default function VerificationHistoryPage() {
                       <div class="flex gap-4">
                         <div class="flex flex-col items-center">
                           <div
-                            class={`w-3 h-3 rounded-full ${
-                              item.newStatus === "APPROVED" || item.newStatus === "ACTIVE"
+                            class={["w-3 h-3 rounded-full", item.newStatus === "APPROVED" || item.newStatus === "ACTIVE"
                                 ? "bg-green-500"
                                 : item.newStatus === "REJECTED" || item.newStatus === "SUSPENDED"
                                   ? "bg-red-500"
-                                  : "bg-yellow-500"
-                            }`}
+                                  : "bg-yellow-500"]}
                           />
                           {index() < history.length - 1 && (
                             <div class="w-px h-full bg-gray-200 dark:bg-forest-700 mt-2" />

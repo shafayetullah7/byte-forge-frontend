@@ -135,7 +135,7 @@ export function VerificationStatusCard(props: VerificationStatusCardProps) {
                     {/* Status Header */}
                     <div class="flex items-start gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
                         {/* Status Icon */}
-                        <div class={`w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 ${getIconBackground(status())}`}>
+                        <div class={["w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0", getIconBackground(status())]}>
                             {getStatusIcon(status())}
                         </div>
 

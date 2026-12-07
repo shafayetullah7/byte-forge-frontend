@@ -84,11 +84,9 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
   return (
     <Show when={pending()}>
       <div
-        class={`rounded-xl border px-4 py-3 text-sm ${
-          timedOut()
+        class={["rounded-xl border px-4 py-3 text-sm", timedOut()
             ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100"
-            : "border-forest-200 bg-forest-50 text-forest-800 dark:border-forest-700 dark:bg-forest-900/30 dark:text-cream-50"
-        }`}
+            : "border-forest-200 bg-forest-50 text-forest-800 dark:border-forest-700 dark:bg-forest-900/30 dark:text-cream-50"]}
         role="status"
       >
         {timedOut()

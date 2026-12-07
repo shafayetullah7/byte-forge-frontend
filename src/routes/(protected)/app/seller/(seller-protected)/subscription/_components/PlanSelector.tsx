@@ -88,11 +88,9 @@ export function PlanSelector(props: PlanSelectorProps) {
                   type="button"
                   role="radio"
                   aria-checked={selected() ? "true" : "false"}
-                  class={`text-left rounded-2xl border-2 p-5 transition-standard ${
-                    selected()
+                  class={["text-left rounded-2xl border-2 p-5 transition-standard", selected()
                       ? "border-forest-500 bg-forest-50 dark:bg-forest-900/30 shadow-sm"
-                      : "border-cream-200 dark:border-forest-700 hover:border-forest-300 dark:hover:border-forest-600"
-                  }`}
+                      : "border-cream-200 dark:border-forest-700 hover:border-forest-300 dark:hover:border-forest-600"]}
                   onClick={() => props.onSelect(plan.id)}
                 >
                   <div class="flex items-start justify-between gap-3">
@@ -103,11 +101,9 @@ export function PlanSelector(props: PlanSelectorProps) {
                       </Show>
                     </div>
                     <span
-                      class={`mt-1 h-5 w-5 rounded-full border-2 flex items-center justify-center ${
-                        selected()
+                      class={["mt-1 h-5 w-5 rounded-full border-2 flex items-center justify-center", selected()
                           ? "border-forest-600 bg-forest-600"
-                          : "border-gray-300 dark:border-gray-600"
-                      }`}
+                          : "border-gray-300 dark:border-gray-600"]}
                       aria-hidden="true"
                     >
                       <Show when={selected()}>

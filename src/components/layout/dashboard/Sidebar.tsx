@@ -132,11 +132,9 @@ const ParentNavItem: Component<{
 
     return (
         <div class="mb-1">
-            <div class={`group flex items-center justify-between rounded-lg transition-standard ${
-                isActive()
+            <div class={["group flex items-center justify-between rounded-lg transition-standard", isActive()
                     ? activeStyles()
-                    : "text-forest-700/80 dark:text-cream-100/80 hover:bg-forest-50 dark:hover:bg-forest-900/30 hover:text-forest-800 dark:hover:text-cream-100"
-            }`}>
+                    : "text-forest-700/80 dark:text-cream-100/80 hover:bg-forest-50 dark:hover:bg-forest-900/30 hover:text-forest-800 dark:hover:text-cream-100"]}>
                 {/* Clickable link area: icon + label */}
                 <a
                     href={props.link.href}
@@ -145,11 +143,9 @@ const ParentNavItem: Component<{
                     aria-current={isActive() ? "page" : undefined}
                 >
                     <props.link.icon
-                        class={`mr-3 shrink-0 h-5 w-5 transition-colors ${
-                            isActive()
+                        class={["mr-3 shrink-0 h-5 w-5 transition-colors", isActive()
                                 ? activeIconStyles()
-                                : "text-forest-600/60 dark:text-forest-400/60 group-hover:text-forest-600 dark:group-hover:text-forest-400"
-                        }`}
+                                : "text-forest-600/60 dark:text-forest-400/60 group-hover:text-forest-600 dark:group-hover:text-forest-400"].join(" ")}
                     />
                     <span class="whitespace-nowrap">{props.link.label}</span>
                 </a>
@@ -173,9 +169,7 @@ const ParentNavItem: Component<{
                     aria-label={`${props.isExpanded ? "Collapse" : "Expand"} ${props.link.label}`}
                 >
                     <ChevronDownIcon
-                        class={`h-4 w-4 transition-transform duration-200 text-forest-500 dark:text-forest-400 ${
-                            props.isExpanded ? "rotate-0" : "-rotate-90"
-                        }`}
+                        class={["h-4 w-4 transition-transform duration-200 text-forest-500 dark:text-forest-400", props.isExpanded ? "rotate-0" : "-rotate-90"]}
                         aria-hidden="true"
                     />
                 </button>
@@ -250,8 +244,7 @@ export const Sidebar: Component<SidebarProps> = (props) => {
 
             {/* Sidebar Container */}
             <div
-                class={`fixed inset-y-0 left-0 z-50 w-64 sm:w-72 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 transform transition-transform duration-300 ease-in-out will-change-transform md:translate-x-0 md:relative md:inset-auto md:z-auto md:flex md:flex-col md:h-full md:overflow-y-auto md:overscroll-contain ${props.isOpen ? "translate-x-0" : "-translate-x-full"
-                    }`}
+                class={["fixed inset-y-0 left-0 z-50 w-64 sm:w-72 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 transform transition-transform duration-300 ease-in-out will-change-transform md:translate-x-0 md:relative md:inset-auto md:z-auto md:flex md:flex-col md:h-full md:overflow-y-auto md:overscroll-contain", props.isOpen ? "translate-x-0" : "-translate-x-full"]}
             >
                 <div class="h-full flex flex-col">
                     {/* Navigation Links */}

@@ -132,11 +132,9 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                         {(tab) => (
                           <a
                             href={`/app/seller/products/plants/${plantData().id}/${tab.path}`}
-                            class={`px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                              isActiveTab(tab.path)
+                            class={["px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap", isActiveTab(tab.path)
                                 ? "border-forest-600 text-forest-600 dark:border-forest-400 dark:text-forest-400"
-                                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-forest-300 dark:hover:border-forest-600"
-                            }`}
+                                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-forest-300 dark:hover:border-forest-600"]}
                           >
                             {tab.label}
                           </a>

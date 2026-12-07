@@ -24,8 +24,7 @@ export function StepIndicator(props: {
             <button
               type="button"
               onClick={() => props.onStepClick(step.number)}
-              class={`relative flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-200 ${
-                step.isCurrent
+              class={["relative flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-200", step.isCurrent
                   ? "bg-forest-600 text-white scale-110 shadow-lg shadow-forest-600/30"
                   : step.isComplete
                   ? "bg-forest-100 text-forest-700 hover:bg-forest-200 cursor-pointer"
@@ -33,8 +32,7 @@ export function StepIndicator(props: {
                   ? "bg-amber-100 text-amber-700 hover:bg-amber-200 cursor-pointer"
                   : step.isPreview
                   ? "bg-purple-100 text-purple-700 hover:bg-purple-200 cursor-pointer"
-                  : "bg-cream-200 text-gray-400 hover:bg-cream-300 cursor-pointer"
-              }`}
+                  : "bg-cream-200 text-gray-400 hover:bg-cream-300 cursor-pointer"]}
             >
               {step.isComplete ? (
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,9 +55,7 @@ export function StepIndicator(props: {
 
             {/* Connector Line */}
             <Show when={idx() < props.steps.length - 1}>
-              <div class={`flex-1 h-0.5 mx-2 transition-colors duration-200 ${
-                step.isComplete ? "bg-forest-400" : "bg-cream-300"
-              }`} />
+              <div class={["flex-1 h-0.5 mx-2 transition-colors duration-200", step.isComplete ? "bg-forest-400" : "bg-cream-300"]} />
             </Show>
           </div>
         )}

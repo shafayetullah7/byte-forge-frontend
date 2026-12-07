@@ -98,11 +98,9 @@ export function SellerPlantFilters(props: { listing: SellerPlantListing; t: Tran
                           }
                           setShowSortPanel(false);
                         }}
-                        class={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left transition-colors ${
-                          sortBy() === option.value
+                        class={["w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-left transition-colors", sortBy() === option.value
                             ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
-                            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"
-                        }`}
+                            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"]}
                       >
                         <span class="flex items-center gap-2">
                           {optionIcon}

@@ -116,7 +116,7 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
           </span>
         </div>
         <svg
-          class={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen() ? "rotate-180" : ""}`}
+          class={["w-4 h-4 text-gray-400 transition-transform flex-shrink-0", isOpen() ? "rotate-180" : ""]}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -151,7 +151,7 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
           <div class="max-h-64 overflow-y-auto">
             <For each={filteredCategories()}>
               {({ cat, depth }) => {
-                const isSelected = props.value === cat.id;
+                const isSelected = () => props.value === cat.id;
                 return (
                   <button
                     type="button"
@@ -160,11 +160,9 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
                       setIsOpen(false);
                       setSearchQuery("");
                     }}
-                    class={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
-                      isSelected
+                    class={["w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors", isSelected()
                         ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
-                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"
-                    }`}
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"]}
                     style={{ "padding-left": `${12 + depth * 20}px` }}
                   >
                     {depth === 0 ? (

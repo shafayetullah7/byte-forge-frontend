@@ -27,7 +27,7 @@ function CheckboxField(props: {
           onChange={(e) => props.onChange((e.target as HTMLInputElement).checked)}
           class="sr-only peer"
         />
-        <div class={`w-5 h-5 rounded border-2 border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-900/30 peer-checked:bg-forest-600 peer-checked:border-forest-600 transition-colors flex items-center justify-center ${props.disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+        <div class={["w-5 h-5 rounded border-2 border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-900/30 peer-checked:bg-forest-600 peer-checked:border-forest-600 transition-colors flex items-center justify-center", props.disabled ? 'opacity-50 cursor-not-allowed' : '']}>
           <Show when={props.checked}>
             <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
