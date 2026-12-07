@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For, Show, untrack } from "solid-js";
 import type { Translator } from "~/i18n";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
 import { FilterIcon, SortIcon, PackageIcon, XIcon, MagnifyingGlassIcon, DollarSignIcon, CubeIcon, ClockIcon } from "~/components/icons";
@@ -31,7 +31,7 @@ function FilterChip(props: { label: string; removeLabel: string; onRemove: () =>
 
 export function SellerPlantFilters(props: { listing: SellerPlantListing; t: Translator }) {
   // Listing is a stable controller object; its members are reactive accessors.
-  const { searchQuery, setSearchQuery, statusFilter, setStatusFilter, categoryFilter, setCategoryFilter, selectedTagIds, sortBy, setSortBy, sortOrder, setSortOrder, showFilters, setShowFilters, showSortPanel, setShowSortPanel, toggleTag, removeTag, flatCategories, tagGroupOptions, tagIdToName, products, handleFilterChange, clearFilters, hasActiveFilters, activeFilterCount, sortLabel, statusFilterLabelText } = props.listing;
+  const { searchQuery, setSearchQuery, statusFilter, setStatusFilter, categoryFilter, setCategoryFilter, selectedTagIds, sortBy, setSortBy, sortOrder, setSortOrder, showFilters, setShowFilters, showSortPanel, setShowSortPanel, toggleTag, removeTag, flatCategories, tagGroupOptions, tagIdToName, handleFilterChange, clearFilters, hasActiveFilters, activeFilterCount, sortLabel, statusFilterLabelText } = untrack(() => props.listing);
   const t: Translator = (key, ...args) => props.t(key, ...args);
   return (
   <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm mb-6">

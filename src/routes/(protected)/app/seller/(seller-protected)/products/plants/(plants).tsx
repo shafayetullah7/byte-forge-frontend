@@ -22,7 +22,7 @@ export default function PlantsPage() {
   const navigate = useNavigate();
 
   const listing = useSellerPlantListing(t);
-  const { currentPage, setCurrentPage, ITEMS_PER_PAGE, stablePlants, isRefetching, products, totalPages, totalItems, stats, clearFilters, hasActiveFilters } = listing;
+  const { currentPage, setCurrentPage, ITEMS_PER_PAGE, stablePlants, isRefetching, products, totalPages, totalItems, clearFilters, hasActiveFilters } = listing;
 
   return (
     <div class="mx-auto max-w-[1400px]">

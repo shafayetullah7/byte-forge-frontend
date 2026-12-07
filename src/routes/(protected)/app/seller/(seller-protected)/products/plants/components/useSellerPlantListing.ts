@@ -2,13 +2,14 @@ import { createSignal, createMemo, onSettled, latest, isPending } from "solid-js
 import type { Translator } from "~/i18n";
 import { getPlants } from "~/lib/api/endpoints/seller/plants.api";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
-import type { PlantFilter, PlantStatus } from "~/lib/api/types/seller.types";
+import type { PlantStatus } from "~/lib/api/types/seller.types";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import type { TagGroupOption } from "~/components/ui/TagMultiSelect";
 import type { CategoryOption } from "~/components/seller/CategorySearchSelect";
 import { SORT_OPTIONS } from "../../components/utils";
 import { getStatusLabel } from "../[plantId]/utils";
+import { buildSellerPlantFilter } from "~/lib/plants/seller-plant-filter";
 
 export function useSellerPlantListing(t: Translator) {
   const [searchQuery, setSearchQuery] = createSignal("");
@@ -50,14 +51,14 @@ export function useSellerPlantListing(t: Translator) {
     setCurrentPage(1);
   };
 
-  const filterParams = createMemo<PlantFilter>(() => ({
+  const filterParams = createMemo(() => buildSellerPlantFilter({
     page: currentPage(),
     limit: ITEMS_PER_PAGE,
-    search: searchQuery() || undefined,
-    status: (statusFilter() || undefined) as PlantFilter["status"],
-    categoryId: categoryFilter() || undefined,
-    tagIds: selectedTagIds().length > 0 ? selectedTagIds() : undefined,
-    sortBy: sortBy() as PlantFilter["sortBy"],
+    search: searchQuery(),
+    status: statusFilter(),
+    categoryId: categoryFilter(),
+    tagIds: selectedTagIds(),
+    sortBy: sortBy(),
     sortOrder: sortOrder(),
   }));
 
