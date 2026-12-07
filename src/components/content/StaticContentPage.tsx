@@ -1,4 +1,5 @@
-import { For, Show, type Component, type JSX } from "solid-js";
+import { For, Show, type Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Title, Meta, Link } from "@solidjs/meta";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { formatPageTitle, absoluteUrl } from "~/lib/seo/meta";
