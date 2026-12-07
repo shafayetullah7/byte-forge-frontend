@@ -64,7 +64,7 @@ export default function ShopBrandingModal(props: ShopBrandingModalProps) {
       title={t("seller.shop.myShop.branding.editTitle")}
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-6 custom-scrollbar" style="max-height: 70vh;">
+      <div class="overflow-y-auto px-1 space-y-6 custom-scrollbar" style={{ "max-height": "70vh" }}>
         {/* Logo Upload Section */}
         <div>
           <div class="flex items-center gap-2 mb-4">

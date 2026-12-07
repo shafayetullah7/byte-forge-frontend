@@ -115,7 +115,7 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
       title={t("seller.shop.myShop.shopInfo.editTitle")}
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
+      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style={{ "max-height": "70vh" }}>
         <form novalidate onSubmit={submit} class="space-y-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div class="space-y-4">

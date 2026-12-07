@@ -114,7 +114,7 @@ function AddressEditForm(props: AddressEditModalProps) {
       title="Edit Address"
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
+      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style={{ "max-height": "70vh" }}>
         <div class="space-y-4">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {/* English Section */}

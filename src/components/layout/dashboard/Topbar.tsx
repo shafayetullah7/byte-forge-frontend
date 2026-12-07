@@ -40,7 +40,7 @@ export const Topbar: Component<TopbarProps> = (props) => {
                     class="text-xl font-bold text-forest-800 dark:text-sage-400 flex items-center gap-2 hover:text-forest-700 dark:hover:text-sage-300 transition-standard shrink-0"
                 >
                     GreenHaven
-                    <span class="w-2 h-2 bg-forest-500 rounded-full"></span>
+                    <span class="w-2 h-2 bg-forest-500 rounded-full" />
                 </a>
 
                 {/* Mobile Menu Button */}
@@ -82,7 +82,7 @@ export const Topbar: Component<TopbarProps> = (props) => {
                 />
 
                 {/* Divider */}
-                <div class="h-5 w-px bg-cream-200 dark:bg-forest-600 mx-1.5"></div>
+                <div class="h-5 w-px bg-cream-200 dark:bg-forest-600 mx-1.5" />
 
                 {/* Theme Toggle */}
                 <ThemeToggle />

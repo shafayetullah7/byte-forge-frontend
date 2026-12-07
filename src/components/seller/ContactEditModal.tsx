@@ -120,7 +120,7 @@ function ContactEditModalForm(props: ContactEditModalProps) {
       title={t("seller.shop.myShop.contactAndSocial.editTitle")}
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
+      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style={{ "max-height": "70vh" }}>
         <form novalidate onSubmit={submit} class="space-y-6">
           {/* Contact Information Section */}
           <div>

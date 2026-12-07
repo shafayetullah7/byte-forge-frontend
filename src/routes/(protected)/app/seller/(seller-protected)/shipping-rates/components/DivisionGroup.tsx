@@ -71,11 +71,11 @@ export const DivisionGroup: Component<DivisionGroupProps> = (props) => {
 
       {/* Column headers */}
       <div class="hidden sm:grid grid-cols-12 gap-3 px-5 py-2 bg-cream-50/50 dark:bg-forest-900/30 border-b border-cream-100 dark:border-forest-700/50 text-sm font-semibold text-gray-700 dark:text-gray-300">
-        <div class="col-span-1"></div>
+        <div class="col-span-1" />
         <div class="col-span-4">{t("seller.shippingRates.columnDistrict")}</div>
         <div class="col-span-2 text-right">{t("seller.shippingRates.columnBaseCost")}</div>
         <div class="col-span-2 text-right">{t("seller.shippingRates.columnCostPerKg")}</div>
-        <div class="col-span-3"></div>
+        <div class="col-span-3" />
       </div>
 
       <div class="divide-y divide-cream-100 dark:divide-forest-700/50">
