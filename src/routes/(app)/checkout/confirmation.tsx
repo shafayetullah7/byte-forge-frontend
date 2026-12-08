@@ -13,10 +13,6 @@ import { Button } from "~/components/ui";
 import type { PaymentMethod } from "~/lib/api/types/checkout.types";
 import { PaymentMethodBadge } from "~/components/orders";
 
-export const route = {
-  load: () => requireAuth(),
-};
-
 function LoadingFallback() {
   const { t } = useI18n();
   return (
@@ -32,6 +28,17 @@ function LoadingFallback() {
 }
 
 export default function ConfirmationPage() {
+  const user = createAsync(() => requireAuth(), { deferStream: true });
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <Show when={user()}>
+        <ConfirmationPageContent />
+      </Show>
+    </Suspense>
+  );
+}
+
+function ConfirmationPageContent() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

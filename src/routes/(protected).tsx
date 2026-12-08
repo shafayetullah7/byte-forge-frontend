@@ -1,33 +1,13 @@
-import { useLocation } from "@solidjs/router";
-import { createEffect, ParentComponent, ErrorBoundary } from "solid-js";
+import { createAsync, useLocation } from "@solidjs/router";
+import { ParentComponent, ErrorBoundary, Show } from "solid-js";
 import { Meta } from "@solidjs/meta";
-import { useSession, goToLoginFromLocation } from "~/lib/auth";
+import { goToLoginFromLocation } from "~/lib/auth";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
 
-/**
- * Server-side route guard
- */
-export const route = {
-    load: () => requireAuth(),
-};
-
 const ProtectedLayout: ParentComponent = (props) => {
-    const user = useSession();
+    const user = createAsync(() => requireAuth(), { deferStream: true });
     const location = useLocation();
-
-    // Client-side backup guard (for client-side navigation)
-    createEffect(() => {
-        const userData = user();
-
-        // Don't do anything while loading (undefined state)
-        if (userData === undefined) return;
-
-        // If userData is explicitly null, user is not logged in → OIDC login
-        if (userData === null) {
-            goToLoginFromLocation(location.pathname, location.search);
-        }
-    });
     return (
         <ErrorBoundary
             fallback={(error, reset) => {
@@ -80,7 +60,7 @@ const ProtectedLayout: ParentComponent = (props) => {
             }}
         >
             <Meta name="robots" content="noindex, nofollow" />
-            {props.children}
+            <Show when={user()}>{props.children}</Show>
         </ErrorBoundary>
     );
 };

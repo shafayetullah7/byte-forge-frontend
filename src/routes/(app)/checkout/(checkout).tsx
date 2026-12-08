@@ -1,5 +1,5 @@
 import { ErrorBoundary, Suspense, Show, Switch, Match, createEffect } from "solid-js";
-import { useNavigate, A } from "@solidjs/router";
+import { useNavigate, A, createAsync } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
@@ -14,10 +14,6 @@ import ReviewStepContent from "./components/ReviewStepContent";
 import PaymentStepContent from "./components/PaymentStepContent";
 import PriceBreakdownSidebar from "./components/PriceBreakdownSidebar";
 import { useCheckout } from "./useCheckout";
-
-export const route = {
-  load: () => requireAuth(),
-};
 
 function LoadingFallback() {
   const { t } = useI18n();
@@ -34,6 +30,17 @@ function LoadingFallback() {
 }
 
 export default function CheckoutPage() {
+  const user = createAsync(() => requireAuth(), { deferStream: true });
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <Show when={user()}>
+        <CheckoutPageContent />
+      </Show>
+    </Suspense>
+  );
+}
+
+function CheckoutPageContent() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const checkout = useCheckout();

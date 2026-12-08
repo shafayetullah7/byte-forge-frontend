@@ -43,3 +43,6 @@ jobs:
           VITE_CLIENT_TIMEOUT: 30000
           VITE_SERVER_TIMEOUT: 10000
         run: pnpm build
+
+      - name: Built storefront authorization smoke
+        run: node scripts/verify-client-auth-runtime.mjs
