@@ -80,7 +80,10 @@ export function performFederatedLogout(options?: {
 }
 
 async function fallbackSoftLogoutMissingXsrf(): Promise<void> {
-  await performLogout();
+  if (!(await performLogout())) {
+    toaster.error(resolveClientAuthMessage("logoutFailed"));
+    return;
+  }
   toaster.warning(resolveClientAuthMessage("logoutMissingXsrf"));
   window.location.assign("/");
 }

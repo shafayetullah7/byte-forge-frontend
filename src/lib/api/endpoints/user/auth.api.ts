@@ -22,6 +22,8 @@ export const authApi = {
   logout: async (): Promise<void> => {
     return fetcher<void>("/api/v1/user/auth/logout", {
       method: "POST",
+      strict: false,
+      authRefreshRetried: true,
     });
   },
 };

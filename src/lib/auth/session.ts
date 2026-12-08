@@ -1,4 +1,5 @@
 import { query, createAsync, action } from "@solidjs/router";
+import { isUnauthorizedSessionError } from "./session-errors";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
@@ -23,7 +24,8 @@ export const getSession = query(async () => {
     return await authApi.oidcCheck();
   } catch (error) {
     logSessionCheckFailure(error);
-    return null;
+    if (isUnauthorizedSessionError(error)) return null;
+    throw error;
   }
 }, "user-session");
 
@@ -32,12 +34,9 @@ export const logoutAction = action(async (): Promise<{ success: boolean }> => {
   try {
     await authApi.logout();
   } catch (error: unknown) {
-    const statusCode =
-      typeof error === "object" && error !== null
-        ? (error as Record<string, unknown>)?.statusCode
-        : undefined;
-    if (statusCode !== 401) {
+    if (!isUnauthorizedSessionError(error)) {
       console.error("[Auth] Logout API error:", error);
+      return { success: false };
     }
   }
 
@@ -47,7 +46,8 @@ export const logoutAction = action(async (): Promise<{ success: boolean }> => {
   try {
     await authApi.oidcCheck();
     return { success: false };
-  } catch {
+  } catch (error) {
+    if (!isUnauthorizedSessionError(error)) return { success: false };
     invalidateAllCart();
     invalidateWishlist();
     invalidateAllOrders();

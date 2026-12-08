@@ -1,3 +1,4 @@
+import { assertRefreshResponse, refreshUnavailable } from "../auth/session-errors";
 import { getSetCookies } from "./response-cookies";
 import { ApiError } from "./types";
 import { config } from "../config";
@@ -299,6 +300,7 @@ export async function fetcher<T>(
             const refreshResponse = await refreshOidcSession(
               headers.get("cookie"),
             );
+            assertRefreshResponse(refreshResponse);
             if (refreshResponse.ok) {
               if (import.meta.env.SSR && event) {
                 try {
@@ -338,8 +340,9 @@ export async function fetcher<T>(
                 headers,
               });
             }
-          } catch {
-            // Refresh network failure — fall through to login redirect.
+          } catch (error) {
+            // A transient issuer failure is not proof of an expired session.
+            throw refreshUnavailable(error);
           }
         }
 
