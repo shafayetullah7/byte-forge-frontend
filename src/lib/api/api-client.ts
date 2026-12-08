@@ -1,4 +1,5 @@
 import { assertRefreshResponse, refreshUnavailable } from "../auth/session-errors";
+import { createRefreshCoordinator, refreshAcrossTabs } from "./refresh-coordinator";
 import { getSetCookies } from "./response-cookies";
 import { ApiError } from "./types";
 import { config } from "../config";
@@ -120,7 +121,7 @@ function extractCookieValue(
 
 const OIDC_REFRESH_PATH = "/api/v1/user/auth/oidc/refresh";
 
-let refreshInFlight: Promise<Response> | null = null;
+const refreshCoordinator = createRefreshCoordinator<Response>();
 let loginRedirectStarted = false;
 
 function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
@@ -132,19 +133,26 @@ function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
     method: "POST",
     credentials: "include",
     headers: refreshHeaders,
+    cache: "no-store",
+    signal: AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client),
   });
 }
 
-function refreshOidcSession(cookieHeader: string | null): Promise<Response> {
-  if (import.meta.env.SSR) {
-    return postOidcRefresh(cookieHeader);
-  }
-  if (!refreshInFlight) {
-    refreshInFlight = postOidcRefresh(cookieHeader).finally(() => {
-      refreshInFlight = null;
-    });
-  }
-  return refreshInFlight;
+function refreshOidcSession(cookieHeader: string | null, request?: object): Promise<Response> {
+  return refreshCoordinator.run(import.meta.env.SSR, request, cookieHeader ?? "", () => {
+    const refresh = () => postOidcRefresh(cookieHeader);
+    if (import.meta.env.SSR || typeof navigator === "undefined" || !navigator.locks) return refresh();
+    return refreshAcrossTabs(
+      (operation) => navigator.locks.request("byte-forge-oidc-refresh", { signal: AbortSignal.timeout(config.api.timeout.client) }, operation),
+      () => fetch(`${config.api.baseUrl}/api/v1/user/auth/oidc-check`, {
+        credentials: "include",
+        cache: "no-store",
+        signal: AbortSignal.timeout(config.api.timeout.client),
+      }),
+      refresh,
+      (response) => response.status,
+    );
+  });
 }
 
 function appendCookieHeader(
@@ -295,10 +303,12 @@ export async function fetcher<T>(
           endpoint.includes(e)
         );
 
-        if (!isExcluded && !authRefreshRetried) {
+        const isSessionProbe = endpoint === '/api/v1/user/auth/oidc-check' && Boolean(getUserXsrfToken(headers));
+        if ((!isExcluded || isSessionProbe) && !authRefreshRetried) {
           try {
             const refreshResponse = await refreshOidcSession(
               headers.get("cookie"),
+              event?.request,
             );
             assertRefreshResponse(refreshResponse);
             if (refreshResponse.ok) {

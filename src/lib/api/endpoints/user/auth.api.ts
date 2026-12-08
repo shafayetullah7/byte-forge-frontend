@@ -5,10 +5,11 @@ import type { AuthUser } from "../../types/auth.types";
  * Authentication API endpoints (OIDC-only — login/callback on byte-forge-auth API).
  */
 export const authApi = {
-  oidcCheck: async (headers?: HeadersInit): Promise<AuthUser> => {
+  oidcCheck: async (headers?: HeadersInit, allowRefresh = true): Promise<AuthUser> => {
     return fetcher<AuthUser>("/api/v1/user/auth/oidc-check", {
       headers,
       strict: false,
+      authRefreshRetried: !allowRefresh,
     });
   },
 

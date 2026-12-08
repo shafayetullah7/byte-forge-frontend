@@ -44,7 +44,7 @@ export const logoutAction = action(async (): Promise<{ success: boolean }> => {
   await revalidate("user-session");
 
   try {
-    await authApi.oidcCheck();
+    await authApi.oidcCheck(undefined, false);
     return { success: false };
   } catch (error) {
     if (!isUnauthorizedSessionError(error)) return { success: false };
