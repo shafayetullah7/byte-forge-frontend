@@ -101,11 +101,7 @@ function getUniversalCookie(
 }
 
 function getUserXsrfToken(headers?: Headers): string | undefined {
-  return (
-    getUniversalCookie("bf-xsrf-token", headers) ??
-    getUniversalCookie("userXsrfToken", headers) ??
-    getUniversalCookie("xsrf-token", headers)
-  );
+  return getUniversalCookie("bf-xsrf-token", headers);
 }
 
 function extractCookieValue(
@@ -246,6 +242,9 @@ export async function fetcher<T>(
       ...opts,
       headers: currentHeaders,
       credentials: "include",
+      cache: "no-store",
+      redirect: "error",
+      signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client)]) : AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client),
     });
 
   try {
@@ -282,11 +281,10 @@ export async function fetcher<T>(
 
           const bootstrappedToken =
             extractCookieValue(setCookies, "bf-xsrf-token") ??
-            extractCookieValue(setCookies, "userXsrfToken") ??
             getUserXsrfToken(headers);
 
           if (bootstrappedToken) {
-            appendCookieHeader(headers, "userXsrfToken", bootstrappedToken);
+            appendCookieHeader(headers, "bf-xsrf-token", bootstrappedToken);
             headers.set("X-XSRF-TOKEN", bootstrappedToken);
             return fetcher<T>(endpoint, {
               ...options,
@@ -304,8 +302,12 @@ export async function fetcher<T>(
         );
 
         const isSessionProbe = endpoint === '/api/v1/user/auth/oidc-check' && Boolean(getUserXsrfToken(headers));
-        if ((!isExcluded || isSessionProbe) && !authRefreshRetried) {
+        if ((!isExcluded || isSessionProbe) && !authRefreshRetried && getUserXsrfToken(headers)) {
           try {
+            if (import.meta.env.SSR) {
+              const { canForwardCookies } = await import("./api-client.server");
+              if (!canForwardCookies(event)) throw refreshUnavailable(new Error("Cannot forward refreshed cookies"));
+            }
             const refreshResponse = await refreshOidcSession(
               headers.get("cookie"),
               event?.request,
@@ -313,20 +315,13 @@ export async function fetcher<T>(
             assertRefreshResponse(refreshResponse);
             if (refreshResponse.ok) {
               if (import.meta.env.SSR && event) {
-                try {
-                  const { propagateSetCookies } = await import(
-                    "./api-client.server"
-                  );
-                  await propagateSetCookies(event, refreshResponse);
-                } catch (e) {
-                  console.warn(
-                    "[API] Failed to propagate cookies during SSR refresh",
-                    e,
-                  );
-                }
+                const { propagateSetCookies } = await import("./api-client.server");
+                await propagateSetCookies(event, refreshResponse);
               }
 
               const setCookies = getSetCookies(refreshResponse);
+              const newRefresh = extractCookieValue(setCookies, "bfRefreshToken");
+              if (newRefresh) appendCookieHeader(headers, "bfRefreshToken", newRefresh);
               const newAccess =
                 extractCookieValue(setCookies, "bfAccessToken") ??
                 getUniversalCookie("bfAccessToken", headers);
@@ -337,11 +332,10 @@ export async function fetcher<T>(
 
               const newXsrf =
                 extractCookieValue(setCookies, "bf-xsrf-token") ??
-                extractCookieValue(setCookies, "userXsrfToken") ??
                 getUserXsrfToken(headers);
-              if (newXsrf && stateChangingMethods.includes(method)) {
-                appendCookieHeader(headers, "userXsrfToken", newXsrf);
-                headers.set("X-XSRF-TOKEN", newXsrf);
+              if (newXsrf) {
+                appendCookieHeader(headers, "bf-xsrf-token", newXsrf);
+                if (stateChangingMethods.includes(method)) headers.set("X-XSRF-TOKEN", newXsrf);
               }
 
               return fetcher<T>(endpoint, {
@@ -393,9 +387,9 @@ export async function fetcher<T>(
             } else if (!loginRedirectStarted) {
               loginRedirectStarted = true;
               window.location.href = loginUrl;
-              return {} as T;
+              throw apiError;
             } else {
-              return {} as T;
+              throw apiError;
             }
           }
         }

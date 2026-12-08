@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { collectAddressPages } from "../../address-pagination";
 import type {
   Address,
   CreateAddressRequest,
@@ -28,9 +29,15 @@ export const getAddresses = query(
       if (params.sortBy !== undefined) queryParams.sortBy = params.sortBy;
       if (params.sortOrder !== undefined) queryParams.sortOrder = params.sortOrder;
     }
-    const result = await fetcher<Address[]>(BASE_PATH, { params: queryParams });
-    console.log('[Frontend getAddresses] Response:', JSON.stringify(result, null, 2));
-    return result;
+    if (params?.page !== undefined || params?.limit !== undefined) {
+      return fetcher<Address[]>(BASE_PATH, { params: queryParams });
+    }
+    return collectAddressPages<Address>((page, limit) =>
+      fetcher<unknown>(BASE_PATH, {
+        params: { ...queryParams, page, limit },
+        unwrapData: false,
+      }),
+    );
   },
   "buyer-addresses"
 );
@@ -53,7 +60,7 @@ export const getAddressById = query(
 /**
  * Invalidate addresses list cache
  */
-export const invalidateAddresses = () => revalidate(getAddresses.keyFor());
+export const invalidateAddresses = () => revalidate(getAddresses.key);
 
 /**
  * Invalidate a specific address cache
@@ -64,9 +71,7 @@ export const invalidateAddressById = (id: string) =>
 /**
  * Invalidate all address-related caches
  */
-export const invalidateAllAddresses = () => {
-  revalidate(getAddresses.keyFor());
-};
+export const invalidateAllAddresses = () => revalidate([getAddresses.key, getAddressById.key]);
 
 // ========================
 // Mutation Functions (write)
@@ -120,8 +125,7 @@ export const setDefaultAddress = async (id: string): Promise<Address> => {
   const result = await fetcher<Address>(`${BASE_PATH}/${id}/default`, {
     method: "PATCH",
   });
-  invalidateAddresses();
-  invalidateAddressById(id);
+  invalidateAllAddresses();
   return result;
 };
 

@@ -1,4 +1,4 @@
-import { Component, createMemo, createEffect, Suspense } from "solid-js";
+import { Component, createMemo, createEffect, Suspense, For, Show } from "solid-js";
 import { createStore } from "solid-js/store";
 import { useI18n } from "~/i18n";
 import { A, createAsync, action, useAction, useSubmission } from "@solidjs/router";
@@ -6,10 +6,8 @@ import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
     deleteAddress,
-    invalidateAddresses,
     setDefaultAddress,
 } from "~/lib/api/endpoints/buyer/address.api";
-import type { AddressType } from "~/lib/api/types/address.types";
 import { ApiError } from "~/lib/api/types";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
@@ -33,7 +31,6 @@ const deleteAddressAction = action(async (input: DeleteAddressActionData) => {
     "use server";
     try {
         await deleteAddress(input.id);
-        invalidateAddresses();
         return { success: true };
     } catch (error) {
         const apiError = error as ApiError;
@@ -51,7 +48,6 @@ const setDefaultAddressAction = action(async (input: { id: string }) => {
     "use server";
     try {
         await setDefaultAddress(input.id);
-        invalidateAddresses();
         return { success: true };
     } catch (error) {
         const apiError = error as ApiError;
@@ -71,13 +67,12 @@ const AddressesPage: Component = () => {
         tab: "all",
     });
 
-    const apiType = createMemo<AddressType | "both">(() =>
-        filters.tab === "all" ? "both" : filters.tab
-    );
-
     const addresses = createAsync(
-        () => getAddresses({ type: apiType() }),
+        () => getAddresses({ type: "both" }),
         { deferStream: true }
+    );
+    const visibleAddresses = createMemo(() =>
+        (addresses() ?? []).filter(address => filters.tab === "all" || address.type === filters.tab)
     );
 
     const deleteAddressTrigger = useAction(deleteAddressAction);
@@ -146,43 +141,28 @@ const AddressesPage: Component = () => {
                 </div>
 
                 <Suspense fallback={<AddressSkeleton />}>
-                    {(() => {
-                        const list = addresses();
-                        if (!list) return null;
-
-                        const shipping = list.filter((a) => a.type === "shipping");
-                        const billing = list.filter((a) => a.type === "billing");
-
-                        return (
-                            <>
-                                {/* Tabs */}
-                                <AddressTabs
-                                    activeTab={filters.tab}
-                                    onTabChange={(tab) => setFilters("tab", tab)}
-                                    counts={{
-                                        all: list.length,
-                                        shipping: shipping.length,
-                                        billing: billing.length,
-                                    }}
-                                />
-
-                                {/* Address Cards */}
-                                {list.length === 0 ? (
-                                    <AddressEmptyState />
-                                ) : (
-                                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                        {list.map((address) => (
-                                            <AddressCard
-                                                address={address}
-                                                onDelete={(id) => deleteAddressTrigger({ id })}
-                                                onSetDefault={handleSetDefault}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-                            </>
-                        );
-                    })()}
+                    <Show when={addresses()}>
+                        <AddressTabs
+                            activeTab={filters.tab}
+                            onTabChange={(tab) => setFilters("tab", tab)}
+                            counts={{
+                                all: addresses()?.length ?? 0,
+                                shipping: addresses()?.filter(a => a.type === "shipping").length ?? 0,
+                                billing: addresses()?.filter(a => a.type === "billing").length ?? 0,
+                            }}
+                        />
+                        <Show when={visibleAddresses().length > 0} fallback={<AddressEmptyState />}>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <For each={visibleAddresses()}>
+                                    {(address) => <AddressCard
+                                        address={address}
+                                        onDelete={(id) => deleteAddressTrigger({ id })}
+                                        onSetDefault={handleSetDefault}
+                                    />}
+                                </For>
+                            </div>
+                        </Show>
+                    </Show>
                 </Suspense>
             </div>
             </div>
