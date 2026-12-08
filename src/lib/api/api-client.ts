@@ -120,9 +120,13 @@ const OIDC_REFRESH_PATH = "/api/v1/user/auth/oidc/refresh";
 const refreshCoordinator = createRefreshCoordinator<Response>();
 let loginRedirectStarted = false;
 
-function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
+function postOidcRefresh(cookieHeader: string | null, sourceHeaders: Headers): Promise<Response> {
   const refreshHeaders = new Headers();
   if (cookieHeader) refreshHeaders.set("cookie", cookieHeader);
+  for (const name of ["origin", "referer", "user-agent"]) {
+    const value = sourceHeaders.get(name);
+    if (value) refreshHeaders.set(name, value);
+  }
   const xsrf = getUserXsrfToken(refreshHeaders);
   if (xsrf) refreshHeaders.set("X-XSRF-TOKEN", xsrf);
   return fetch(`${config.api.baseUrl}${OIDC_REFRESH_PATH}`, {
@@ -130,19 +134,21 @@ function postOidcRefresh(cookieHeader: string | null): Promise<Response> {
     credentials: "include",
     headers: refreshHeaders,
     cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client),
   });
 }
 
-function refreshOidcSession(cookieHeader: string | null, request?: object): Promise<Response> {
+function refreshOidcSession(cookieHeader: string | null, headers: Headers, request?: object): Promise<Response> {
   return refreshCoordinator.run(import.meta.env.SSR, request, cookieHeader ?? "", () => {
-    const refresh = () => postOidcRefresh(cookieHeader);
+    const refresh = () => postOidcRefresh(cookieHeader, headers);
     if (import.meta.env.SSR || typeof navigator === "undefined" || !navigator.locks) return refresh();
     return refreshAcrossTabs(
       (operation) => navigator.locks.request("byte-forge-oidc-refresh", { signal: AbortSignal.timeout(config.api.timeout.client) }, operation),
       () => fetch(`${config.api.baseUrl}/api/v1/user/auth/oidc-check`, {
         credentials: "include",
         cache: "no-store",
+        redirect: "error",
         signal: AbortSignal.timeout(config.api.timeout.client),
       }),
       refresh,
@@ -208,9 +214,11 @@ export async function fetcher<T>(
     const { getRequestEvent } = await import("solid-js/web");
     try {
       event = getRequestEvent();
-      if (event && !headers.has("cookie")) {
-        const cookie = event.request.headers.get("cookie");
-        if (cookie) headers.set("cookie", cookie);
+      if (event) {
+        for (const name of ["cookie", "origin", "referer", "user-agent"]) {
+          const value = event.request.headers.get(name);
+          if (value && !headers.has(name)) headers.set(name, value);
+        }
       }
     } catch (e) {
       console.warn("[API] SSR event missing", e);
@@ -283,7 +291,7 @@ export async function fetcher<T>(
             extractCookieValue(setCookies, "bf-xsrf-token") ??
             getUserXsrfToken(headers);
 
-          if (bootstrappedToken) {
+          if (bootstrappedToken && (extractCookieValue(setCookies, "bf-xsrf-token") || !import.meta.env.SSR)) {
             appendCookieHeader(headers, "bf-xsrf-token", bootstrappedToken);
             headers.set("X-XSRF-TOKEN", bootstrappedToken);
             return fetcher<T>(endpoint, {
@@ -310,6 +318,7 @@ export async function fetcher<T>(
             }
             const refreshResponse = await refreshOidcSession(
               headers.get("cookie"),
+              headers,
               event?.request,
             );
             assertRefreshResponse(refreshResponse);

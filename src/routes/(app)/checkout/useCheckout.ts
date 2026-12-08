@@ -113,16 +113,21 @@ export function useCheckout() {
 
   const canPlaceOrder = createMemo(
     () =>
-      selectedAddressId() !== null &&
+      (addresses() ?? []).some(address => address.id === selectedAddressId()) &&
       selectedItems().length > 0 &&
-      paymentMethods().length > 0
+      paymentMethods().some(method => method.key === selectedPaymentMethod()) &&
+      !isPlacingOrder()
   );
 
   const handlePlaceOrder = async () => {
     const addressId = selectedAddressId();
     const items = selectedItems();
     const paymentMethod = selectedPaymentMethod();
-    if (!addressId || items.length === 0) return;
+    if (!addressId || !canPlaceOrder() || items.length === 0 || isPlacingOrder()) return;
+    if (orderNotes().trim().length > 1000) {
+      toaster.error("Order notes must be 1000 characters or fewer.");
+      return;
+    }
 
     setIsPlacingOrder(true);
     try {

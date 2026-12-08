@@ -3,6 +3,7 @@ import { isUnauthorizedSessionError } from "./session-errors";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
+import { invalidateAllAddresses } from "~/lib/api/endpoints/buyer/address.api";
 import { invalidateAllOrders } from "~/lib/api/endpoints/buyer/orders.api";
 
 /**
@@ -51,6 +52,7 @@ export const logoutAction = action(async (): Promise<{ success: boolean }> => {
     invalidateAllCart();
     invalidateWishlist();
     invalidateAllOrders();
+    invalidateAllAddresses();
     return { success: true };
   }
 }, "logout-action");

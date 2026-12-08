@@ -99,7 +99,6 @@ export interface PlaceOrder {
 }
 
 export interface PlaceOrderGroup {
-  id: string;
   orderGroupId: string;
   orderNumbers: string[];
   totalAmount: string;
