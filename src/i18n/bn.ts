@@ -1104,7 +1104,7 @@ export const dict = {
         bnTitleRequired: "জমা দিতে বাংলা শিরোনাম প্রয়োজন",
         startDateRequired: "শুরুর তারিখ প্রয়োজন",
         endDateRequired: "শেষ তারিখ প্রয়োজন",
-        endAfterStart: "শেষ তারিখ শুরুর তারিখের পরে হতে হবে",
+        endAfterStart: "শেষ তারিখ শুরুর তারিখের আগে হতে পারবে না",
       },
       fields: {
         title: "শিরোনাম",

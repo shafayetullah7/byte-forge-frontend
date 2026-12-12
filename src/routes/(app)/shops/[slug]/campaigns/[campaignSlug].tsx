@@ -1,3 +1,4 @@
+import { formatCampaignDate } from "~/lib/seller/campaign-dates";
 import RouteRedirect from "~/components/layout/RouteRedirect";
 import { For, Show, createMemo } from "solid-js";
 import { useParams, type RouteDefinition } from "@solidjs/router";
@@ -95,8 +96,8 @@ function CampaignDetailContent() {
                 {campaign().description}
               </p>
               <p class="text-sm text-gray-500">
-                {new Date(campaign().startDate).toLocaleDateString()} –{" "}
-                {new Date(campaign().endDate).toLocaleDateString()}
+                {formatCampaignDate(campaign().startDate)} –{" "}
+                {formatCampaignDate(campaign().endDate)}
               </p>
 
               <Show when={(campaign().products?.length ?? 0) > 0}>

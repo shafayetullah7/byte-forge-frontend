@@ -1,4 +1,5 @@
-import { draftTranslations, campaignDateValue } from "~/lib/seller/content-contract";
+import { draftTranslations } from "~/lib/seller/content-contract";
+import { campaignDateInput, campaignEndValue, campaignStartValue } from "~/lib/seller/campaign-dates";
 import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
@@ -7,6 +8,7 @@ import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
 import Button from "~/components/ui/Button";
+import LinkButton from "~/components/ui/LinkButton";
 import Card from "~/components/ui/Card";
 import { Select } from "~/components/ui/Select";
 import { ImageUpload } from "~/components/ui/ImageUpload";
@@ -19,6 +21,11 @@ import { ContentModerationBanner } from "~/components/seller/forms/ContentModera
 import { CampaignProductPicker } from "~/components/seller/forms/CampaignProductPicker";
 import { getSellerCampaign } from "~/lib/api/endpoints/seller/campaigns.api";
 import { getProducts } from "~/lib/api/endpoints/seller/products.api";
+
+/** Backend page-size cap for seller product lists. */
+const PRODUCT_PAGE_SIZE = 100;
+/** Safety bound: 2,000 products. */
+const MAX_PRODUCT_PAGES = 20;
 import {
   archiveCampaignAction,
   createCampaignAction,
@@ -69,8 +76,18 @@ export default function SellerCampaignEditorPage() {
     { deferStream: true },
   );
 
+  // Every active product, not just the first page: the picker searches and
+  // shows selections on the client, so a product beyond page 1 must be listed.
   const productsQuery = createMemo(
-    () => getProducts({ status: "ACTIVE", limit: 50 }),
+    async () => {
+      const first = await getProducts({ status: "ACTIVE", limit: PRODUCT_PAGE_SIZE, page: 1 });
+      const pages = Math.min(first.meta?.pages ?? 1, MAX_PRODUCT_PAGES);
+      if (pages <= 1) return first;
+      const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, i) => getProducts({ status: "ACTIVE", limit: PRODUCT_PAGE_SIZE, page: i + 2 })),
+      );
+      return { ...first, data: [...first.data, ...rest.flatMap((page) => page.data)] };
+    },
     { deferStream: true },
   );
 
@@ -98,8 +115,8 @@ export default function SellerCampaignEditorPage() {
     if (!data) return;
     setType(data.type);
     setDiscountPercent(data.discountPercent != null ? String(data.discountPercent) : "");
-    setStartDate(data.startDate.slice(0, 10));
-    setEndDate(data.endDate.slice(0, 10));
+    setStartDate(campaignDateInput(data.startDate));
+    setEndDate(campaignDateInput(data.endDate));
     setTranslations(data.translations);
     setProductIds(data.productIds ?? []);
     if (data.banner) {
@@ -207,8 +224,8 @@ export default function SellerCampaignEditorPage() {
     type: type(),
     bannerId: bannerId(),
     discountPercent: type() === "DISCOUNT" && discountPercent() ? Number(discountPercent()) : null,
-    startDate: campaignDateValue(startDate(), campaignQuery()?.data.startDate),
-    endDate: campaignDateValue(endDate(), campaignQuery()?.data.endDate),
+    startDate: campaignStartValue(startDate(), campaignQuery()?.data.startDate),
+    endDate: campaignEndValue(endDate(), campaignQuery()?.data.endDate),
     productIds: productIds(),
     translations: draftTranslations(translations()),
   });
@@ -516,11 +533,9 @@ export default function SellerCampaignEditorPage() {
           </Show>
           <Show when={storefrontUrl()}>
             {(url) => (
-              <a href={url()}>
-                <Button variant="outline" type="button">
-                  {t("seller.campaigns.viewOnStorefront")}
-                </Button>
-              </a>
+              <LinkButton href={url()} variant="outline">
+                {t("seller.campaigns.viewOnStorefront")}
+              </LinkButton>
             )}
           </Show>
           <Show when={canArchive()}>

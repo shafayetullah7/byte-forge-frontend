@@ -55,8 +55,3 @@ export function draftTranslations<T extends { title: string }>(translations: { e
   return Object.values(translations.bn).some(value => typeof value === "string" && value.trim())
     ? translations : { en: translations.en };
 }
-
-/** Preserve existing timestamps when a date-only input has not changed. */
-export function campaignDateValue(input: string, original?: string): string {
-  return original?.slice(0, 10) === input ? original : new Date(input).toISOString();
-}

@@ -51,7 +51,7 @@ export function validateCampaignDraft(
   }
   if (!form.startDate || !Number.isFinite(Date.parse(form.startDate))) errors.startDate = messages.startDateRequired ?? "Start date required";
   if (!form.endDate || !Number.isFinite(Date.parse(form.endDate))) errors.endDate = messages.endDateRequired ?? "End date required";
-  if (form.startDate && form.endDate && new Date(form.endDate) <= new Date(form.startDate)) {
+  if (form.startDate && form.endDate && new Date(form.endDate) < new Date(form.startDate)) {
     errors.endDate = messages.endAfterStart ?? "End date must be after start date";
   }
   return errors;
@@ -74,7 +74,7 @@ export function isCampaignSubmitReady(form: CampaignFormState): boolean {
     campaignLocaleComplete("bn", form.translations) &&
     !!form.startDate &&
     !!form.endDate &&
-    new Date(form.endDate) > new Date(form.startDate)
+    new Date(form.endDate) >= new Date(form.startDate)
   );
 }
 

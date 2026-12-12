@@ -1100,7 +1100,7 @@ export const dict = {
         bnTitleRequired: "Bengali title is required for submission",
         startDateRequired: "Start date is required",
         endDateRequired: "End date is required",
-        endAfterStart: "End date must be after start date",
+        endAfterStart: "End date cannot be before the start date",
       },
       fields: {
         title: "Title",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campaignDateValue, contentListSchema, createArticleSchema, createCampaignSchema, draftTranslations, updateArticleSchema, updateCampaignSchema } from "./content-contract";
+import { contentListSchema, createArticleSchema, createCampaignSchema, draftTranslations, updateArticleSchema, updateCampaignSchema } from "./content-contract";
 
 describe("seller content contracts", () => {
   it("permits English-only drafts without sending empty Bangla translations", () => {
@@ -20,9 +20,7 @@ describe("seller content contracts", () => {
     expect(updateCampaignSchema.safeParse({ discountPercent: 101 }).success).toBe(false);
     expect(updateCampaignSchema.parse({ bannerId: null })).toEqual({ bannerId: null });
   });
-  it("preserves unchanged schedule timestamps and validates list filters", () => {
-    expect(campaignDateValue("2026-12-08", "2026-12-08T14:00:00.000Z")).toBe("2026-12-08T14:00:00.000Z");
-    expect(campaignDateValue("2026-12-09", "2026-12-08T14:00:00.000Z")).toBe("2026-12-09T00:00:00.000Z");
+  it("validates list filters", () => {
     expect(contentListSchema.safeParse({ moderationStatus: "UNKNOWN" }).success).toBe(false);
   });
 });

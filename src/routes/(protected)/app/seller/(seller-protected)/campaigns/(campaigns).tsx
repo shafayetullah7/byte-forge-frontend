@@ -1,3 +1,5 @@
+import { formatCampaignDate } from "~/lib/seller/campaign-dates";
+import LinkButton from "~/components/ui/LinkButton";
 import { type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
@@ -110,9 +112,7 @@ export default function SellerCampaignsPage() {
           </h1>
           <p class="text-sm text-gray-500">{t("seller.campaigns.subtitle")}</p>
         </div>
-        <a href="/app/seller/campaigns/new">
-          <Button>{t("seller.campaigns.create")}</Button>
-        </a>
+        <LinkButton href="/app/seller/campaigns/new">{t("seller.campaigns.create")}</LinkButton>
       </div>
 
       <div class="max-w-xs">
@@ -136,9 +136,7 @@ export default function SellerCampaignsPage() {
             fallback={
               <div class="rounded-xl border border-dashed border-cream-300 dark:border-forest-600 p-8 text-center">
                 <p class="text-gray-600 dark:text-gray-400 mb-4">{t("seller.campaigns.emptyList")}</p>
-                <a href="/app/seller/campaigns/new">
-                  <Button>{t("seller.campaigns.create")}</Button>
-                </a>
+                <LinkButton href="/app/seller/campaigns/new">{t("seller.campaigns.create")}</LinkButton>
               </div>
             }
           >
@@ -164,8 +162,8 @@ export default function SellerCampaignsPage() {
                           />
                         </td>
                         <td class="px-4 py-3 text-gray-500">
-                          {new Date(item.startDate).toLocaleDateString()} –{" "}
-                          {new Date(item.endDate).toLocaleDateString()}
+                          {formatCampaignDate(item.startDate)} –{" "}
+                          {formatCampaignDate(item.endDate)}
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
                           <a

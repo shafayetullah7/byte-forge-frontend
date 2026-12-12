@@ -1,3 +1,4 @@
+import { formatCampaignDate } from "~/lib/seller/campaign-dates";
 import { Show } from "solid-js";
 import { ShopIcon, LeafIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
@@ -57,7 +58,7 @@ export function CampaignOfferCard(props: { item: HomeCampaignItem }) {
         </p>
         <p class="body-small text-gray-500 dark:text-gray-400">
           {t("landing.campaigns.endsOn", {
-            date: new Date(item().campaign.endDate).toLocaleDateString(),
+            date: formatCampaignDate(item().campaign.endDate),
           })}
         </p>
       </div>

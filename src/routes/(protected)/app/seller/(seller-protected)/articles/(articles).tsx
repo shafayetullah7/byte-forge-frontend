@@ -1,4 +1,5 @@
 import { useAction, type RouteDefinition } from "@solidjs/router";
+import LinkButton from "~/components/ui/LinkButton";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerArticles } from "~/lib/api/endpoints/seller/articles.api";
@@ -109,9 +110,7 @@ export default function SellerArticlesPage() {
           </h1>
           <p class="text-sm text-gray-500">{t("seller.articles.subtitle")}</p>
         </div>
-        <a href="/app/seller/articles/new">
-          <Button>{t("seller.articles.create")}</Button>
-        </a>
+        <LinkButton href="/app/seller/articles/new">{t("seller.articles.create")}</LinkButton>
       </div>
 
       <div class="max-w-xs">
@@ -135,9 +134,7 @@ export default function SellerArticlesPage() {
             fallback={
               <div class="rounded-xl border border-dashed border-cream-300 dark:border-forest-600 p-8 text-center">
                 <p class="text-gray-600 dark:text-gray-400 mb-4">{t("seller.articles.emptyList")}</p>
-                <a href="/app/seller/articles/new">
-                  <Button>{t("seller.articles.create")}</Button>
-                </a>
+                <LinkButton href="/app/seller/articles/new">{t("seller.articles.create")}</LinkButton>
               </div>
             }
           >

@@ -1,8 +1,8 @@
 import { Component } from "solid-js";
+import LinkButton from "~/components/ui/LinkButton";
 
 import { useI18n } from "~/i18n";
 import { HeartIcon, LeafIcon } from "~/components/icons";
-import Button from "~/components/ui/Button";
 
 const FavoritesEmptyState: Component = () => {
   const { t } = useI18n();
@@ -21,12 +21,10 @@ const FavoritesEmptyState: Component = () => {
           {t("buyer.favorites.emptyDescription")}
         </p>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-          <a href="/plants">
-            <Button variant="primary" size="lg" class="gap-2">
+          <LinkButton href="/plants" variant="primary" size="lg" class="gap-2">
               <LeafIcon class="w-5 h-5" />
               {t("buyer.favorites.browsePlants")}
-            </Button>
-          </a>
+            </LinkButton>
           <a
             href="/shops"
             class="text-sm font-semibold text-forest-600 dark:text-forest-400 hover:underline"

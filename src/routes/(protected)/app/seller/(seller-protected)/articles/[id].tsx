@@ -1,4 +1,5 @@
 import { draftTranslations } from "~/lib/seller/content-contract";
+import LinkButton from "~/components/ui/LinkButton";
 import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
@@ -443,11 +444,9 @@ export default function SellerArticleEditorPage() {
           </Show>
           <Show when={storefrontUrl()}>
             {(url) => (
-              <a href={url()}>
-                <Button variant="outline" type="button">
+              <LinkButton href={url()} variant="outline">
                   {t("seller.articles.viewOnStorefront")}
-                </Button>
-              </a>
+                </LinkButton>
             )}
           </Show>
           <Show when={canArchive()}>
