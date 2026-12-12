@@ -1,5 +1,7 @@
 import { query } from "@solidjs/router";
 import { fetcher } from '../../api-client';
+import { z } from 'zod';
+import { divisionSchema, districtSchema, parsePublicResponse } from '~/lib/api/public-reference-contract';
 
 /**
  * District with resolved name (translations already resolved by backend)
@@ -27,7 +29,7 @@ export interface Division {
 export const getDivisions = query(
   async (): Promise<Division[]> => {
     "use server";
-    return fetcher<Division[]>('/api/v1/locations/divisions');
+    return parsePublicResponse(z.array(divisionSchema), await fetcher<unknown>('/api/v1/locations/divisions'), 'divisions');
   },
   "public-divisions"
 );
@@ -39,7 +41,7 @@ export const getDivisions = query(
 export const getDistricts = query(
   async (): Promise<District[]> => {
     "use server";
-    return fetcher<District[]>('/api/v1/locations/districts');
+    return parsePublicResponse(z.array(districtSchema), await fetcher<unknown>('/api/v1/locations/districts'), 'districts');
   },
   "public-districts"
 );

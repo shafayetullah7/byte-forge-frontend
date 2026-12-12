@@ -25,14 +25,16 @@ export const dictionaries = {
 };
 
 const CONTEXT_ID = "byteforge_i18n_context";
+type I18nGlobal = typeof globalThis & { [CONTEXT_ID]?: Context<I18nContextInterface> };
 
-function getContext(): Context<I18nContextInterface | undefined> {
+function getContext(): Context<I18nContextInterface> {
   if (import.meta.env.DEV) {
-    const globalContext = (globalThis as any)[CONTEXT_ID];
+    const registry = globalThis as I18nGlobal;
+    const globalContext = registry[CONTEXT_ID];
     if (globalContext) return globalContext;
     
     const newContext = createContext<I18nContextInterface>();
-    (globalThis as any)[CONTEXT_ID] = newContext;
+    registry[CONTEXT_ID] = newContext;
     return newContext;
   }
   return createContext<I18nContextInterface>();

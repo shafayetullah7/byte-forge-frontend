@@ -1,10 +1,5 @@
 import { query, revalidate } from "@solidjs/router";
 import {
-  MOCK_SHOP_LIST,
-  MOCK_COMMUNITY_METRICS,
-  MOCK_SHOP_STATISTICS,
-} from "~/lib/mocks/public-shops";
-import {
   getPublicShops,
   getPublicShopBySlug,
   getPublicShopProducts,
@@ -20,7 +15,6 @@ import {
   mapApiReview,
   mapApiReviewSummary,
   mapPaginatedEnvelope,
-  mergeProductWithPlaceholders,
   mergeProfileWithPlaceholders,
   unwrapSuccess,
 } from "~/lib/public-shops/shop.mappers";
@@ -47,30 +41,6 @@ import type {
   PublicShopStatistics,
 } from "~/lib/types/public/shops.types";
 
-const DEFAULT_DELAY_MS = 200;
-
-async function maybeDelay(simulateNetwork = true): Promise<void> {
-  if (!simulateNetwork) return;
-  await new Promise((r) => setTimeout(r, DEFAULT_DELAY_MS));
-}
-
-function applyProductCategoryFilter(
-  result: PaginatedResult<PublicShopProduct>,
-  category?: string,
-): PaginatedResult<PublicShopProduct> {
-  if (!category?.trim()) return result;
-
-  const data = result.data.filter((p) => p.category === category);
-  return {
-    data,
-    meta: {
-      ...result.meta,
-      total: data.length,
-      totalPages: Math.max(1, Math.ceil(data.length / result.meta.limit)),
-    },
-  };
-}
-
 export const listShops = query(
   async (params: ListShopsParams = {}) => {
     "use server";
@@ -78,6 +48,7 @@ export const listShops = query(
       page: params.page,
       limit: params.limit,
       search: params.search?.trim() || undefined,
+      category: params.category?.trim() || undefined,
       sort: params.sort,
     });
     return mapPaginatedEnvelope(envelope, mapApiListItem);
@@ -111,17 +82,13 @@ export const getShopProducts = query(
     params: ListShopProductsParams = {},
   ): Promise<PaginatedResult<PublicShopProduct>> => {
     "use server";
-    const category = params.category?.trim() || undefined;
     const envelope = await getPublicShopProducts(slug, {
       page: params.page,
       limit: params.limit,
       search: params.search?.trim() || undefined,
       sort: params.sort,
     });
-    const result = mapPaginatedEnvelope(envelope, (item) =>
-      mergeProductWithPlaceholders(mapApiProduct(item)),
-    );
-    return applyProductCategoryFilter(result, category);
+    return mapPaginatedEnvelope(envelope, mapApiProduct);
   },
   "public-shop-products-mapped",
 );
@@ -130,15 +97,14 @@ export const getShopReviews = query(
   async (
     slug: string,
     params: { page?: number; limit?: number } = {},
-  ): Promise<{ summary: PublicShopReviewSummary; reviews: PublicShopReview[] }> => {
+  ): Promise<{ summary: PublicShopReviewSummary; reviews: PublicShopReview[]; meta: import("~/lib/api/types/pagination.types").PaginationMeta }> => {
     "use server";
     const envelope = await getPublicShopReviews(slug, params);
     const data = unwrapSuccess(envelope);
-    return mergeReviewsWithPlaceholders(
-      slug,
-      mapApiReviewSummary(data.summary),
-      data.reviews.map(mapApiReview),
-    );
+    return {
+      ...mergeReviewsWithPlaceholders(slug, mapApiReviewSummary(data.summary), data.reviews.map(mapApiReview)),
+      meta: data.meta,
+    };
   },
   "public-shop-reviews-mapped",
 );
@@ -170,33 +136,29 @@ export const getShopArticles = query(
   "public-shop-articles-mapped",
 );
 
-export async function getShopStatistics(slug: string): Promise<PublicShopStatistics | null> {
-  await maybeDelay();
-  return MOCK_SHOP_STATISTICS[slug] ?? null;
+// No statistics or community analytics endpoints exist in the current API.
+// Keep the nullable contract for callers; never substitute fabricated metrics.
+export async function getShopStatistics(_slug: string): Promise<PublicShopStatistics | null> {
+  return null;
 }
 
-export async function getShopCommunityMetrics(
-  slug: string,
-): Promise<PublicShopCommunityMetrics | null> {
-  await maybeDelay();
-  return MOCK_COMMUNITY_METRICS[slug] ?? null;
+export async function getShopCommunityMetrics(_slug: string): Promise<PublicShopCommunityMetrics | null> {
+  return null;
 }
 
-export async function getSimilarShops(
-  slug: string,
-  limit = 4,
-): Promise<PublicShopListItem[]> {
-  await maybeDelay();
-  const current = MOCK_SHOP_LIST.find((s) => s.slug === slug);
-  if (!current) return [];
-
-  return MOCK_SHOP_LIST.filter(
-    (s) =>
-      s.slug !== slug &&
-      s.isVerified &&
-      (s.category === current.category || s.division === current.division),
-  ).slice(0, limit);
-}
+export const getSimilarShops = query(
+  async (slug: string, limit = 4): Promise<PublicShopListItem[]> => {
+    "use server";
+    if (limit <= 0) return [];
+    const current = await getShopBySlug(slug);
+    if (!current?.division) return [];
+    const result = await listShops({ page: 1, limit: 50 });
+    return result.data.filter(shop =>
+      shop.slug !== slug && shop.isVerified && shop.division === current.division
+    ).slice(0, limit);
+  },
+  "public-shop-similar",
+);
 
 export const publicShopService = {
   listShops,

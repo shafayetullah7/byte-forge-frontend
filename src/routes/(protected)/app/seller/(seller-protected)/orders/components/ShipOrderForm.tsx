@@ -3,6 +3,7 @@ import { useI18n } from "~/i18n";
 import Button from "~/components/ui/Button";
 import { Input, Select, Textarea } from "~/components/ui";
 import { TruckIcon } from "~/components/icons";
+import { shippingMethodSchema } from "~/lib/orders/seller-order-contract";
 import type { ShippingMethod } from "~/lib/api/types/seller-orders.types";
 
 export function ShipOrderForm(props: {
@@ -26,8 +27,9 @@ export function ShipOrderForm(props: {
   const isCourier = () => props.shippingMethod === "COURIER";
 
   const canSubmit = () => {
+    if (props.notes.length > 500) return false;
     if (isCourier()) {
-      return props.carrier.trim() && props.trackingNumber.trim();
+      return !!props.carrier.trim() && !!props.trackingNumber.trim() && props.carrier.length <= 100 && props.trackingNumber.length <= 100;
     }
     return true;
   };
@@ -40,9 +42,10 @@ export function ShipOrderForm(props: {
         size="sm"
         label={t("seller.orders.detailPage.shippingMethodLabel")}
         value={props.shippingMethod}
-        onChange={(e) =>
-          props.onShippingMethodChange(e.currentTarget.value as ShippingMethod)
-        }
+        onChange={(e) => {
+          const method = shippingMethodSchema.safeParse(e.currentTarget.value);
+          if (method.success) props.onShippingMethodChange(method.data);
+        }}
         options={[
           { value: "COURIER", label: t("seller.orders.detailPage.shippingMethodCourier") },
           { value: "SELF_DELIVERY", label: t("seller.orders.detailPage.shippingMethodSelfDelivery") },
@@ -54,12 +57,14 @@ export function ShipOrderForm(props: {
         <Input
           size="sm"
           placeholder={t("seller.orders.detailPage.courierNameLabel")}
+          maxLength={100}
           value={props.carrier}
           onInput={(e) => props.onCarrierChange(e.currentTarget.value)}
         />
         <Input
           size="sm"
           placeholder={t("seller.orders.detail.trackingPlaceholder")}
+          maxLength={100}
           value={props.trackingNumber}
           onInput={(e) => props.onTrackingChange(e.currentTarget.value)}
         />
@@ -76,6 +81,7 @@ export function ShipOrderForm(props: {
       <Textarea
         size="sm"
         placeholder={t("seller.orders.detailPage.noteTobuyer")}
+        maxLength={500}
         value={props.notes}
         onInput={(e) => props.onNotesChange(e.currentTarget.value)}
         class="min-h-16"
@@ -84,7 +90,7 @@ export function ShipOrderForm(props: {
 
       <Button
         loading={props.loading}
-        disabled={props.disabled || !canSubmit()}
+        disabled={props.loading || props.disabled || !canSubmit()}
         title={props.disabled ? props.disabledReason ?? undefined : undefined}
         onClick={props.onSubmit}
       >

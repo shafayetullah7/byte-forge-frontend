@@ -1,5 +1,6 @@
-import { createSignal, createMemo, Show } from "solid-js";
-import { createAsync, useParams } from "@solidjs/router";
+import { normalizeShopSearch, validStorefrontPage } from "~/lib/public-shops/storefront-contract";
+import { createSignal, createMemo, createEffect, Show, isPending } from "solid-js";
+import { useParams } from "@solidjs/router";
 import { Title } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
 import { getShopBySlug, getShopProducts } from "~/lib/public-shops/public-shop.service";
@@ -12,32 +13,37 @@ export default function ShopProductsPage() {
 
   const slug = () => params.slug;
 
-  const shop = createAsync(() => getShopBySlug(slug()), { deferStream: true });
+  const shop = createMemo(() => getShopBySlug(slug()), { deferStream: true });
   const [productSearch, setProductSearch] = createSignal("");
-  const [productCategory, setProductCategory] = createSignal("");
+  const [page, setPage] = createSignal(1);
+  const [debouncedSearch, setDebouncedSearch] = createSignal("");
+  createEffect(productSearch, (value) => {
+    const timer = setTimeout(() => { setDebouncedSearch(normalizeShopSearch(value)); setPage(1); }, 300);
+    return () => clearTimeout(timer);
+  });
+  createEffect(slug, () => { setPage(1); });
   const [productSort, setProductSort] = createSignal<PublicProductSortOption>("popular");
 
   const productParams = createMemo(() => ({
     slug: slug(),
-    search: productSearch(),
-    category: productCategory(),
+    search: debouncedSearch(),
+    page: page(),
     sort: productSort(),
   }));
 
-  const products = createAsync(
+  const products = createMemo(
     () =>
       getShopProducts(productParams().slug, {
         search: productParams().search,
-        category: productParams().category || undefined,
+        page: productParams().page,
         sort: productParams().sort,
-        limit: 50,
+        limit: 20,
       }),
     { deferStream: true },
   );
 
-  const productCategories = createMemo(() => {
-    const items = products()?.data ?? [];
-    return [...new Set(items.map((p) => p.category))].sort();
+  createEffect(() => isPending(products) ? undefined : products()?.meta, (meta) => {
+    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
   });
 
   const catalogLabels = () => ({
@@ -68,15 +74,22 @@ export default function ShopProductsPage() {
             <ShopProductCatalog
               products={products()?.data ?? []}
               search={productSearch()}
-              category={productCategory()}
+              category=""
               sort={productSort()}
-              categories={productCategories()}
+              categories={[]}
               labels={catalogLabels()}
               outOfStockLabel={t("public.shops.detail.outOfStock")}
               onSearchChange={setProductSearch}
-              onCategoryChange={setProductCategory}
-              onSortChange={(v) => setProductSort(v as PublicProductSortOption)}
+              onCategoryChange={() => undefined}
+              onSortChange={(v) => { setProductSort(v as PublicProductSortOption); setPage(1); }}
             />
+            <Show when={(products()?.meta.pages ?? 0) > 1}>
+              <nav class="flex items-center justify-center gap-4" aria-label={t("public.shops.detail.tabs.products")}>
+                <button type="button" class="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={isPending(products) || page() <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>{t("common.previous")}</button>
+                <span>{page()} / {products()?.meta.pages}</span>
+                <button type="button" class="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={isPending(products) || page() >= (products()?.meta.pages ?? 1)} onClick={() => setPage(p => p + 1)}>{t("common.next")}</button>
+              </nav>
+            </Show>
           </div>
         </>
       )}

@@ -1,3 +1,5 @@
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
+import { collectKnownFieldErrors } from "~/lib/utils/validation-errors";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
@@ -9,7 +11,7 @@ import { contactSchema, type ContactFormData } from "~/schemas/contact.schema";
 export interface ContactEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: UpdateContactDto) => Promise<any>;
+  onSave: (data: UpdateContactDto) => Promise<unknown>;
   contact: ShopContact | null;
   isSaving?: boolean;
   shouldClose?: boolean;
@@ -18,8 +20,8 @@ export interface ContactEditModalProps {
 export default function ContactEditModal(props: ContactEditModalProps) {
 
   // Close modal when parent signals success
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       props.onClose();
     }
   });
@@ -47,20 +49,12 @@ function ContactEditModalForm(props: ContactEditModalProps) {
     })));
   const [errors, setErrors] = createSignal<Partial<Record<keyof ContactFormData, string>>>({});
   const [submitted, setSubmitted] = createSignal(false);
-  const [saving, setSaving] = createSignal(false);
+  const { pending, tryStart, finish } = createMutationGate<"save">();
+  const saving = () => pending() !== null;
 
   function validate(draft: ContactFormData) {
     const result = contactSchema.safeParse(draft);
-    const next: Partial<Record<keyof ContactFormData, string>> = {};
-    if (!result.success) {
-      for (const issue of result.error.issues) {
-        const key = issue.path[0];
-        if (typeof key === "string" && Object.hasOwn(draft, key)) {
-          next[key as keyof ContactFormData] = issue.message;
-        }
-      }
-    }
-    setErrors(next);
+    setErrors(result.success ? {} : collectKnownFieldErrors(draft, result.error.issues));
     return result.success;
   }
 
@@ -80,12 +74,11 @@ function ContactEditModalForm(props: ContactEditModalProps) {
     if (saving() || props.isSaving) return;
     setSubmitted(true);
     const draft = values();
-    if (!validate(draft)) return;
-    setSaving(true);
+    if (!validate(draft) || !tryStart("save")) return;
     try {
       await handleSubmit(draft);
     } finally {
-      setSaving(false);
+      finish();
     }
   }
 
@@ -127,8 +120,8 @@ function ContactEditModalForm(props: ContactEditModalProps) {
       title={t("seller.shop.myShop.contactAndSocial.editTitle")}
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
-        <form noValidate onSubmit={submit} class="space-y-6">
+      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style={{ "max-height": "70vh" }}>
+        <form novalidate onSubmit={submit} class="space-y-6">
           {/* Contact Information Section */}
           <div>
             <SectionHeader

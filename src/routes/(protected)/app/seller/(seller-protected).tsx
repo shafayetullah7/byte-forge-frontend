@@ -1,6 +1,7 @@
-import { createAsync, Navigate } from "@solidjs/router";
-import { Suspense, Show, ErrorBoundary, ParentComponent } from "solid-js";
-import { InlineErrorFallback } from "~/components/errors";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+
+import { Loading, Show, Errored, ParentComponent , createMemo } from "solid-js";
+import { InlineErrorFallback, normalizeBoundaryError } from "~/components/errors";
 import { SubscribeNagModal } from "~/components/seller/SubscribeNagModal";
 import { SellerLayout } from "~/components/layout/dashboard/SellerLayout";
 import { useI18n } from "~/i18n";
@@ -9,8 +10,8 @@ import { getShopStatus } from "~/lib/context/shop-context";
 
 const SellerProtectedLayout: ParentComponent = (props) => {
     const { t } = useI18n();
-    const shopStatus = createAsync(() => getShopStatus(), { deferStream: true });
-    const subscription = createAsync(async () => {
+    const shopStatus = createMemo(() => getShopStatus(), { deferStream: true });
+    const subscription = createMemo(async () => {
         const shop = shopStatus();
         if (!shop) return undefined;
         return getSellerSubscription();
@@ -18,12 +19,12 @@ const SellerProtectedLayout: ParentComponent = (props) => {
 
     return (
         <SellerLayout>
-            <ErrorBoundary
+            <Errored
                 fallback={(error, reset) => (
-                    <InlineErrorFallback error={error} reset={reset} label="seller page" />
+                    <InlineErrorFallback error={normalizeBoundaryError(error())} reset={reset} label="seller page" />
                 )}
             >
-                <Suspense
+                <Loading
                     fallback={
                         <div class="flex justify-center py-20">
                             <div
@@ -36,7 +37,7 @@ const SellerProtectedLayout: ParentComponent = (props) => {
                 >
                     <Show
                         when={shopStatus() !== null}
-                        fallback={<Navigate href="/app/seller/setup-shop" />}
+                        fallback={<RouteRedirect href="/app/seller/setup-shop" />}
                     >
                         <SubscribeNagModal
                             shopStatus={shopStatus()}
@@ -44,8 +45,8 @@ const SellerProtectedLayout: ParentComponent = (props) => {
                         />
                         {props.children}
                     </Show>
-                </Suspense>
-            </ErrorBoundary>
+                </Loading>
+            </Errored>
         </SellerLayout>
     );
 };

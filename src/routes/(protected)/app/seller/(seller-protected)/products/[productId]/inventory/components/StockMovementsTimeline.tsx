@@ -1,3 +1,4 @@
+import type { Translator } from "~/i18n";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { ChevronDownIcon, FilterIcon, XIcon, SpinnerIcon, ClockIcon, ArrowUpIcon, ArrowDownIcon, ArrowsRightLeftIcon } from "~/components/icons";
 import { FilterSelect, fieldLabelClass } from "~/components/ui";
@@ -10,7 +11,7 @@ import type { InventoryMovement } from "~/lib/api/types/seller.types";
 import { INVENTORY_MOVEMENT_TYPE } from "~/lib/api/types/seller.types";
 
 interface StockMovementsTimelineProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   movements: InventoryMovement[] | undefined;
   isLoading: boolean;
   error?: Error | null;
@@ -85,7 +86,7 @@ export default function StockMovementsTimeline(props: StockMovementsTimelineProp
             <span class="w-2 h-2 rounded-full bg-forest-500" />
           </Show>
           <ChevronDownIcon
-            class={`w-3.5 h-3.5 transition-transform ${showFilters() ? "rotate-180" : ""}`}
+            class={["w-3.5 h-3.5 transition-transform", showFilters() ? "rotate-180" : ""]}
           />
         </button>
 
@@ -163,13 +164,13 @@ export default function StockMovementsTimeline(props: StockMovementsTimelineProp
                 <div class="py-3 border-b border-cream-100 dark:border-forest-700/50 last:border-b-0 group hover:bg-cream-50/50 dark:hover:bg-forest-700/20 -mx-2 px-2 rounded-lg transition-colors">
                   <div class="flex items-start gap-3">
                     {/* Icon */}
-                    <div class={`mt-0.5 w-7 h-7 rounded-lg ${typeVariant.bg} flex items-center justify-center flex-shrink-0`}>
+                    <div class={["mt-0.5 w-7 h-7 rounded-lg", typeVariant.bg, "flex items-center justify-center flex-shrink-0"]}>
                       {isPositive ? (
-                        <ArrowDownIcon class={`w-3.5 h-3.5 ${typeVariant.text}`} />
+                        <ArrowDownIcon class={["w-3.5 h-3.5", typeVariant.text]} />
                       ) : isNeutral ? (
-                        <ArrowsRightLeftIcon class={`w-3.5 h-3.5 ${typeVariant.text}`} />
+                        <ArrowsRightLeftIcon class={["w-3.5 h-3.5", typeVariant.text]} />
                       ) : (
-                        <ArrowUpIcon class={`w-3.5 h-3.5 ${typeVariant.text}`} />
+                        <ArrowUpIcon class={["w-3.5 h-3.5", typeVariant.text]} />
                       )}
                     </div>
 
@@ -177,7 +178,7 @@ export default function StockMovementsTimeline(props: StockMovementsTimelineProp
                     <div class="flex-1 min-w-0">
                       <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
-                          <span class={`text-xs font-medium px-2 py-0.5 rounded-full ${typeVariant.bg} ${typeVariant.text} whitespace-nowrap`}>
+                          <span class={["text-xs font-medium px-2 py-0.5 rounded-full", typeVariant.bg, typeVariant.text, "whitespace-nowrap"]}>
                             {getStockMovementTypeLabel(movement.movementType, props.t)}
                           </span>
                           <Show when={movement.variantSku}>
@@ -186,13 +187,11 @@ export default function StockMovementsTimeline(props: StockMovementsTimelineProp
                             </span>
                           </Show>
                         </div>
-                        <span class={`text-sm font-semibold whitespace-nowrap ${
-                          isPositive
+                        <span class={["text-sm font-semibold whitespace-nowrap", isPositive
                             ? "text-forest-600 dark:text-forest-400"
                             : isNeutral
                               ? "text-gray-500 dark:text-gray-400"
-                              : "text-terracotta-600 dark:text-terracotta-400"
-                        }`}>
+                              : "text-terracotta-600 dark:text-terracotta-400"]}>
                           {isPositive ? "+" : ""}{movement.quantityChange}
                         </span>
                       </div>

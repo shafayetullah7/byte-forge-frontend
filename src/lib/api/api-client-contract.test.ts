@@ -24,7 +24,10 @@ describe("storefront API contract", () => {
   });
 
   it("submits checkout with the canonical CSRF header and preserves result data", async () => {
-    const orderGroup = { orderGroupId: "group", orderNumbers: ["order"], totalAmount: "100.00", orders: [] };
+    const orderGroup = {
+      orderGroupId: "group", orderNumbers: ["order"], totalAmount: "100.00",
+      orders: [{ orderId: "id", orderNumber: "order", shopId: "shop", shopName: "Shop", total: "100.00", itemCount: 1 }],
+    };
     const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(json(200, { success: true, data: { orderGroup } }));
     vi.stubGlobal("fetch", mockFetch);
     const input = { addressId: "address", itemIds: ["item"], paymentMethod: "COD" as const };

@@ -1,5 +1,4 @@
-import { Show, For } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Show, For, createMemo } from "solid-js";
 import { LinkButton } from "~/components/ui";
 import { useI18n } from "~/i18n";
 import { listFeaturedShopsForHome } from "~/lib/public-shops/featured-shops-home";
@@ -15,7 +14,7 @@ import {
 
 export function FeaturedShops() {
   const { t } = useI18n();
-  const shops = createAsync(() => listFeaturedShopsForHome(), { deferStream: true });
+  const shops = createMemo(() => listFeaturedShopsForHome(), { deferStream: true });
 
   const headingId = "featured-shops-heading";
 

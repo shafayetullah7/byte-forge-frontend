@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "./pagination.types";
 /**
  * Shop Translation structure (matches backend LocalizedShopDetails.translations)
  */
@@ -131,7 +132,6 @@ export interface InventoryDetail {
   lowStockCount: number;
   outOfStockCount: number;
   variants: VariantInventoryDetail[];
-  stockMovements: InventoryMovement[];
 }
 
 /**
@@ -173,12 +173,7 @@ export interface InventoryMovementFilter {
  */
 export interface InventoryMovementsResponse {
   movements: InventoryMovement[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 /**
@@ -200,7 +195,7 @@ export interface AdjustStockRequest {
   quantityChange: number;
   referenceType?: string;
   referenceId?: string;
-  reason?: string;
+  reason: string;
 }
 
 /**
@@ -216,13 +211,9 @@ export interface MarkDamagedRequest {
  * Generic inventory operation response
  */
 export interface InventoryOperationResponse {
-  success: boolean;
-  message: string;
-  data: {
-    movement: InventoryMovement;
-    newQuantity: number;
-    newReserved: number;
-  };
+  movement: InventoryMovement;
+  newQuantity: number;
+  newReserved: number;
 }
 
 /**
@@ -324,12 +315,7 @@ export interface PlantListResponse {
   success: boolean;
   message: string;
   data: PlantListItem[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 /**
@@ -405,18 +391,6 @@ export interface PlantDetailsInput {
 }
 
 /**
- * Plant variant attributes input (matches backend plantVariantAttributesSchema)
- */
-export interface PlantVariantAttributesInput {
-  growthStage?: string;
-  plantForm?: string;
-  variegation?: string;
-  propagationType?: string;
-  containerType?: string;
-  bundleType?: string;
-}
-
-/**
  * Plant variant input (matches backend productVariantSchema)
  */
 export interface PlantVariantInput {
@@ -429,6 +403,7 @@ export interface PlantVariantInput {
   isActive?: boolean;
   plantAttributes?: PlantVariantAttributesInput;
   mediaIds?: string[];
+  translations: { en: { title?: string }; bn: { title?: string } };
 }
 
 /**
@@ -460,6 +435,11 @@ export interface CreatePlantRequest {
     bn?: CareGuideInput;
   };
 }
+
+/** Catalog updates exclude inventory fields and can reference existing variants. */
+export type UpdatePlantVariantInput = Omit<PlantVariantInput, "inventoryCount" | "trackInventory" | "lowStockThreshold"> & { id?: string };
+
+export type UpdatePlantRequest = Omit<CreatePlantRequest, "variants" | "thumbnailId"> & { thumbnailId?: string; variants: UpdatePlantVariantInput[] };
 
 /**
  * Create plant response (backend returns { id })
@@ -760,12 +740,7 @@ export interface ProductListResponse {
   success: boolean;
   message: string;
   data: ProductListItem[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 /**

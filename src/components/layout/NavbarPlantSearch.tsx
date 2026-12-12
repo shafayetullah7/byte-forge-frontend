@@ -1,11 +1,11 @@
 import {
   createEffect,
   createSignal,
-  onCleanup,
-  onMount,
+  onSettled,
   Show,
 } from "solid-js";
-import { Portal } from "solid-js/web";
+import { MAX_CATALOG_SEARCH_LENGTH } from "~/lib/plants/public-catalog-contract";
+import { Portal } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { MagnifyingGlassIcon } from "../icons";
 import { useI18n } from "~/i18n";
@@ -68,20 +68,21 @@ export function NavbarPlantSearch(props: NavbarPlantSearchProps) {
     if (el) setPanelRect(el.getBoundingClientRect());
   };
 
-  createEffect(() => {
-    if (showPanel() && variant() === "mobile") {
+  createEffect(() => [showPanel(), variant(), anchorEl()] as const, ([open, mode]) => {
+    if (open && mode === "mobile" && typeof window !== "undefined") {
       updatePanelRect();
       const onLayout = () => updatePanelRect();
       window.addEventListener("scroll", onLayout, true);
       window.addEventListener("resize", onLayout);
-      onCleanup(() => {
+      return () => {
         window.removeEventListener("scroll", onLayout, true);
         window.removeEventListener("resize", onLayout);
-      });
+      };
     }
   });
 
-  onMount(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const onPointerDown = (event: PointerEvent) => {
       const root = anchorEl();
       if (!root) return;
@@ -90,7 +91,7 @@ export function NavbarPlantSearch(props: NavbarPlantSearchProps) {
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
-    onCleanup(() => document.removeEventListener("pointerdown", onPointerDown));
+    return () => document.removeEventListener("pointerdown", onPointerDown);
   });
 
   const navigateToCatalog = () => {
@@ -201,6 +202,7 @@ export function NavbarPlantSearch(props: NavbarPlantSearchProps) {
           id={inputId()}
           type="search"
           name="search"
+          maxlength={MAX_CATALOG_SEARCH_LENGTH}
           value={query()}
           onInput={(e) => {
             setSuggestDismissed(false);
@@ -212,7 +214,7 @@ export function NavbarPlantSearch(props: NavbarPlantSearchProps) {
           placeholder={t("landing.nav.searchPlaceholder")}
           class="w-full pl-11 pr-4 py-2.5 rounded-full bg-white dark:bg-forest-800 border border-cream-200 dark:border-forest-700 body-small text-forest-800 dark:text-cream-50 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-forest-500 dark:focus:border-forest-500 focus:ring-2 focus:ring-forest-500/20 transition-standard"
           autocomplete="off"
-          aria-expanded={showPanel()}
+          aria-expanded={showPanel() ? "true" : "false"}
           aria-controls={listboxId()}
           aria-autocomplete="list"
           aria-activedescendant={activeDescendantId()}

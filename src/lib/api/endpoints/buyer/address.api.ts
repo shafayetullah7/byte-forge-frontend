@@ -1,6 +1,9 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
-import { collectAddressPages } from "../../address-pagination";
+import { addressIdSchema, addressListParamsSchema, validateAddressRequest } from "~/lib/addresses/address-contract";
+import { createAddressRequestSchema, updateAddressRequestSchema } from "~/schemas/buyer-address.schema";
+import { calculatePriceBreakdown } from "./checkout.api";
+import { loadAddressList, type AddressPage } from "./address-list";
 import type {
   Address,
   CreateAddressRequest,
@@ -15,28 +18,15 @@ const BASE_PATH = "/api/v1/user/buyer/addresses";
 // ========================
 
 /**
- * Get all addresses for the authenticated user
- * Supports filtering by type (shipping/billing/both)
+ * Get the complete address list unless explicit pagination is requested.
+ * Supports filtering by type (shipping/billing/both).
  */
 export const getAddresses = query(
   async (params?: ListAddressesParams): Promise<Address[]> => {
     "use server";
-    const queryParams: Record<string, string | number | boolean | undefined> = {};
-    if (params) {
-      if (params.page !== undefined) queryParams.page = params.page;
-      if (params.limit !== undefined) queryParams.limit = params.limit;
-      if (params.type !== undefined) queryParams.type = params.type;
-      if (params.sortBy !== undefined) queryParams.sortBy = params.sortBy;
-      if (params.sortOrder !== undefined) queryParams.sortOrder = params.sortOrder;
-    }
-    if (params?.page !== undefined || params?.limit !== undefined) {
-      return fetcher<Address[]>(BASE_PATH, { params: queryParams });
-    }
-    return collectAddressPages<Address>((page, limit) =>
-      fetcher<unknown>(BASE_PATH, {
-        params: { ...queryParams, page, limit },
-        unwrapData: false,
-      }),
+    return loadAddressList((pageParams) =>
+      fetcher<AddressPage>(BASE_PATH, { params: { ...pageParams }, unwrapData: false }),
+      validateAddressRequest(addressListParamsSchema, params ?? {}),
     );
   },
   "buyer-addresses"
@@ -48,7 +38,7 @@ export const getAddresses = query(
 export const getAddressById = query(
   async (id: string): Promise<Address> => {
     "use server";
-    return fetcher<Address>(`${BASE_PATH}/${id}`);
+    return fetcher<Address>(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}`);
   },
   "buyer-address-by-id"
 );
@@ -71,7 +61,9 @@ export const invalidateAddressById = (id: string) =>
 /**
  * Invalidate all address-related caches
  */
-export const invalidateAllAddresses = () => revalidate([getAddresses.key, getAddressById.key]);
+export const invalidateAllAddresses = () => Promise.allSettled([
+  getAddresses.key, getAddressById.key, calculatePriceBreakdown.key,
+].map(key => Promise.resolve().then(() => revalidate(key))));
 
 // ========================
 // Mutation Functions (write)
@@ -82,12 +74,11 @@ export const invalidateAllAddresses = () => revalidate([getAddresses.key, getAdd
  */
 export const createAddress = async (
   data: CreateAddressRequest
-): Promise<Address> => {
-  const result = await fetcher<Address>(BASE_PATH, {
+): Promise<Omit<Address, "city" | "state">> => {
+  const result = await fetcher<Omit<Address, "city" | "state">>(BASE_PATH, {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify(validateAddressRequest(createAddressRequestSchema, data)),
   });
-  invalidateAddresses();
   return result;
 };
 
@@ -97,13 +88,11 @@ export const createAddress = async (
 export const updateAddress = async (
   id: string,
   data: UpdateAddressRequest
-): Promise<Address> => {
-  const result = await fetcher<Address>(`${BASE_PATH}/${id}`, {
+): Promise<Omit<Address, "city" | "state">> => {
+  const result = await fetcher<Omit<Address, "city" | "state">>(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}`, {
     method: "PATCH",
-    body: JSON.stringify(data),
+    body: JSON.stringify(validateAddressRequest(updateAddressRequestSchema, data)),
   });
-  invalidateAddresses();
-  invalidateAddressById(id);
   return result;
 };
 
@@ -111,21 +100,19 @@ export const updateAddress = async (
  * Delete an address
  */
 export const deleteAddress = async (id: string): Promise<void> => {
-  await fetcher<void>(`${BASE_PATH}/${id}`, {
+  await fetcher(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}`, {
     method: "DELETE",
+    responseType: "void",
   });
-  invalidateAddresses();
-  invalidateAddressById(id);
 };
 
 /**
  * Set an address as the default
  */
-export const setDefaultAddress = async (id: string): Promise<Address> => {
-  const result = await fetcher<Address>(`${BASE_PATH}/${id}/default`, {
+export const setDefaultAddress = async (id: string): Promise<Omit<Address, "city" | "state">> => {
+  const result = await fetcher<Omit<Address, "city" | "state">>(`${BASE_PATH}/${validateAddressRequest(addressIdSchema, id)}/default`, {
     method: "PATCH",
   });
-  invalidateAllAddresses();
   return result;
 };
 

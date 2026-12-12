@@ -1,3 +1,6 @@
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
+import { parseStockInteger, MAX_STOCK_QUANTITY, MAX_INVENTORY_REASON_LENGTH } from "~/lib/inventory/inventory-contract";
+import type { Translator } from "~/i18n";
 import { createSignal, createMemo, Show } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
@@ -6,7 +9,7 @@ import Button from "~/components/ui/Button";
 import type { VariantInventoryDetail } from "~/lib/api/types/seller.types";
 
 interface MarkDamagedModalProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   isOpen: boolean;
   onClose: () => void;
   variant: VariantInventoryDetail | null;
@@ -20,15 +23,15 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
   const [error, setError] = createSignal("");
 
   const parsedQuantity = createMemo(() => {
-    const val = parseInt(quantity(), 10);
-    return isNaN(val) ? 0 : val;
+    return parseStockInteger(quantity());
   });
 
   const currentStock = createMemo(() => props.variant?.quantity ?? 0);
   const availableQuantity = createMemo(() => props.variant?.availableQuantity ?? 0);
 
   const isFormValid = createMemo(() =>
-    parsedQuantity() > 0 && parsedQuantity() <= availableQuantity()
+    parsedQuantity() > 0 && parsedQuantity() <= Math.min(availableQuantity(), MAX_STOCK_QUANTITY) &&
+    note().trim().length > 0 && note().trim().length <= MAX_INVENTORY_REASON_LENGTH
   );
 
   const resetForm = () => {
@@ -38,6 +41,7 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
   };
 
   const handleClose = () => {
+    if (props.isSubmitting) return;
     resetForm();
     props.onClose();
   };
@@ -54,11 +58,13 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
         note: note().trim(),
       });
 
-      if (result && !result.success) {
+      if (result?.success) {
+        resetForm();
+      } else if (result && !result.success) {
         setError(result.error?.message || props.t("seller.products.inventoryDetail.damagedModal.failedMessage"));
       }
-    } catch (err: any) {
-      setError(err?.message || props.t("seller.products.inventoryDetail.damagedModal.failedMessage"));
+    } catch (err) {
+      setError(normalizeApiError(err, props.t("seller.products.inventoryDetail.damagedModal.failedMessage")).message || props.t("seller.products.inventoryDetail.damagedModal.failedMessage"));
     }
   };
 
@@ -110,6 +116,7 @@ export default function MarkDamagedModal(props: MarkDamagedModalProps) {
             placeholder={props.t("seller.products.inventoryDetail.damagedModal.reasonPlaceholder")}
             value={note()}
             onInput={(e) => setNote(e.currentTarget.value)}
+            maxLength={MAX_INVENTORY_REASON_LENGTH}
             rows={3}
             required
           />

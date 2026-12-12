@@ -1,5 +1,6 @@
-import { ErrorBoundary, Suspense, Show, For, createMemo } from "solid-js";
-import { A, useParams, useLocation, createAsync, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
+import { normalizeBoundaryError } from "~/components/errors";
+import { Errored, Loading, Show, For, createMemo } from "solid-js";
+import { useParams, useLocation, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { ChevronLeftIcon, ChevronRightIcon, ExclamationCircleIcon, ArrowTopRightOnSquareIcon } from "~/components/icons";
 import { getPlantById } from "~/lib/api/endpoints/seller/plants.api";
 import { useI18n } from "~/i18n";
@@ -16,7 +17,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
   const params = useParams();
   const location = useLocation();
 
-  const plant = createAsync(
+  const plant = createMemo(
     () => getPlantById(params.plantId as string),
     { deferStream: true }
   );
@@ -37,7 +38,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
 
   return (
     <div class="mx-auto max-w-[1400px]">
-      <ErrorBoundary
+      <Errored
         fallback={(error) => (
           <div class="min-h-screen flex items-center justify-center p-6">
             <div class="bg-red-50 border border-red-200 rounded-xl p-8 max-w-md w-full">
@@ -45,7 +46,7 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                 <ExclamationCircleIcon class="w-6 h-6 text-red-600" />
                 <h2 class="text-lg font-semibold text-red-900">{t("seller.products.plantDetail.loadFailed")}</h2>
               </div>
-              <p class="text-sm text-red-700 mb-4">{error.toString()}</p>
+              <p class="text-sm text-red-700 mb-4">{normalizeBoundaryError(error()).toString()}</p>
               <div class="flex gap-2">
                 <button
                   onClick={() => window.location.reload()}
@@ -53,30 +54,30 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                 >
                   {t("seller.products.plantDetail.retry")}
                 </button>
-                <A
+                <a
                   href="/app/seller/products/plants"
                   class="flex-1 px-4 py-2 bg-white border border-red-200 text-red-700 rounded-lg text-sm font-medium hover:bg-red-50 transition-colors text-center"
                 >
                   {t("seller.products.plantDetail.backToPlants")}
-                </A>
+                </a>
               </div>
             </div>
           </div>
         )}
       >
-        <Suspense fallback={<div class="p-6">{t("seller.products.plantDetail.loading")}</div>}>
+        <Loading fallback={<div class="p-6">{t("seller.products.plantDetail.loading")}</div>}>
           <Show when={plant()}>
             {(plantData) => (
               <>
                 <div class="mb-4">
                   <nav class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-3">
-                    <A href="/app/seller" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
+                    <a href="/app/seller" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
                       {t("seller.products.plantDetail.breadcrumb.dashboard")}
-                    </A>
+                    </a>
                     <ChevronRightIcon class="w-4 h-4" />
-                    <A href="/app/seller/products/plants" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
+                    <a href="/app/seller/products/plants" class="hover:text-forest-600 dark:hover:text-forest-400 transition-colors">
                       {t("seller.products.plantDetail.breadcrumb.plants")}
-                    </A>
+                    </a>
                     <ChevronRightIcon class="w-4 h-4" />
                     <span class="text-forest-800 dark:text-cream-50 font-medium truncate">
                       {plantData().translations.en.name || plantData().translations.bn.name}
@@ -84,12 +85,12 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                   </nav>
 
                   <div class="flex items-start gap-3">
-                      <A
+                      <a
                         href="/app/seller/products/plants"
                         class="p-2 rounded-lg hover:bg-cream-100 dark:hover:bg-forest-700 transition-colors flex-shrink-0"
                       >
                         <ChevronLeftIcon class="w-5 h-5 text-gray-600 dark:text-gray-400" />
-                      </A>
+                      </a>
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-3 flex-wrap">
                           <h1 class="text-2xl md:text-3xl font-bold text-forest-800 dark:text-cream-50">
@@ -98,17 +99,17 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                           <Badge variant={getStatusVariant(plantData().status as ProductStatus)}>
                             {getStatusLabel(plantData().status as ProductStatus, t)}
                           </Badge>
-                          <A
+                          <a
                             href={`/app/seller/products/${plantData().id}`}
                             class="inline-flex items-center gap-1 text-xs text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 hover:underline transition-colors"
                           >
                             <ArrowTopRightOnSquareIcon class="w-3.5 h-3.5" />
                             {t("seller.products.plantDetail.ordersAndReviews")}
-                          </A>
+                          </a>
                         </div>
                         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                           {plantData().plantDetails?.scientificName && (
-                            <span>{plantData().plantDetails!.scientificName}</span>
+                            <span>{plantData().plantDetails?.scientificName}</span>
                           )}
                           {plantData().plantDetails?.scientificName && plantData().slug && (
                             <span class="text-gray-400 dark:text-gray-500"> · </span>
@@ -129,16 +130,14 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
                     <nav class="flex gap-0 -mb-px overflow-x-auto">
                       <For each={tabs()}>
                         {(tab) => (
-                          <A
+                          <a
                             href={`/app/seller/products/plants/${plantData().id}/${tab.path}`}
-                            class={`px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                              isActiveTab(tab.path)
+                            class={["px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap", isActiveTab(tab.path)
                                 ? "border-forest-600 text-forest-600 dark:border-forest-400 dark:text-forest-400"
-                                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-forest-300 dark:hover:border-forest-600"
-                            }`}
+                                : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-forest-300 dark:hover:border-forest-600"]}
                           >
                             {tab.label}
-                          </A>
+                          </a>
                         )}
                       </For>
                     </nav>
@@ -149,8 +148,8 @@ export default function PlantDetailLayout(props: RouteSectionProps) {
               </>
             )}
           </Show>
-        </Suspense>
-      </ErrorBoundary>
+        </Loading>
+      </Errored>
     </div>
   );
 }

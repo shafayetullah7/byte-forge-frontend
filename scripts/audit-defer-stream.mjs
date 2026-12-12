@@ -1,69 +1,72 @@
 #!/usr/bin/env node
 /**
- * Audits route-level createAsync() calls for explicit deferStream choices.
- *
- * Pass: deferStream: true | initialValue | // deferStream: intentional | allowlisted file
- *
- * Usage: node scripts/audit-defer-stream.mjs
- * Exit 1 if any route createAsync lacks an explicit choice.
+ * Inspect Solid 2 memo streaming choices in tracked application source.
+ * Syntax alone cannot establish whether a callback returns a promise.
+ * Report explicit options and potential async callbacks without treating
+ * intentional implicit streaming as a failure. Reject legacy createAsync imports.
  */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, basename } from "node:path";
-
-const ROOT = "src/routes";
-const ALLOWLIST = new Set([
-  "PlantReviews.tsx",
-  "PlantWizardPage.tsx",
-  "PlantSectionFieldEditor.tsx",
-]);
-
-function walk(dir, files = []) {
-  for (const ent of readdirSync(dir)) {
-    const p = join(dir, ent);
-    if (statSync(p).isDirectory()) walk(p, files);
-    else if (/\.(tsx|ts)$/.test(ent)) files.push(p);
-  }
-  return files;
-}
-
-function auditFile(file) {
-  const content = readFileSync(file, "utf8");
-  if (!content.includes("createAsync")) return [];
-
-  if (ALLOWLIST.has(basename(file))) return [];
-  if (/\/\/\s*deferStream:\s*intentional/.test(content)) return [];
-
-  const issues = [];
-  const re = /createAsync\s*\(/g;
-  let match;
-
-  while ((match = re.exec(content)) !== null) {
-    const start = match.index;
-    const snippet = content.slice(start, start + 600);
-    const hasDefer = /deferStream\s*:\s*true/.test(snippet);
-    const hasInitial = /initialValue\s*:/.test(snippet);
-
-    if (!hasDefer && !hasInitial) {
-      const line = content.slice(0, start).split("\n").length;
-      const lineText = content.split("\n")[line - 1]?.trim() ?? "";
-      issues.push({ file, line, text: lineText });
+const files = execFileSync("git", ["ls-files", "-z", "--", "src"], { encoding: "utf8" })
+  .split("\0").filter(path => /\.tsx?$/.test(path) && !/\.(test|spec)\.tsx?$|\.d\.ts$/.test(path));
+const report = {
+  files: files.length, memoCalls: 0, explicitDefer: [], explicitInitialValue: [],
+  asyncCallbacksWithoutOptions: [], callbackCallsWithoutOptions: [], legacyImports: [],
+  limitations: ["Syntax inventory only. Direct callback calls can be synchronous; actual SSR behavior requires integration tests."],
+};
+for (const file of files) {
+  const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+  const memos = new Set();
+  const namespaces = new Set();
+  const location = node => ({ file, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1 });
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+    const module = statement.moduleSpecifier.text;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings) && module === "solid-js") namespaces.add(bindings.name.text);
+    if (!ts.isNamedImports(bindings)) continue;
+    for (const specifier of bindings.elements) {
+      const imported = (specifier.propertyName ?? specifier.name).text;
+      if (module === "solid-js" && imported === "createMemo") memos.add(specifier.name.text);
+      if (module === "@solidjs/router" && imported === "createAsync") report.legacyImports.push(location(specifier));
     }
   }
-
-  return issues;
+  function visit(node) {
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const isMemo = (ts.isIdentifier(callee) && memos.has(callee.text)) ||
+        (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) &&
+          namespaces.has(callee.expression.text) && callee.name.text === "createMemo");
+      if (isMemo) {
+        report.memoCalls++;
+        const callback = node.arguments[0];
+        const keys = new Map();
+        for (const arg of node.arguments.slice(1)) {
+          if (!ts.isObjectLiteralExpression(arg)) continue;
+          for (const prop of arg.properties) {
+            if (!ts.isPropertyAssignment(prop) || !(ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name))) continue;
+            keys.set(prop.name.text, prop.initializer.getText(source));
+          }
+        }
+        const entry = location(node);
+        if (keys.has("deferStream")) report.explicitDefer.push({ ...entry, value: keys.get("deferStream") });
+        if (keys.has("initialValue")) report.explicitInitialValue.push(entry);
+        if (!keys.has("deferStream") && !keys.has("initialValue") && callback &&
+          (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+          if (callback.modifiers?.some(mod => mod.kind === ts.SyntaxKind.AsyncKeyword)) report.asyncCallbacksWithoutOptions.push(entry);
+          else if (ts.isCallExpression(callback.body)) report.callbackCallsWithoutOptions.push(entry);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
 }
-
-const allIssues = walk(ROOT).flatMap(auditFile);
-
-if (allIssues.length === 0) {
-  console.log("✓ All route createAsync calls have an explicit deferStream or initialValue choice.");
-  process.exit(0);
+console.log(JSON.stringify(report, null, 2));
+if (report.legacyImports.length) {
+  console.error("Legacy router createAsync imports remain.");
+  process.exitCode = 1;
 }
-
-console.error("Route createAsync calls missing deferStream: true or initialValue:\n");
-for (const issue of allIssues) {
-  console.error(`  ${issue.file}:${issue.line}  ${issue.text}`);
-}
-console.error(`\n${allIssues.length} issue(s). Add deferStream, initialValue, allowlist entry, or // deferStream: intentional`);
-process.exit(1);

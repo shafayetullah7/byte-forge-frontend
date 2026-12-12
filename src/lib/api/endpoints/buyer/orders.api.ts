@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
 import type {
   OrderListResponse,
   OrderFilterParams,
@@ -74,15 +75,16 @@ export const cancelOrder = async (
  * Confirm order delivery (buyer)
  */
 export const confirmDelivery = async (orderId: string): Promise<void> => {
-  await fetcher<null>(`${BASE_PATH}/${orderId}/confirm-delivery`, {
+  await fetcher(`${BASE_PATH}/${orderId}/confirm-delivery`, {
     method: "POST",
+    responseType: "void",
   });
 };
 
 /**
  * Invalidate orders cache
  */
-export const invalidateOrders = () => revalidate(getOrders.keyFor());
+export const invalidateOrders = () => revalidate(getOrders.key);
 
 /**
  * Invalidate order stats cache
@@ -92,13 +94,9 @@ export const invalidateOrdersStats = () => revalidate(getOrdersStats.keyFor());
 /**
  * Invalidate all orders-related caches
  */
-export const invalidateAllOrders = (groupId?: string) => {
-  revalidate(getOrders.keyFor());
-  revalidate(getOrdersStats.keyFor());
-  if (groupId) {
-    revalidate(getOrderGroup.keyFor(groupId));
-  }
-};
+export const invalidateAllOrders = (groupId?: string) => refreshQueryKeys([
+  getOrders.key, getOrdersStats.key, groupId ? getOrderGroup.keyFor(groupId) : getOrderGroup.key,
+]);
 
 /**
  * Orders API endpoints

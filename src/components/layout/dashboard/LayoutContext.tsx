@@ -14,9 +14,9 @@ export const LayoutProvider: ParentComponent = (props) => {
     const toggleSidebar = () => setSidebarOpen(!sidebarOpen());
 
     return (
-        <LayoutContext.Provider value={{ sidebarOpen, setSidebarOpen, toggleSidebar }}>
+        <LayoutContext value={{ sidebarOpen, setSidebarOpen, toggleSidebar }}>
             {props.children}
-        </LayoutContext.Provider>
+        </LayoutContext>
     );
 };
 

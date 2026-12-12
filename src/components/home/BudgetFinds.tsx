@@ -1,5 +1,4 @@
 import { Show, For, createMemo } from "solid-js";
-import { createAsync } from "@solidjs/router";
 import { LinkButton } from "~/components/ui";
 import { useI18n } from "~/i18n";
 import {
@@ -17,12 +16,12 @@ import {
   listBudgetFindPlants,
   listFeaturedPlants,
 } from "~/lib/public-plants/public-plant.service";
-import { PlantCard } from "~/routes/(app)/plants/plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 
 export function BudgetFinds() {
   const { t } = useI18n();
-  const featured = createAsync(() => listFeaturedPlants(), { deferStream: true });
-  const budget = createAsync(() => listBudgetFindPlants(), { deferStream: true });
+  const featured = createMemo(() => listFeaturedPlants(), { deferStream: true });
+  const budget = createMemo(() => listBudgetFindPlants(), { deferStream: true });
 
   const displayItems = createMemo(() => {
     const featuredData = featured()?.data;

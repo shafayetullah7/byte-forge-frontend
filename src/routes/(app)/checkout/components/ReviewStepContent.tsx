@@ -3,10 +3,10 @@ import { createMemo, Show, For } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { Address } from "~/lib/api/types/address.types";
 import type { PriceBreakdown } from "~/lib/api/types/checkout.types";
-import { formatPrice } from "../../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { LeafIcon, ChevronLeftIcon } from "~/components/icons";
 import { Button } from "~/components/ui";
-import { A } from "@solidjs/router";
+
 import { mapShopBreakdownToShopOrderReview } from "../utils/mappings";
 import ShopOrderReview from "./ShopOrderReview";
 
@@ -92,13 +92,13 @@ const ReviewStepContent: Component<ReviewStepContentProps> = (props) => {
 
       {/* Navigation */}
       <div class="flex justify-between items-center pt-4">
-        <A
+        <a
           href="/cart"
           class="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 font-medium transition-colors"
         >
           <ChevronLeftIcon class="w-4 h-4" />
           {t("checkout.backToCart")}
-        </A>
+        </a>
         <div class="flex gap-3">
           <Button
             variant="outline"

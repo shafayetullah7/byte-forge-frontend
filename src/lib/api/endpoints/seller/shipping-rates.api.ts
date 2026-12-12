@@ -1,5 +1,9 @@
 import { query } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { calculatePriceBreakdown } from "../buyer/checkout.api";
+import { getPublicShippingRate } from "../public/shops.api";
+import { shippingRatesRequestSchema, validateShopRequest } from "~/lib/shop/shop-contract";
 import type {
   ShippingRate,
   ShippingRateWithDistrict,
@@ -31,7 +35,12 @@ export const bulkUpdateShippingRates = async (
     "/api/v1/user/seller/shipping-rates/my-shop",
     {
       method: "PUT",
-      body: JSON.stringify(data),
+      body: JSON.stringify(validateShopRequest(shippingRatesRequestSchema, data)),
     }
   );
 };
+
+/** Shipping prices affect both the public rate preview and existing checkout quotes. */
+export const refreshShippingRateCaches = () => refreshQueryKeys([
+  getShippingRates.key, getPublicShippingRate.key, calculatePriceBreakdown.key,
+]);

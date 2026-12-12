@@ -1,5 +1,4 @@
-import { JSX, splitProps } from "solid-js";
-import { A, type AnchorProps } from "@solidjs/router";
+import type { JSX } from "@solidjs/web";
 import {
     buttonBase,
     buttonSizes,
@@ -8,7 +7,7 @@ import {
     type ButtonSize,
 } from "./button-styles";
 
-export interface LinkButtonProps extends AnchorProps {
+export interface LinkButtonProps extends JSX.AnchorHTMLAttributes<HTMLAnchorElement> {
     variant?: ButtonVariant;
     size?: ButtonSize;
     class?: string;
@@ -16,22 +15,19 @@ export interface LinkButtonProps extends AnchorProps {
 }
 
 export default function LinkButton(props: LinkButtonProps) {
-    const [local, others] = splitProps(props, [
-        "variant",
-        "size",
-        "class",
-        "children",
-    ]);
+    const others = () => {
+        const { variant: _variant, size: _size, class: _class, children: _children, ...attributes } = props;
+        return attributes;
+    };
 
-    const variant = () => local.variant || "primary";
-    const size = () => local.size || "md";
+    const variant = () => props.variant || "primary";
+    const size = () => props.size || "md";
 
-    const classes = () => `${buttonBase} ${buttonSizes[size()]} ${buttonVariants[variant()]} ${local.class || ""
-        }`;
+    const classes = () => [buttonBase, buttonSizes[size()], buttonVariants[variant()], props.class];
 
     return (
-        <A class={classes()} {...others}>
-            {local.children}
-        </A>
+        <a class={classes()} {...others()}>
+            {props.children}
+        </a>
     );
 }

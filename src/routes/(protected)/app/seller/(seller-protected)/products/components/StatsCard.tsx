@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { For, type Component } from "solid-js";
 import {
   PackageIcon,
 } from "~/components/icons";
@@ -6,7 +6,7 @@ import {
 function StatsCard(props: {
   label: string;
   value: number;
-  icon: any;
+  icon: Component<{ class?: string }>;
   valueColor: string;
   iconBg: string;
   iconColor: string;
@@ -16,12 +16,12 @@ function StatsCard(props: {
       <div class="flex items-center justify-between">
         <div>
           <p class="text-sm text-gray-500 dark:text-gray-400">{props.label}</p>
-          <p class="text-2xl font-bold mt-1" classList={{
+          <p class={["text-2xl font-bold mt-1", {
             "text-forest-800 dark:text-cream-50": props.valueColor === "default",
             "text-forest-600 dark:text-forest-400": props.valueColor === "forest",
             "text-cream-600 dark:text-cream-400": props.valueColor === "cream",
             "text-terracotta-600 dark:text-terracotta-400": props.valueColor === "terracotta",
-          }}>
+          }]}>
             {props.value}
           </p>
         </div>
@@ -59,7 +59,7 @@ export function TableLoading() {
 export function OverallStatsCard(props: {
   label: string;
   value: number;
-  icon: any;
+  icon: Component<{ class?: string }>;
   valueColor: string;
   iconBg: string;
   iconColor: string;

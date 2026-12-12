@@ -23,9 +23,21 @@ export function PlanSelector(props: PlanSelectorProps) {
   const [loading, setLoading] = createSignal(false);
 
   const selectedPlan = () => props.plans.find((plan) => plan.id === props.selectedPlanId) ?? null;
+  const selectedPlanLabel = () => {
+    const plan = selectedPlan();
+    return plan ? t("seller.subscription.checkout.selectedPlan", plan.name) : t("seller.subscription.checkout.selectPlan");
+  };
+  const checkoutLabel = () => {
+    const plan = selectedPlan();
+    return plan
+      ? t("seller.subscription.checkout.ctaWithPlan", formatPlanPrice(plan.priceBdt, locale()))
+      : t("seller.subscription.checkout.cta");
+  };
 
   const handleCheckout = async () => {
-    if (!props.selectedPlanId) {
+    if (loading()) return;
+    const plan = selectedPlan();
+    if (!plan) {
       setError(t("seller.subscription.checkout.selectPlan"));
       return;
     }
@@ -33,12 +45,16 @@ export function PlanSelector(props: PlanSelectorProps) {
     setLoading(true);
     setError(null);
     try {
-      const result = await checkoutAction({ planId: props.selectedPlanId });
+      const result = await checkoutAction({ planId: plan.id });
       if (result?.success) {
         window.location.href = result.data.url;
         return;
       }
       const message = translateSubscriptionError(t, result?.error, "checkout");
+      setError(message);
+      toaster.error(message);
+    } catch (cause) {
+      const message = translateSubscriptionError(t, cause instanceof Error ? cause.message : null, "checkout");
       setError(message);
       toaster.error(message);
     } finally {
@@ -77,12 +93,11 @@ export function PlanSelector(props: PlanSelectorProps) {
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={selected()}
-                  class={`text-left rounded-2xl border-2 p-5 transition-standard ${
-                    selected()
+                  disabled={loading()}
+                  aria-checked={selected() ? "true" : "false"}
+                  class={["text-left rounded-2xl border-2 p-5 transition-standard", selected()
                       ? "border-forest-500 bg-forest-50 dark:bg-forest-900/30 shadow-sm"
-                      : "border-cream-200 dark:border-forest-700 hover:border-forest-300 dark:hover:border-forest-600"
-                  }`}
+                      : "border-cream-200 dark:border-forest-700 hover:border-forest-300 dark:hover:border-forest-600"]}
                   onClick={() => props.onSelect(plan.id)}
                 >
                   <div class="flex items-start justify-between gap-3">
@@ -93,11 +108,9 @@ export function PlanSelector(props: PlanSelectorProps) {
                       </Show>
                     </div>
                     <span
-                      class={`mt-1 h-5 w-5 rounded-full border-2 flex items-center justify-center ${
-                        selected()
+                      class={["mt-1 h-5 w-5 rounded-full border-2 flex items-center justify-center", selected()
                           ? "border-forest-600 bg-forest-600"
-                          : "border-gray-300 dark:border-gray-600"
-                      }`}
+                          : "border-gray-300 dark:border-gray-600"]}
                       aria-hidden="true"
                     >
                       <Show when={selected()}>
@@ -122,9 +135,7 @@ export function PlanSelector(props: PlanSelectorProps) {
         <div class="mt-6 pt-6 border-t border-cream-200 dark:border-forest-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <p class="text-sm font-medium text-forest-800 dark:text-cream-50">
-              {selectedPlan()
-                ? t("seller.subscription.checkout.selectedPlan", selectedPlan()!.name)
-                : t("seller.subscription.checkout.selectPlan")}
+              {selectedPlanLabel()}
             </p>
             <Show when={selectedPlan()}>
               {(plan) => (
@@ -139,15 +150,10 @@ export function PlanSelector(props: PlanSelectorProps) {
             type="button"
             variant="primary"
             loading={loading()}
-            disabled={!props.selectedPlanId}
+            disabled={loading() || !selectedPlan()}
             onClick={handleCheckout}
           >
-            {selectedPlan()
-              ? t(
-                  "seller.subscription.checkout.ctaWithPlan",
-                  formatPlanPrice(selectedPlan()!.priceBdt, locale()),
-                )
-              : t("seller.subscription.checkout.cta")}
+            {checkoutLabel()}
           </Button>
         </div>
 

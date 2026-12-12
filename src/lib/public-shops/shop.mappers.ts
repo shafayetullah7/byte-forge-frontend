@@ -140,12 +140,7 @@ export function mapPaginatedEnvelope<T, U>(
 ): PaginatedResult<U> {
   return {
     data: envelope.data.map(mapItem),
-    meta: {
-      page: envelope.meta.page,
-      limit: envelope.meta.limit,
-      total: envelope.meta.total,
-      totalPages: envelope.meta.pages,
-    },
+    meta: { ...envelope.meta },
   };
 }
 

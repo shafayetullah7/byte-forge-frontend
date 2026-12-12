@@ -1,7 +1,8 @@
-import { Show } from "solid-js";
-import { A, createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+import { Show, createMemo } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
 import { getArticleDetail } from "~/lib/api/endpoints/public/shops.api";
@@ -18,18 +19,21 @@ export const route = {
 
 export default function ShopArticleDetailPage() {
   const params = useParams<{ slug: string; articleSlug: string }>();
+  return (
+    <Show when={config.articlesEnabled} fallback={<>
+        <Meta name="robots" content="noindex, nofollow" />
+        <RouteRedirect href={`/shops/${params.slug}`} />
+      </>}>
+      <ArticleDetailContent />
+    </Show>
+  );
+}
+
+function ArticleDetailContent() {
+  const params = useParams<{ slug: string; articleSlug: string }>();
   const { t } = useI18n();
 
-  if (!config.articlesEnabled) {
-    return (
-      <>
-        <Meta name="robots" content="noindex, nofollow" />
-        <Navigate href={`/shops/${params.slug}`} />
-      </>
-    );
-  }
-
-  const articleQuery = createAsync(async () => {
+  const articleQuery = createMemo(async () => {
     try {
       const envelope = await getArticleDetail(params.slug, params.articleSlug);
       return mapApiArticle(unwrapSuccess(envelope));
@@ -48,7 +52,7 @@ export default function ShopArticleDetailPage() {
         when={articleQuery()}
         fallback={
           <>
-            <HttpStatusCode code={404} />
+            <NotFoundStatus />
             <Meta name="robots" content="noindex, nofollow" />
             <p class="text-center text-gray-500 py-12">{t("public.shops.detail.articleNotFound")}</p>
           </>
@@ -58,12 +62,12 @@ export default function ShopArticleDetailPage() {
           <>
             <Title>{formatPageTitle(article().title)}</Title>
             <article class="max-w-3xl mx-auto space-y-6">
-              <A
+              <a
                 href={`/shops/${params.slug}/articles`}
                 class="text-sm text-forest-600 dark:text-forest-400 hover:underline"
               >
                 ← {t("public.shops.detail.backToArticles")}
-              </A>
+              </a>
               <Show when={article().coverUrl}>
                 <img
                   src={cloudinaryUrl(article().coverUrl, "hero")}

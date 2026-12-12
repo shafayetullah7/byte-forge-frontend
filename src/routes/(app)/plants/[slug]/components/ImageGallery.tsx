@@ -1,4 +1,4 @@
-import { For, Show, createSignal, createMemo, createEffect, on, type Component } from "solid-js";
+import { For, Show, createSignal, createMemo, createEffect, type Component } from "solid-js";
 import type { PublicPlantMedia } from "~/lib/api/types/public/plants.types";
 import { ChevronLeftIcon, ChevronRightIcon, ImageIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
@@ -17,14 +17,9 @@ const ImageGallery: Component<{
   const { t } = useI18n();
   const [currentIndex, setCurrentIndex] = createSignal(0);
 
-  createEffect(
-    on(
-      () => props.mediaKey,
-      () => {
-        setCurrentIndex(0);
-      }
-    )
-  );
+  createEffect(() => props.mediaKey, () => {
+    setCurrentIndex(0);
+  });
 
   const images = createMemo(() => props.media, { equals: false });
 
@@ -49,15 +44,17 @@ const ImageGallery: Component<{
             </div>
           }
         >
-          <CloudinaryImage
-            url={currentImage()!.url}
-            preset="gallery"
-            alt={props.plantName}
-            responsive
-            placeholder
-            fetchpriority="high"
-            decoding="async"
-          />
+          {(imageUrl) => (
+            <CloudinaryImage
+              url={imageUrl()}
+              preset="gallery"
+              alt={props.plantName}
+              responsive
+              placeholder
+              fetchpriority="high"
+              decoding="async"
+            />
+          )}
         </Show>
 
         <Show when={images().length > 1}>
@@ -91,11 +88,9 @@ const ImageGallery: Component<{
               <button
                 type="button"
                 onClick={() => setCurrentIndex(index())}
-                class={`aspect-square rounded-xl border-2 overflow-hidden transition-all flex items-center justify-center ${
-                  currentIndex() === index()
+                class={["aspect-square rounded-xl border-2 overflow-hidden transition-all flex items-center justify-center", currentIndex() === index()
                     ? "border-forest-500 dark:border-forest-400 shadow-md ring-2 ring-forest-500/20"
-                    : "border-cream-200 dark:border-forest-700 hover:border-forest-400 dark:hover:border-forest-500"
-                }`}
+                    : "border-cream-200 dark:border-forest-700 hover:border-forest-400 dark:hover:border-forest-500"]}
                 aria-label={t("public.plants.detail.goToImage", index() + 1)}
               >
                 {media.url ? (

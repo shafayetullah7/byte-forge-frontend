@@ -1,9 +1,14 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { publicCatalogKeys } from "~/lib/plants/public-catalog-cache";
+import { getProducts, getProductById, getProductSummary, getProductOverview } from "./products.api";
+import { createPlantRequestSchema, updatePlantRequestSchema, plantStatusRequestSchema, validatePlantRequest } from "~/lib/plants/plant-contract";
 import type {
   PlantListResponse,
   PlantFilter,
   CreatePlantRequest,
+  UpdatePlantRequest,
   CreatePlantResponse,
   PlantDetail,
   PlantStatus,
@@ -89,12 +94,15 @@ export const generatePlantDraft = async (
 export const invalidatePlant = (id: string) =>
   revalidate(getPlantById.keyFor(id));
 
-export const invalidatePlants = () => revalidate(getPlants.keyFor());
+export const invalidatePlants = () =>
+  revalidate(getPlants.key);
 
-export const invalidateAllPlantCaches = (id: string) => {
-  invalidatePlants();
-  invalidatePlant(id);
-};
+/** Refresh client projections without turning a committed mutation into a failed write. */
+export const invalidateAllPlantCaches = (id: string) => refreshQueryKeys([
+  getPlants.key, getPlantById.keyFor(id), getProducts.key,
+  getProductById.keyFor(id), getProductSummary.keyFor(id), getProductOverview.keyFor(id),
+  ...publicCatalogKeys(),
+]);
 
 /**
  * Create a new plant
@@ -102,7 +110,7 @@ export const invalidateAllPlantCaches = (id: string) => {
 export const createPlant = async (data: CreatePlantRequest): Promise<CreatePlantResponse> => {
   return fetcher<CreatePlantResponse>("/api/v1/user/seller/plants", {
     method: "POST",
-    body: JSON.stringify(data),
+    body: JSON.stringify(validatePlantRequest(createPlantRequestSchema, data)),
   });
 };
 
@@ -111,11 +119,13 @@ export const createPlant = async (data: CreatePlantRequest): Promise<CreatePlant
  */
 export const updatePlant = async (
   id: string,
-  data: CreatePlantRequest | { status: PlantStatus },
+  data: UpdatePlantRequest | { status: PlantStatus },
 ): Promise<PlantDetail> => {
   return fetcher<PlantDetail>(`/api/v1/user/seller/plants/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(data),
+    body: JSON.stringify("variants" in data
+      ? validatePlantRequest(updatePlantRequestSchema, data)
+      : validatePlantRequest(plantStatusRequestSchema, data)),
   });
 };
 
@@ -128,8 +138,9 @@ export const updatePlantStatus = async (
  * Delete a plant (soft-delete to ARCHIVED)
  */
 export const deletePlant = async (id: string): Promise<void> => {
-  return fetcher<void>(`/api/v1/user/seller/plants/${id}`, {
+  return fetcher(`/api/v1/user/seller/plants/${id}`, {
     method: "DELETE",
+    responseType: "void",
   });
 };
 

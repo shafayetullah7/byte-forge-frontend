@@ -1,8 +1,9 @@
 import { createSignal, type Accessor } from "solid-js";
-import { createStore } from "solid-js/store";
-import { useAction, useSubmission } from "@solidjs/router";
+import { createStore, reconcile } from "solid-js";
+import { useAction } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
+import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { fromPlantDetailToForm, createEmptyForm } from "~/lib/types/plant-form";
 import type { PlantFormState } from "~/lib/types/plant-form";
 import type { PlantDetail } from "~/lib/api/types/seller.types";
@@ -25,56 +26,35 @@ export function usePlantSectionEdit(
   const [errors, setErrors] = createSignal<FormErrors>({});
 
   const saveTrigger = useAction(savePlantSectionAction);
-  const submission = useSubmission(savePlantSectionAction);
+  const [isSaving, setIsSaving] = createSignal(false);
 
-  const startEdit = (sectionId: PlantSectionId) => {
+  const startEdit = (sectionId: PlantSectionId, initialForm?: PlantFormState) => {
+    if (isSaving()) return;
     const data = plant();
     if (!data) return;
     if (editingSectionId() && editingSectionId() !== sectionId) {
-      cancelEdit();
+      resetEdit();
     }
-    setDraftForm(cloneForm(fromPlantDetailToForm(data)));
+    setDraftForm(reconcile(cloneForm(initialForm ?? fromPlantDetailToForm(data))));
     setHasDraft(true);
     setEditingSectionId(sectionId);
     setErrors({});
   };
 
-  const cancelEdit = () => {
+  const resetEdit = () => {
     setEditingSectionId(null);
     setHasDraft(false);
     setErrors({});
   };
 
-  const isEditing = (sectionId: PlantSectionId) => editingSectionId() === sectionId;
-
-  const save = async () => {
-    const sectionId = editingSectionId();
-    if (!sectionId || !hasDraft()) return;
-
-    const validationErrors = validateSection(sectionId, draftForm, t);
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      toaster.error(t("seller.products.plantSection.validationFailed"));
-      return;
-    }
-
-    const result = await saveTrigger({ plantId, sectionId, form: draftForm });
-    if (result?.success) {
-      invalidateAfterSectionSave(plantId, sectionId);
-      cancelEdit();
-      toaster.success(t("seller.products.plantSection.saved"));
-    } else if (result?.success === false && result.error) {
-      const apiErrors = result.error.validationErrors;
-      if (apiErrors?.length) {
-        const mapped: FormErrors = {};
-        for (const e of apiErrors) mapped[e.field] = e.message;
-        setErrors(mapped);
-      }
-      toaster.error(result.error.message || t("seller.products.plantSection.saveFailed"));
-    }
+  const cancelEdit = () => {
+    if (!isSaving()) resetEdit();
   };
 
-  const saveForm = async (sectionId: PlantSectionId, form: PlantFormState) => {
+  const isEditing = (sectionId: PlantSectionId) => editingSectionId() === sectionId;
+
+  const persist = async (sectionId: PlantSectionId, form: PlantFormState, closeEditor: boolean) => {
+    if (isSaving()) return false;
     const validationErrors = validateSection(sectionId, form, t);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -82,24 +62,48 @@ export function usePlantSectionEdit(
       return false;
     }
 
-    const result = await saveTrigger({ plantId, sectionId, form });
-    if (result?.success) {
-      invalidateAfterSectionSave(plantId, sectionId);
-      toaster.success(t("seller.products.plantSection.saved"));
-      return true;
-    }
-
-    if (result?.success === false && result.error) {
-      const apiErrors = result.error.validationErrors;
-      if (apiErrors?.length) {
-        const mapped: FormErrors = {};
-        for (const e of apiErrors) mapped[e.field] = e.message;
-        setErrors(mapped);
+    setIsSaving(true);
+    setErrors({});
+    try {
+      const result = await saveTrigger({ plantId, sectionId, form: cloneForm(form) });
+      if (result?.success) {
+        await invalidateAfterSectionSave(plantId, sectionId);
+        if (closeEditor) resetEdit();
+        toaster.success(t("seller.products.plantSection.saved"));
+        return true;
       }
-      toaster.error(result.error.message || t("seller.products.plantSection.saveFailed"));
+      if (result?.success === false) {
+        if (result.error.code === "SUBSCRIPTION_REQUIRED") {
+          showSubscriptionGateToast(t("seller.subscription.errors.publishRequiresSubscription"), t("seller.subscription.gate.viewSubscription"));
+          return false;
+        }
+        const apiErrors = result.error.validationErrors;
+        if (apiErrors?.length) {
+          const mapped: FormErrors = {};
+          for (const e of apiErrors) mapped[e.field] = e.message;
+          setErrors(mapped);
+        }
+        toaster.error(result.error.message || t("seller.products.plantSection.saveFailed"));
+      } else {
+        toaster.error(t("seller.products.plantSection.saveFailed"));
+      }
+      return false;
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.products.plantSection.saveFailed"));
+      return false;
+    } finally {
+      setIsSaving(false);
     }
-    return false;
   };
+
+  const save = async () => {
+    const sectionId = editingSectionId();
+    if (!sectionId || !hasDraft() || isSaving()) return;
+    await persist(sectionId, draftForm, true);
+  };
+
+  const saveForm = (sectionId: PlantSectionId, form: PlantFormState) =>
+    persist(sectionId, form, false);
 
   return {
     editingSectionId,
@@ -113,6 +117,6 @@ export function usePlantSectionEdit(
     save,
     saveForm,
     isEditing,
-    isSaving: () => submission.pending,
+    isSaving,
   };
 }

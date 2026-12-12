@@ -1,5 +1,5 @@
 import { Component, Show, For, createMemo, createSignal } from "solid-js";
-import { A, useMatch, useLocation } from "@solidjs/router";
+import { useMatch, useLocation } from "@solidjs/router";
 import { ChevronDownIcon } from "~/components/icons";
 
 export interface NavLink {
@@ -91,17 +91,17 @@ const PlainNavItem: Component<{
     });
 
     return (
-        <A
+        <a
             href={props.link.href}
             class={baseClasses()}
-            onClick={props.onClick}
+            onClick={() => props.onClick()}
             aria-current={isActive() ? "page" : undefined}
             target={props.link.openInNewTab ? "_blank" : undefined}
             rel={props.link.openInNewTab ? "noopener noreferrer" : undefined}
         >
             <props.link.icon class={iconClasses()} />
             <span class="whitespace-nowrap">{props.link.label}</span>
-        </A>
+        </a>
     );
 };
 
@@ -124,35 +124,29 @@ const ParentNavItem: Component<{
             : "bg-forest-100 dark:bg-forest-900/40 border-l-4 border-forest-500 text-forest-800 dark:text-sage-400";
     });
 
-    const activeIconStyles = createMemo(() => {
-        return props.brandColor === "terracotta"
-            ? "text-terracotta-600 dark:text-terracotta-400"
-            : "text-forest-600 dark:text-sage-500";
-    });
+    const parentIconClass = () => !isActive()
+        ? "mr-3 shrink-0 h-5 w-5 transition-colors text-forest-600/60 dark:text-forest-400/60 group-hover:text-forest-600 dark:group-hover:text-forest-400"
+        : props.brandColor === "terracotta"
+            ? "mr-3 shrink-0 h-5 w-5 transition-colors text-terracotta-600 dark:text-terracotta-400"
+            : "mr-3 shrink-0 h-5 w-5 transition-colors text-forest-600 dark:text-sage-500";
 
     return (
         <div class="mb-1">
-            <div class={`group flex items-center justify-between rounded-lg transition-standard ${
-                isActive()
+            <div class={["group flex items-center justify-between rounded-lg transition-standard", isActive()
                     ? activeStyles()
-                    : "text-forest-700/80 dark:text-cream-100/80 hover:bg-forest-50 dark:hover:bg-forest-900/30 hover:text-forest-800 dark:hover:text-cream-100"
-            }`}>
+                    : "text-forest-700/80 dark:text-cream-100/80 hover:bg-forest-50 dark:hover:bg-forest-900/30 hover:text-forest-800 dark:hover:text-cream-100"]}>
                 {/* Clickable link area: icon + label */}
-                <A
+                <a
                     href={props.link.href}
                     class="flex items-center min-w-0 flex-1 px-3 py-3 text-sm font-semibold cursor-pointer"
-                    onClick={props.onClick}
+                    onClick={() => props.onClick()}
                     aria-current={isActive() ? "page" : undefined}
                 >
                     <props.link.icon
-                        class={`mr-3 shrink-0 h-5 w-5 transition-colors ${
-                            isActive()
-                                ? activeIconStyles()
-                                : "text-forest-600/60 dark:text-forest-400/60 group-hover:text-forest-600 dark:group-hover:text-forest-400"
-                        }`}
+                        class={parentIconClass()}
                     />
                     <span class="whitespace-nowrap">{props.link.label}</span>
-                </A>
+                </a>
 
                 {/* Chevron toggle button: click only toggles, does not navigate */}
                 <button
@@ -168,14 +162,12 @@ const ParentNavItem: Component<{
                         }
                     }}
                     class="shrink-0 flex items-center justify-center w-8 h-8 mr-1 rounded-md transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                    aria-expanded={props.isExpanded}
+                    aria-expanded={props.isExpanded ? "true" : "false"}
                     aria-haspopup="true"
                     aria-label={`${props.isExpanded ? "Collapse" : "Expand"} ${props.link.label}`}
                 >
                     <ChevronDownIcon
-                        class={`h-4 w-4 transition-transform duration-200 text-forest-500 dark:text-forest-400 ${
-                            props.isExpanded ? "rotate-0" : "-rotate-90"
-                        }`}
+                        class={["h-4 w-4 transition-transform duration-200 text-forest-500 dark:text-forest-400", props.isExpanded ? "rotate-0" : "-rotate-90"]}
                         aria-hidden="true"
                     />
                 </button>
@@ -191,7 +183,7 @@ const ParentNavItem: Component<{
                             <PlainNavItem
                                 link={child}
                                 brandColor={props.brandColor}
-                                onClick={props.onClick}
+                                onClick={() => props.onClick()}
                                 variant="child"
                             />
                         )}
@@ -214,7 +206,7 @@ export const Sidebar: Component<SidebarProps> = (props) => {
         const expanded: Record<string, boolean> = {};
         for (const link of props.config.links) {
             if (!isParentLink(link)) continue;
-            for (const child of link.children!) {
+            for (const child of link.children ?? []) {
                 if (linkMatchesCurrent(child.href, currentPath, currentSearch)) {
                     expanded[getLinkKey(link)] = true;
                     break;
@@ -245,13 +237,12 @@ export const Sidebar: Component<SidebarProps> = (props) => {
                     class="fixed inset-0 z-40 bg-forest-900/60 backdrop-blur-sm md:hidden"
                     onClick={() => props.onClose()}
                     aria-hidden="true"
-                ></div>
+                />
             </Show>
 
             {/* Sidebar Container */}
             <div
-                class={`fixed inset-y-0 left-0 z-50 w-64 sm:w-72 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 transform transition-transform duration-300 ease-in-out will-change-transform md:translate-x-0 md:relative md:inset-auto md:z-auto md:flex md:flex-col md:h-full md:overflow-y-auto md:overscroll-contain ${props.isOpen ? "translate-x-0" : "-translate-x-full"
-                    }`}
+                class={["fixed inset-y-0 left-0 z-50 w-64 sm:w-72 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 transform transition-transform duration-300 ease-in-out will-change-transform md:translate-x-0 md:relative md:inset-auto md:z-auto md:flex md:flex-col md:h-full md:overflow-y-auto md:overscroll-contain", props.isOpen ? "translate-x-0" : "-translate-x-full"]}
             >
                 <div class="h-full flex flex-col">
                     {/* Navigation Links */}

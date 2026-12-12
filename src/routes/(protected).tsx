@@ -1,22 +1,40 @@
-import { createAsync, useLocation } from "@solidjs/router";
-import { ParentComponent, ErrorBoundary, Show } from "solid-js";
+import { useLocation } from "@solidjs/router";
+import { createEffect, ParentComponent, Errored, Show } from "solid-js";
 import { Meta } from "@solidjs/meta";
-import { goToLoginFromLocation } from "~/lib/auth";
-import { requireAuth } from "~/lib/auth/guards";
+import { httpStatus } from "@solidjs/web";
+import { useVerifiedSession, goToLoginFromLocation, getSession } from "~/lib/auth";
 import { ApiError } from "~/lib/api";
 
+/** Prime the session query for client navigation; middleware guards documents. */
+export const route = {
+    preload: () => getSession(),
+};
+
+const ProtectedContent: ParentComponent = (props) => {
+    const user = useVerifiedSession();
+    const location = useLocation();
+
+    // Client-side backup guard (for client-side navigation)
+    createEffect(() => [user(), location.pathname, location.search] as const, ([userData, pathname, search]) => {
+
+        // Don't do anything while loading (undefined state)
+        if (userData === undefined) return;
+
+        // If userData is explicitly null, user is not logged in → OIDC login
+        if (userData === null) {
+            goToLoginFromLocation(pathname, search);
+        }
+    });
+    return <Show when={user()}>{props.children}</Show>;
+};
+
 const ProtectedLayout: ParentComponent = (props) => {
-    const user = createAsync(() => requireAuth(), { deferStream: true });
     const location = useLocation();
     return (
-        <ErrorBoundary
-            fallback={(error, reset) => {
-                // Log error for debugging
-                console.error("[ProtectedLayout ErrorBoundary] Caught error:", error);
-                console.error("[ProtectedLayout ErrorBoundary] Error type:", error?.constructor?.name);
-                console.error("[ProtectedLayout ErrorBoundary] Error stack:", error?.stack);
-
-                // Fix #3: Don't catch Response objects (SSR redirects)
+        <Errored
+            fallback={(readError, reset) => {
+                const error = readError();
+                // Preserve framework redirect control flow; never log raw response details.
                 if (error instanceof Response) {
                     throw error;
                 }
@@ -27,29 +45,21 @@ const ProtectedLayout: ParentComponent = (props) => {
                     return null;
                 }
 
-                // Show error screen for other errors
-                const errorMessage = error instanceof Error
-                    ? error.message
-                    : typeof error === "string"
-                        ? error
-                        : "An unexpected error occurred";
+                const denied = error instanceof ApiError && error.statusCode === 403;
+                const unavailable = error instanceof ApiError && error.statusCode === 503;
+                httpStatus(denied ? 403 : unavailable ? 503 : 500);
 
                 return (
                     <div class="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-forest-900">
                         <div class="text-center p-8 max-w-lg">
                             <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                                Something went wrong
+                                {denied ? "Access denied" : unavailable ? "Service temporarily unavailable" : "Something went wrong"}
                             </h1>
                             <p class="text-gray-600 dark:text-gray-400 mb-6">
-                                {errorMessage}
+                                {denied ? "This account cannot access the requested page." : "Please try again."}
                             </p>
-                            <div class="mb-6 p-4 bg-gray-100 dark:bg-forest-800 rounded-lg text-left overflow-auto max-h-64">
-                                <p class="text-xs font-mono text-gray-700 dark:text-gray-300 break-all whitespace-pre-wrap">
-                                    {error?.stack || JSON.stringify(error, null, 2)}
-                                </p>
-                            </div>
                             <button
-                                onClick={reset}
+                                onClick={() => { if (unavailable) window.location.reload(); else reset(); }}
                                 class="px-4 py-2 bg-terracotta-600 text-white rounded-lg hover:bg-terracotta-700 transition-colors"
                             >
                                 Try again
@@ -60,8 +70,8 @@ const ProtectedLayout: ParentComponent = (props) => {
             }}
         >
             <Meta name="robots" content="noindex, nofollow" />
-            <Show when={user()}>{props.children}</Show>
-        </ErrorBoundary>
+            <ProtectedContent>{props.children}</ProtectedContent>
+        </Errored>
     );
 };
 

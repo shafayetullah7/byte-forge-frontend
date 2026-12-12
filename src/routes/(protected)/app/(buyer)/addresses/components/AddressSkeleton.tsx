@@ -1,9 +1,10 @@
-import { Component } from "solid-js";
+import { For, type Component } from "solid-js";
 
 const AddressSkeleton: Component = () => {
     return (
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 3 }).map(() => (
+            <For each={Array.from({ length: 3 })} keyed={false}>
+                {() => (
                 <div class="bg-white dark:bg-forest-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 animate-pulse">
                     <div class="flex items-center justify-between mb-4">
                         <div class="flex items-center gap-2">
@@ -19,7 +20,8 @@ const AddressSkeleton: Component = () => {
                     </div>
                     <div class="h-10 rounded bg-gray-200 dark:bg-gray-700" />
                 </div>
-            ))}
+                )}
+            </For>
         </div>
     );
 };

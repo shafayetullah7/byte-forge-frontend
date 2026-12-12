@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+import { For } from "solid-js";
 import {
   ShieldCheckIcon,
   CheckCircleIcon,
@@ -52,7 +52,8 @@ export function TrustBar() {
     >
       <div class="max-w-7xl mx-auto px-4 py-6">
         <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {trustItems.map((item) => {
+          <For each={trustItems}>
+            {(item) => {
             const Icon = item.icon;
             const content = (
               <>
@@ -73,18 +74,19 @@ export function TrustBar() {
             return (
               <div class="flex items-center gap-3 justify-center md:justify-start">
                 {item.href ? (
-                  <A
+                  <a
                     href={item.href}
                     class="flex items-center gap-3 hover:opacity-90 transition-standard focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded-lg"
                   >
                     {content}
-                  </A>
+                  </a>
                 ) : (
                   content
                 )}
               </div>
             );
-          })}
+            }}
+          </For>
         </div>
       </div>
     </section>

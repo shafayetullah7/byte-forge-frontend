@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+const optionalDescription = z
+  .string()
+  .min(10, "message.validation.shop.descriptionMin")
+  .max(2000, "message.validation.maxLength")
+  .optional()
+  .or(z.literal(""));
+
+const optionalHexColor = z
+  .string()
+  .regex(/^#[0-9A-Fa-f]{6}$/, "message.validation.invalidHexColor")
+  .optional()
+  .or(z.literal(""));
+
+
 const optionalText = (max: number) =>
   z.string().max(max, "message.validation.maxLength").optional().or(z.literal(""));
 
@@ -15,12 +29,7 @@ export const shopInfoSchema = z.object({
     .string()
     .min(1, "message.validation.notEmpty")
     .max(255, "message.validation.maxLength"),
-  descriptionEn: z
-    .string()
-    .min(10, "message.validation.shop.descriptionMin")
-    .max(2000, "message.validation.maxLength")
-    .optional()
-    .or(z.literal("")),
+  descriptionEn: optionalDescription,
   businessHoursEn: z
     .string()
     .max(500, "message.validation.maxLength")
@@ -29,31 +38,14 @@ export const shopInfoSchema = z.object({
     .string()
     .min(1, "message.validation.notEmpty")
     .max(255, "message.validation.maxLength"),
-  descriptionBn: z
-    .string()
-    .min(10, "message.validation.shop.descriptionMin")
-    .max(2000, "message.validation.maxLength")
-    .optional()
-    .or(z.literal("")),
+  descriptionBn: optionalDescription,
   businessHoursBn: z
     .string()
     .max(500, "message.validation.maxLength")
     .optional(),
-  primaryColor: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "message.validation.invalidHexColor")
-    .optional()
-    .or(z.literal("")),
-  secondaryColor: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "message.validation.invalidHexColor")
-    .optional()
-    .or(z.literal("")),
-  accentColor: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "message.validation.invalidHexColor")
-    .optional()
-    .or(z.literal("")),
+  primaryColor: optionalHexColor,
+  secondaryColor: optionalHexColor,
+  accentColor: optionalHexColor,
 });
 
 export type ShopInfoFormData = z.infer<typeof shopInfoSchema>;

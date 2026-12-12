@@ -55,19 +55,23 @@ export function formatTotal(total: string): string {
   return `\u09f3${parseFloat(total).toFixed(2)}`;
 }
 
-export function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+export { formatDate } from "~/lib/utils/date-format";
 
 export function getOrderItemsPreview(items: { productName: string }[]): string {
   if (items.length === 0) return "";
   if (items.length === 1) return items[0].productName;
   return items.slice(0, 2).map((i) => i.productName).join(", ") + (items.length > 2 ? ` +${items.length - 2}` : "");
+}
+
+export function readOrderSearchParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+export function parseOrderPage(value: string | string[] | undefined): number {
+  const raw = readOrderSearchParam(value);
+  if (!/^\d+$/.test(raw)) return 1;
+  const page = Number(raw);
+  return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }
 
 export function buildFilterParams(params: {
@@ -82,8 +86,8 @@ export function buildFilterParams(params: {
     limit: params.limit,
     sortBy: "createdAt",
     sortOrder: "desc",
-    orderStatus: (params.statusFilter || undefined) as OrderFilterParams["orderStatus"],
-    paymentStatus: (params.paymentFilter || undefined) as OrderFilterParams["paymentStatus"],
-    search: (params.searchQuery || undefined) as OrderFilterParams["search"],
+    orderStatus: params.statusFilter || undefined,
+    paymentStatus: params.paymentFilter || undefined,
+    search: params.searchQuery || undefined,
   };
 }

@@ -1,12 +1,15 @@
 import { parseCommaSeparatedSlugs } from "~/lib/config/founding-shops";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:3005";
+const registerUrl = import.meta.env.VITE_APONIKA_REGISTER_URL || "http://localhost:3011/register";
+
 /**
  * Global Application Configuration
  * Bridges environment variables from .env to the rest of the application.
  */
 export const config = {
   api: {
-    baseUrl: import.meta.env.VITE_API_BASE_URL || "http://localhost:3005",
+    baseUrl: apiBaseUrl,
     timeout: {
       client: Number(import.meta.env.VITE_CLIENT_TIMEOUT) || 30000,
       server: Number(import.meta.env.VITE_SERVER_TIMEOUT) || 10000,
@@ -17,18 +20,13 @@ export const config = {
     loginUrl: "/login",
     /** External Aponika account registration (OIDC IdP) */
     get registerUrl(): string {
-      return (
-        import.meta.env.VITE_APONIKA_REGISTER_URL ||
-        "http://localhost:3011/register"
-      );
+      return registerUrl;
     },
     oidcLoginEnabled: import.meta.env.VITE_OIDC_LOGIN_ENABLED !== "false",
-    aponikaRegisterUrl:
-      import.meta.env.VITE_APONIKA_REGISTER_URL ||
-      "http://localhost:3011/register",
+    aponikaRegisterUrl: registerUrl,
     /** API-owned OIDC login — sets bfAccessToken on the API host */
     get oidcLoginUrl(): string {
-      const base = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3005").replace(
+      const base = apiBaseUrl.replace(
         /\/$/,
         "",
       );

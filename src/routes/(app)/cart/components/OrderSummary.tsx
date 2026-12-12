@@ -1,18 +1,17 @@
 import type { Component } from "solid-js";
-import { createSignal, createMemo, Show, createEffect, onCleanup } from "solid-js";
+import { createSignal, createMemo, Show, createEffect } from "solid-js";
 import { useI18n } from "~/i18n";
 import type { CartItem } from "~/lib/api/types/cart.types";
-import { formatPrice } from "../../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { Button } from "~/components/ui";
-import { toaster } from "~/components/ui/Toast";
+import { useNavigate } from "@solidjs/router";
+import { buildCheckoutPath } from "~/lib/cart/cart-contract";
 import { getPublicShippingRate } from "~/lib/api/endpoints/public/shops.api";
-import { A } from "@solidjs/router";
+
 import {
-  TagIcon,
   ShieldCheckIcon,
   PackageIcon,
   SparklesIcon,
-  CheckCircleIcon,
 } from "~/components/icons";
 
 const OrderSummary: Component<{
@@ -20,8 +19,7 @@ const OrderSummary: Component<{
   deliveryDistrictId?: string | null;
 }> = (props) => {
   const { t } = useI18n();
-  const [promoCode, setPromoCode] = createSignal("");
-  const [promoApplied, setPromoApplied] = createSignal(false);
+  const navigate = useNavigate();
 
   // Group items by shopId
   const shopGroups = createMemo(() => {
@@ -38,9 +36,7 @@ const OrderSummary: Component<{
     props.items.reduce((sum, item) => sum + parseFloat(item.lineTotal), 0)
   );
 
-  const discount = createMemo(() =>
-    promoApplied() ? Math.round(subtotal() * 0.1) : 0
-  );
+
 
   // Shipping rates cache: shopId -> cost
   const [shippingRates, setShippingRates] = createSignal<
@@ -49,11 +45,8 @@ const OrderSummary: Component<{
   const [shippingLoading, setShippingLoading] = createSignal(false);
 
   // Fetch shipping rates when district changes
-  createEffect(() => {
-    const districtId = props.deliveryDistrictId;
-    const shopIds = [...shopGroups().keys()];
+  createEffect(() => [props.deliveryDistrictId, [...shopGroups().keys()]] as const, ([districtId, shopIds]) => {
     let cancelled = false;
-    onCleanup(() => { cancelled = true; });
 
     if (!districtId || shopIds.length === 0) {
       setShippingRates(new Map());
@@ -81,6 +74,7 @@ const OrderSummary: Component<{
         setShippingLoading(false);
       }
     })();
+    return () => { cancelled = true; };
   });
 
   const totalShipping = createMemo(() => {
@@ -95,63 +89,13 @@ const OrderSummary: Component<{
     return shippingRates().size > 0;
   });
 
-  const total = createMemo(() => subtotal() - discount() + totalShipping());
+  const total = createMemo(() => subtotal() + totalShipping());
 
   return (
     <div class="bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 p-6 shadow-sm sticky top-24">
       <h2 class="text-lg font-bold text-forest-800 dark:text-cream-50 mb-4">
         {t("cart.orderSummary")}
       </h2>
-
-      {/* Promo Code */}
-      <div class="mb-5">
-        <Show
-          when={promoApplied()}
-          fallback={
-            <div class="flex gap-2">
-              <input
-                type="text"
-                value={promoCode()}
-                onInput={(e) => setPromoCode(e.currentTarget.value)}
-                placeholder={t("cart.promoPlaceholder")}
-                class="flex-1 px-3 py-2.5 rounded-lg border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-900 text-forest-800 dark:text-cream-50 text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:border-forest-500 dark:focus:border-forest-400 focus:ring-1 focus:ring-forest-500 dark:focus:ring-forest-400 transition-colors"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (promoCode().trim()) {
-                    setPromoApplied(true);
-                    toaster.success(t("cart.promoApplied"));
-                  }
-                }}
-                disabled={!promoCode().trim()}
-              >
-                {t("cart.apply")}
-              </Button>
-            </div>
-          }
-        >
-          <div class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-forest-50 dark:bg-forest-700/40 border border-forest-200 dark:border-forest-600">
-            <div class="flex items-center gap-2">
-              <TagIcon class="w-4 h-4 text-forest-600 dark:text-forest-400" />
-              <span class="text-sm font-medium text-forest-700 dark:text-forest-300">
-                SAVE10
-              </span>
-              <CheckCircleIcon class="w-4 h-4 text-forest-500" />
-            </div>
-            <button
-              onClick={() => {
-                setPromoApplied(false);
-                setPromoCode("");
-              }}
-              class="text-xs text-terracotta-600 dark:text-terracotta-400 hover:underline"
-            >
-              {t("cart.remove")}
-            </button>
-          </div>
-        </Show>
-      </div>
 
       {/* Price Breakdown */}
       <div class="space-y-3 text-sm">
@@ -162,12 +106,6 @@ const OrderSummary: Component<{
           </span>
         </div>
 
-        <Show when={discount() > 0}>
-          <div class="flex justify-between text-forest-600 dark:text-forest-400">
-            <span>{t("cart.discount")}</span>
-            <span class="font-medium">-{formatPrice(discount())}</span>
-          </div>
-        </Show>
 
         <div class="flex justify-between text-gray-600 dark:text-gray-400">
           <span>{t("cart.shipping")}</span>
@@ -218,8 +156,8 @@ const OrderSummary: Component<{
 
       {/* Checkout Button */}
       <div class="mt-5">
-        <A href="/checkout">
-          <Button
+        <Button
+            onClick={() => navigate(buildCheckoutPath(props.items))}
             variant="primary"
             size="lg"
             class="w-full"
@@ -228,8 +166,7 @@ const OrderSummary: Component<{
             {props.items.length > 0
               ? t("cart.checkout", { count: props.items.length })
               : t("cart.selectItems")}
-          </Button>
-        </A>
+        </Button>
       </div>
 
       {/* Trust Badges */}
@@ -255,12 +192,12 @@ const OrderSummary: Component<{
       </div>
 
       <div class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-center">
-        <A href="/help/shipping-and-returns" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
+        <a href="/help/shipping-and-returns" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
           {t("cart.policyLinks")}
-        </A>
-        <A href="/help/cod" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
+        </a>
+        <a href="/help/cod" class="text-xs text-forest-600 dark:text-forest-400 hover:underline">
           {t("cart.codPolicy")}
-        </A>
+        </a>
       </div>
     </div>
   );

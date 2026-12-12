@@ -31,7 +31,7 @@ export const adminApi = {
      */
     getAll: async (filter?: CategoryFilter): Promise<TreeCategory[]> => {
       return fetcher<TreeCategory[]>("/api/v1/admin/tree-categories", {
-        params: filter as any,
+        params: filter ? { ...filter } : undefined,
       });
     },
 
@@ -56,8 +56,9 @@ export const adminApi = {
      * Delete (soft delete) category
      */
     delete: async (id: string): Promise<void> => {
-      return fetcher<void>(`/api/v1/admin/tree-categories/${id}`, {
+      return fetcher(`/api/v1/admin/tree-categories/${id}`, {
         method: "DELETE",
+        responseType: "void",
       });
     },
   },

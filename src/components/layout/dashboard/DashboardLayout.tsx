@@ -1,4 +1,5 @@
-import { Component, JSX } from "solid-js";
+import { Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { Sidebar, SidebarConfig } from "./Sidebar";
 import { useLayout } from "./LayoutContext";
 

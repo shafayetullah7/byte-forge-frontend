@@ -40,7 +40,7 @@ export function ContentModerationBanner(props: {
   return (
     <div class="space-y-3">
       <div class="flex flex-wrap items-center gap-3">
-        <span class={`px-2.5 py-1 rounded-full text-xs font-semibold ${badgeStyle()}`}>
+        <span class={["px-2.5 py-1 rounded-full text-xs font-semibold", badgeStyle()]}>
           {statusLabel()}
         </span>
         <Show when={props.moderationStatus === "DRAFT"}>

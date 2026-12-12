@@ -1,28 +1,21 @@
 import {
   Component,
   Show,
-  Suspense,
-  createEffect,
+  Loading,
   createMemo,
   createSignal,
 } from "solid-js";
-import {
-  A,
-  createAsync,
-  useAction,
-  useParams,
-  useSearchParams,
-  useSubmission,
-} from "@solidjs/router";
+import { useAction, useParams, useSearchParams } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { ShipmentTrackingCard } from "~/components/orders";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { toaster } from "~/components/ui/Toast";
-import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
+import { isSubscriptionFulfillmentDisabledReason, showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
 import { PackageIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
-import { getSellerOrder } from "~/lib/api/endpoints/seller/orders.api";
+import { getSellerOrder, invalidateAllSellerOrderCaches } from "~/lib/api/endpoints/seller/orders.api";
 import { getOrderStatusLabel } from "~/lib/orders/order-display.utils";
+import { toEstimatedDeliveryTimestamp } from "~/lib/orders/seller-order-contract";
 import { buildSellerOrdersListHref } from "~/lib/orders/seller-order.utils";
 import type { SellerOrderActionDescriptor } from "~/lib/api/types/seller-orders.types";
 import { OrderTimeline } from "~/routes/(protected)/app/(buyer)/orders/[id]/components/OrderTimeline";
@@ -31,6 +24,7 @@ import {
   cancelSellerOrderAction,
   shipSellerOrderAction,
   updateSellerOrderStatusAction,
+  type SellerOrderMutationResult,
 } from "./actions";
 import { SellerOrderActionBar } from "./components/SellerOrderActionBar";
 import { SellerOrderCancelledBanner } from "./components/SellerOrderCancelledBanner";
@@ -59,7 +53,7 @@ const SellerOrderDetailPage: Component = () => {
     return typeof value === "string" ? value : null;
   };
 
-  const order = createAsync(() => getSellerOrder(params.orderId), { deferStream: true });
+  const order = createMemo(() => getSellerOrder(params.orderId), { deferStream: true });
 
   const [shipCarrier, setShipCarrier] = createSignal("");
   const [shipTracking, setShipTracking] = createSignal("");
@@ -72,20 +66,13 @@ const SellerOrderDetailPage: Component = () => {
     null,
   );
 
+  const [confirmationRevision, setConfirmationRevision] = createSignal<{ orderId: string; updatedAt: string } | null>(null);
+
   const updateStatusTrigger = useAction(updateSellerOrderStatusAction);
   const shipTrigger = useAction(shipSellerOrderAction);
   const cancelTrigger = useAction(cancelSellerOrderAction);
 
-  const updateStatusSubmission = useSubmission(updateSellerOrderStatusAction);
-  const shipSubmission = useSubmission(shipSellerOrderAction);
-  const cancelSubmission = useSubmission(cancelSellerOrderAction);
-
-  const isPending = createMemo(
-    () =>
-      updateStatusSubmission.pending === true ||
-      shipSubmission.pending === true ||
-      cancelSubmission.pending === true,
-  );
+  const [isPending, setIsPending] = createSignal(false);
 
   const timelineEvents = createMemo(() => {
     const current = order();
@@ -96,12 +83,13 @@ const SellerOrderDetailPage: Component = () => {
   });
 
   const handleMutationResult = (
-    result:
-      | { success: boolean; stale?: boolean; error?: { message: string; code?: string } }
-      | undefined,
+    result: SellerOrderMutationResult | undefined,
     successMessage: string,
   ) => {
-    if (!result) return;
+    if (!result) {
+      toaster.error(t("seller.orders.actionFailed"));
+      return;
+    }
     if (result.success) {
       toaster.success(successMessage);
       setConfirmAction(null);
@@ -110,10 +98,12 @@ const SellerOrderDetailPage: Component = () => {
       setShipTracking("");
       setShipEstimatedDelivery("");
       setShipNotes("");
+      setShipMethod("COURIER");
       setRejectReason("");
       return;
     }
     if (result.stale) {
+      setConfirmAction(null);
       toaster.warning(t("seller.orders.detailPage.staleConflict"));
       return;
     }
@@ -127,56 +117,78 @@ const SellerOrderDetailPage: Component = () => {
     toaster.error(result.error?.message ?? t("seller.orders.actionFailed"));
   };
 
-  createEffect(() => {
-    handleMutationResult(updateStatusSubmission.result, t("seller.orders.toast.updated"));
-  });
-
-  createEffect(() => {
-    handleMutationResult(shipSubmission.result, t("seller.orders.toast.shipped"));
-  });
-
-  createEffect(() => {
-    handleMutationResult(cancelSubmission.result, t("seller.orders.toast.cancelled"));
-  });
+  const runMutation = async (
+    mutation: () => Promise<SellerOrderMutationResult | undefined>,
+    successMessage: string,
+  ) => {
+    if (isPending()) return;
+    setIsPending(true);
+    try {
+      const orderId = order()?.id;
+      const result = await mutation();
+      if (orderId && (result?.success || (result?.success === false && result.stale))) {
+        await invalidateAllSellerOrderCaches(orderId);
+      }
+      handleMutationResult(result, successMessage);
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.orders.actionFailed"));
+    } finally {
+      setIsPending(false);
+    }
+  };
 
   const runStatusAction = (action: SellerOrderActionDescriptor) => {
+    if (isPending()) return;
     const current = order();
-    if (!current?.updatedAt || !action.targetStatus) return;
-    updateStatusTrigger({
-      orderId: current.id,
-      status: action.targetStatus,
-      expectedUpdatedAt: current.updatedAt,
-    });
+    const status = action.targetStatus;
+    if (!current?.updatedAt || !status || current.isReadOnly) return;
+    if (!current.availableActions.some(entry => entry.key === action.key && entry.endpoint === "status" && entry.targetStatus === status && !entry.disabled)) return;
+    const expectedUpdatedAt = current.updatedAt;
+    return runMutation(
+      () => updateStatusTrigger({
+        orderId: current.id,
+        status,
+        expectedUpdatedAt,
+      }),
+      t("seller.orders.toast.updated"),
+    );
   };
 
   const runShip = () => {
+    if (isPending()) return;
     const current = order();
-    if (!current?.updatedAt) return;
-    shipTrigger({
+    if (!current?.updatedAt || current.isReadOnly || !current.availableActions.some(action => action.key === "SHIP" && !action.disabled)) return;
+    const input = {
       orderId: current.id,
-      carrier: shipCarrier() || undefined,
-      trackingNumber: shipTracking() || undefined,
+      carrier: shipMethod() === "COURIER" ? shipCarrier().trim() || undefined : undefined,
+      trackingNumber: shipMethod() === "COURIER" ? shipTracking().trim() || undefined : undefined,
       shippingMethod: shipMethod(),
-      estimatedDelivery: shipEstimatedDelivery() || undefined,
       notes: shipNotes() || undefined,
       expectedUpdatedAt: current.updatedAt,
-    });
+    };
+    const deliveryDate = shipEstimatedDelivery();
+    return runMutation(() => shipTrigger({ ...input, estimatedDelivery: toEstimatedDeliveryTimestamp(deliveryDate) }), t("seller.orders.toast.shipped"));
   };
 
   const runCancel = (reason?: string) => {
+    if (isPending()) return;
     const current = order();
     const finalReason = (reason ?? cancelReason()).trim();
-    if (!current?.updatedAt || !finalReason) return;
-    cancelTrigger({
+    if (!current?.updatedAt || !finalReason || current.isReadOnly || !current.availableActions.some(action => (action.key === "CANCEL" || action.key === "REJECT") && !action.disabled)) return;
+    const input = {
       orderId: current.id,
       reason: finalReason,
       expectedUpdatedAt: current.updatedAt,
-    });
+    };
+    return runMutation(() => cancelTrigger(input), t("seller.orders.toast.cancelled"));
   };
 
   const handleAction = (action: SellerOrderActionDescriptor) => {
+    if (isPending()) return;
     if (action.disabled) {
-      if (action.disabledReason) {
+      if (isSubscriptionFulfillmentDisabledReason(action.disabledReason)) {
+        showSubscriptionGateToast(t("seller.subscription.errors.fulfillmentRequired"), t("seller.subscription.gate.viewSubscription"));
+      } else if (action.disabledReason) {
         toaster.error(action.disabledReason);
       }
       return;
@@ -191,6 +203,9 @@ const SellerOrderDetailPage: Component = () => {
     }
 
     if (action.requiresConfirmation) {
+      const current = order();
+      if (!current?.updatedAt) return;
+      setConfirmationRevision({ orderId: current.id, updatedAt: current.updatedAt });
       setConfirmAction(action);
       return;
     }
@@ -211,8 +226,17 @@ const SellerOrderDetailPage: Component = () => {
   };
 
   const confirmPendingAction = () => {
+    if (isPending()) return;
     const action = confirmAction();
     if (!action) return;
+    const current = order();
+    const revision = confirmationRevision();
+    if (!current || !revision || current.id !== revision.orderId || current.updatedAt !== revision.updatedAt ||
+      current.isReadOnly || !current.availableActions.some(entry => entry.key === action.key && entry.endpoint === action.endpoint && entry.targetStatus === action.targetStatus && !entry.disabled)) {
+      setConfirmAction(null);
+      toaster.warning(t("seller.orders.detailPage.staleConflict"));
+      return;
+    }
 
     if (action.key === "CANCEL") {
       runCancel();
@@ -266,7 +290,7 @@ const SellerOrderDetailPage: Component = () => {
         />
       )}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="flex items-center justify-center py-12">
             <div class="animate-spin w-8 h-8 border-4 border-forest-600 border-t-transparent rounded-full" />
@@ -286,12 +310,12 @@ const SellerOrderDetailPage: Component = () => {
               <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
                 {t("seller.orders.detailPage.notFoundDescription")}
               </p>
-              <A
+              <a
                 href={buildSellerOrdersListHref(returnTo())}
                 class="inline-flex px-4 py-2 rounded-xl bg-forest-600 text-white text-sm font-semibold"
               >
                 {t("seller.orders.detailPage.backToOrders")}
-              </A>
+              </a>
             </div>
           }
         >
@@ -446,18 +470,20 @@ const SellerOrderDetailPage: Component = () => {
 
               <ConfirmDialog
                 isOpen={confirmAction() !== null}
-                onClose={() => setConfirmAction(null)}
+                onClose={() => { if (!isPending()) setConfirmAction(null); }}
                 onConfirm={confirmPendingAction}
+                loading={isPending()}
+                closeOnConfirm={false}
                 title={t("seller.orders.detailPage.confirmTitle")}
                 description={confirmDescription()}
                 confirmLabel={t("seller.orders.detailPage.confirmButton")}
                 cancelLabel={t("common.cancel")}
-                variant={confirmAction()?.key === "CANCEL" ? "danger" : "default"}
+                variant={confirmAction()?.endpoint === "cancel" ? "danger" : "default"}
               />
             </div>
           )}
         </Show>
-      </Suspense>
+      </Loading>
     </SafeErrorBoundary>
   );
 };

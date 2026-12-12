@@ -40,28 +40,7 @@ export interface ApiErrorResponse {
   details?: string;
 }
 
-/**
- * Pagination query parameters
- */
-export interface PaginationParams {
-  page?: number;
-  limit?: number;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
-}
-
-/**
- * Paginated response structure
- */
-export interface PaginatedResponse<T> {
-  data: T[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
-}
+export type { PaginationMeta, PaginationParams, PaginatedResponse, PaginatedEnvelope } from "./pagination.types";
 
 /**
  * Custom API Error class

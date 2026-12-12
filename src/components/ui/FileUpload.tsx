@@ -1,5 +1,6 @@
-import { Component, Show, createSignal } from "solid-js";
+import { Component, Show, createSignal, onCleanup } from "solid-js";
 import { fieldLabel, fieldRequiredMark } from "./field-styles";
+import { safeMediaUrl } from "~/lib/media/safe-url";
 
 export interface FileUploadProps {
     preview?: string | null;
@@ -81,8 +82,19 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
     const [localPreview, setLocalPreview] = createSignal<string | null>(null);
     let fileInputRef: HTMLInputElement | undefined;
 
-    const previewUrl = () => props.preview ?? localPreview();
-    const hasFile = () => !!(props.preview || props.fileName || localPreview());
+    // A supplied preview (including null) is authoritative, never a speculative blob.
+    const controlled = () => props.preview !== undefined || props.fileName !== undefined;
+    const previewUrl = () => controlled() ? props.preview ?? null : localPreview();
+    // Only this component may supply a locally created object URL.
+    const imagePreview = () => controlled() ? safeMediaUrl(props.preview) : localPreview() ?? undefined;
+    const hasFile = () => !!(previewUrl() || props.fileName);
+    const busy = () => Boolean(props.disabled || props.isUploading || props.isDeleting);
+    const clearLocalPreview = () => {
+        const url = localPreview();
+        if (url) URL.revokeObjectURL(url);
+        setLocalPreview(null);
+    };
+    onCleanup(() => { const url = localPreview(); if (url) URL.revokeObjectURL(url); });
 
     /**
      * Clear the file input value to allow re-selecting the same file
@@ -98,7 +110,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
         const input = e.currentTarget;
         const file = input.files?.[0];
 
-        if (file) {
+        if (file && !busy()) {
             // Validate file size if maxSizeMB is provided
             if (props.maxSizeMB && file.size > props.maxSizeMB * 1024 * 1024) {
                 alert(`File size exceeds maximum allowed size of ${props.maxSizeMB}MB`);
@@ -107,7 +119,8 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
             }
 
             // Create preview for local files
-            if (!props.preview) {
+            if (!controlled() && file.type.startsWith("image/")) {
+                clearLocalPreview();
                 const url = URL.createObjectURL(file);
                 setLocalPreview(url);
             }
@@ -118,19 +131,21 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
 
     const handleDelete = (e: MouseEvent) => {
         e.stopPropagation();
+        if (busy()) return;
         if (props.onDelete) {
             props.onDelete();
         }
-        setLocalPreview(null);
+        clearLocalPreview();
         // Clear the input value using ref to allow re-selecting the same file
         clearFileInput();
     };
 
     const displayFileName = () => {
         if (props.fileName) return props.fileName;
-        if (previewUrl()) {
+        const url = previewUrl();
+        if (url) {
             // Extract filename from URL if possible
-            const urlParts = previewUrl()!.split("/");
+            const urlParts = url.split("/");
             return urlParts[urlParts.length - 1]?.split("?")[0] || "uploaded-file";
         }
         return "file";
@@ -163,7 +178,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                     <div class="flex items-center gap-4 p-4 bg-cream-50/50 dark:bg-forest-900/50 rounded-lg border border-cream-200 dark:border-forest-700">
                         {/* File Preview */}
                         <Show
-                            when={props.fileType?.startsWith("image/") || previewUrl()}
+                            when={imagePreview() && (!props.fileType || props.fileType.startsWith("image/"))}
                             fallback={
                                 // Non-image file preview (icon + filename)
                                 <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -184,9 +199,9 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                             {/* Image preview */}
                             <div class="relative">
                                 <img
-                                    src={previewUrl()!}
+                                    src={imagePreview()}
                                     alt="Preview"
-                                    class={`object-cover rounded-lg ${props.previewSize || "w-20 h-20"}`}
+                                    class={["object-cover rounded-lg", props.previewSize || "w-20 h-20"]}
                                     onError={(e) => {
                                         // Fallback to icon if image fails to load
                                         e.currentTarget.style.display = "none";
@@ -208,7 +223,7 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                             <button
                                 type="button"
                                 onClick={handleDelete}
-                                disabled={props.isDeleting}
+                                disabled={busy()}
                                 class="w-8 h-8 flex items-center justify-center bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
                                 title="Remove file"
                             >
@@ -229,12 +244,11 @@ export const FileUpload: Component<FileUploadProps> = (props) => {
                         accept={props.accept || "*/*"}
                         onChange={handleChange}
                         onClick={clearFileInput}
-                        disabled={props.disabled || props.isUploading}
+                        disabled={busy()}
                         class="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
                     />
                     <div
-                        class="flex items-center justify-center px-4 border-2 border-dashed border-cream-200 dark:border-forest-700 rounded-lg hover:border-terracotta-500 dark:hover:border-terracotta-400 transition-colors duration-200 bg-white dark:bg-forest-900/30"
-                        classList={{ "py-3": !props.uploadAreaHeight, "h-full": !!props.uploadAreaHeight }}
+                        class={["flex items-center justify-center px-4 border-2 border-dashed border-cream-200 dark:border-forest-700 rounded-lg hover:border-terracotta-500 dark:hover:border-terracotta-400 transition-colors duration-200 bg-white dark:bg-forest-900/30", { "py-3": !props.uploadAreaHeight, "h-full": !!props.uploadAreaHeight }]}
                         style={{ "min-height": props.uploadAreaHeight || undefined }}
                     >
                         <Show

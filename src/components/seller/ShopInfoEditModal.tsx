@@ -1,3 +1,4 @@
+import { collectKnownFieldErrors } from "~/lib/utils/validation-errors";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
@@ -16,7 +17,7 @@ export interface ShopInfoEditModalProps {
       en: ShopTranslationDto;
       bn: ShopTranslationDto;
     };
-  }) => Promise<any>;
+  }) => Promise<unknown>;
   shop: Shop | null;
   isSaving?: boolean;
   shouldClose?: boolean;
@@ -24,8 +25,8 @@ export interface ShopInfoEditModalProps {
 
 export default function ShopInfoEditModal(props: ShopInfoEditModalProps) {
 
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       props.onClose();
     }
   });
@@ -57,16 +58,7 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
 
   function validate(draft: ShopInfoFormData) {
     const result = shopInfoSchema.safeParse(draft);
-    const next: Partial<Record<keyof ShopInfoFormData, string>> = {};
-    if (!result.success) {
-      for (const issue of result.error.issues) {
-        const key = issue.path[0];
-        if (typeof key === "string" && Object.hasOwn(draft, key)) {
-          next[key as keyof ShopInfoFormData] = issue.message;
-        }
-      }
-    }
-    setErrors(next);
+    setErrors(result.success ? {} : collectKnownFieldErrors(draft, result.error.issues));
     return result.success;
   }
 
@@ -123,8 +115,8 @@ function ShopInfoEditModalForm(props: ShopInfoEditModalProps) {
       title={t("seller.shop.myShop.shopInfo.editTitle")}
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style="max-height: 70vh;">
-        <form noValidate onSubmit={submit} class="space-y-6">
+      <div class="overflow-y-auto px-1 space-y-4 custom-scrollbar" style={{ "max-height": "70vh" }}>
+        <form novalidate onSubmit={submit} class="space-y-6">
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div class="space-y-4">
               <div class="flex items-center gap-2 mb-2">

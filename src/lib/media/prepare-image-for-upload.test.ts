@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import imageCompression from "browser-image-compression";
 import {
   prepareImageForUpload,
   shouldCompressImage,
@@ -35,6 +36,26 @@ describe("prepareImageForUpload", () => {
 
   it("returns the original file for gif uploads", async () => {
     const file = new File(["x"], "anim.gif", { type: "image/gif" });
+    await expect(prepareImageForUpload(file)).resolves.toBe(file);
+  });
+});
+describe("image compression contract", () => {
+  it("preserves configured size, dimension, and metadata limits", async () => {
+    const file = new File(["photo"], "photo.jpg", { type: "image/jpeg" });
+    vi.mocked(imageCompression).mockClear();
+    await prepareImageForUpload(file, { maxSizeMB: 0.75 });
+    expect(imageCompression).toHaveBeenCalledWith(file, {
+      maxSizeMB: 0.75,
+      maxWidthOrHeight: 2048,
+      useWebWorker: typeof Worker !== "undefined",
+      initialQuality: 0.85,
+      preserveExif: false,
+    });
+  });
+
+  it("returns the original file if compression fails", async () => {
+    const file = new File(["photo"], "photo.jpg", { type: "image/jpeg" });
+    vi.mocked(imageCompression).mockRejectedValueOnce(new Error("Compression failed"));
     await expect(prepareImageForUpload(file)).resolves.toBe(file);
   });
 });

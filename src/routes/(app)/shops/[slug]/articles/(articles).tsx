@@ -1,6 +1,7 @@
+import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Meta } from "@solidjs/meta";
-import { Navigate, createAsync, useParams, type RouteDefinition } from "@solidjs/router";
-import { Show } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
 import { config } from "~/lib/config";
 import { useI18n } from "~/i18n";
 import { getShopArticles } from "~/lib/public-shops/public-shop.service";
@@ -12,18 +13,21 @@ export const route = {
 
 export default function ShopArticlesPage() {
   const params = useParams<{ slug: string }>();
+  return (
+    <Show when={config.articlesEnabled} fallback={<>
+        <Meta name="robots" content="noindex, nofollow" />
+        <RouteRedirect href={`/shops/${params.slug}`} />
+      </>}>
+      <ArticlesContent />
+    </Show>
+  );
+}
+
+function ArticlesContent() {
+  const params = useParams<{ slug: string }>();
   const { t } = useI18n();
 
-  if (!config.articlesEnabled) {
-    return (
-      <>
-        <Meta name="robots" content="noindex, nofollow" />
-        <Navigate href={`/shops/${params.slug}`} />
-      </>
-    );
-  }
-
-  const articles = createAsync(() => getShopArticles(params.slug), { deferStream: true });
+  const articles = createMemo(() => getShopArticles(params.slug), { deferStream: true });
 
   const labels = () => ({
     totalArticles: t("public.shops.detail.totalArticles"),

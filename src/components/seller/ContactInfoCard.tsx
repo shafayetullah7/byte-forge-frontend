@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import type { ShopContact } from "~/lib/api/endpoints/seller/shop-detail.api";
 import { useI18n } from "~/i18n";
+import { safeWebUrl } from "~/lib/media/safe-url";
 import { EnvelopeIcon, PhoneIcon, PencilIcon, ArrowTopRightOnSquareIcon, ChatBubbleLeftRightIcon } from "~/components/icons";
 
 interface ContactInfoCardProps {
@@ -36,7 +37,7 @@ function ContactItem(props: ContactItemProps) {
 
   return (
     <a
-      href={props.href}
+      href={props.isExternal ? safeWebUrl(props.href, true) : props.href}
       target={props.isExternal ? "_blank" : undefined}
       rel={props.isExternal ? "noopener noreferrer" : undefined}
       class={`group flex items-center gap-3 p-3 rounded-xl transition-all ${colorClasses[props.color]}`}

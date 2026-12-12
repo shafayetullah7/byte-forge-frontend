@@ -1,7 +1,8 @@
-import { For, Show, createSignal, Suspense, ErrorBoundary, createMemo, createEffect } from "solid-js";
-import { A, createAsync, useParams, action, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { httpStatus } from "@solidjs/web";
+import { For, Show, createSignal, Loading, Errored, createMemo } from "solid-js";
+import { useParams, action, useAction, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
 import type { PublicPlantVariant } from "~/lib/api/types/public/plants.types";
 import {
@@ -25,12 +26,15 @@ import {
 } from "~/components/icons";
 import { Button } from "~/components/ui";
 import { toaster } from "~/components/ui/Toast";
-import { formatPrice, getDifficultyLabel, getDifficultyColor, lightLabel, wateringLabel } from "../constants";
+import { formatPrice, getDifficultyLabel, getDifficultyColor, lightLabel, wateringLabel } from "~/lib/plants/plant-display";
 import { getPlantBySlug } from "~/lib/public-plants/public-plant.service";
 import { cartApi, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
+import { serializeJsonLd } from "~/lib/seo/json-ld";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
+import { invalidateWishlist } from "~/lib/api/endpoints/buyer/wishlist.api";
 import { addToWishlistAction } from "~/lib/api/endpoints/buyer/wishlist.actions";
 import { useSession, goToLogin } from "~/lib/auth";
 import {
@@ -55,34 +59,72 @@ const addToCartAction = action(async (data: { variantId: string; quantity: numbe
     await cartApi.add(data);
     return { success: true };
   } catch (error) {
-    const apiError = error as any;
     return {
       success: false,
-      error: { message: apiError.message || "Failed to add to cart" },
+      error: { message: normalizeApiError(error, "Failed to add to cart").message || "Failed to add to cart" },
     };
   }
 }, "add-to-cart-action");
+
+function ResourceErrorStatus() {
+  httpStatus(500);
+  return <Meta name="robots" content="noindex, nofollow" />;
+}
 
 export default function PlantDetailPage() {
   const { t } = useI18n();
   const params = useParams<{ slug: string }>();
   const session = useSession();
-  const plant = createAsync(() => getPlantBySlug(params.slug), { deferStream: true });
+  const plant = createMemo(() => getPlantBySlug(params.slug), { deferStream: true });
   const [selectedVariant, setSelectedVariant] = createSignal<string | undefined>(undefined);
   const [quantity, setQuantity] = createSignal(1);
+  const growthRateLabel = () => {
+    const rate = plant()?.growthRate;
+    return rate ? t(`public.plants.growthOptions.${rate.toLowerCase()}`) : null;
+  };
 
-  const addToCartTrigger = useAction(addToCartAction);
-  const addToCartSubmission = useSubmission(addToCartAction);
-  const addToWishlistTrigger = useAction(addToWishlistAction);
-  const wishlistSubmission = useSubmission(addToWishlistAction);
-
-  createEffect(() => {
-    if (wishlistSubmission.result?.success === true) {
-      toaster.success(t("buyer.favorites.added"));
-    } else if (wishlistSubmission.result?.success === false) {
-      toaster.error(wishlistSubmission.result.error?.message ?? t("common.error"));
+  const addToCartTriggerAction = useAction(addToCartAction);
+  const [addToCartPending, setAddToCartPending] = createSignal(false);
+  const addToCartTrigger = async (...args: Parameters<typeof addToCartTriggerAction>) => {
+    if (addToCartPending()) return;
+    setAddToCartPending(true);
+    try {
+      const result = await addToCartTriggerAction(...args);
+      if (result?.success === true) {
+        toaster.success(t("public.plants.detail.addedToCart"));
+        await invalidateAllCart();
+      } else if (result?.success === false) {
+        toaster.error(result.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setAddToCartPending(false);
     }
-  });
+  };
+  const addToWishlistTriggerAction = useAction(addToWishlistAction);
+  const [wishlistPending, setWishlistPending] = createSignal(false);
+  const addToWishlistTrigger = async (...args: Parameters<typeof addToWishlistTriggerAction>) => {
+    if (wishlistPending()) return;
+    setWishlistPending(true);
+    try {
+      const result = await addToWishlistTriggerAction(...args);
+      if (result?.success === true) {
+        await Promise.allSettled([Promise.resolve().then(invalidateWishlist)]);
+        toaster.success(t("buyer.favorites.added"));
+      } else if (result?.success === false) {
+        if (result.error.statusCode === 401) { goToLogin(`/plants/${params.slug}`); return; }
+        toaster.error(result.error?.message ?? t("common.error"));
+      } else {
+        toaster.error(t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setWishlistPending(false);
+    }
+  };
+
 
   const handleWishlist = () => {
     const variant = selectedVariantData();
@@ -94,14 +136,6 @@ export default function PlantDetailPage() {
     addToWishlistTrigger({ variantId: variant.id });
   };
 
-  createEffect(() => {
-    if (addToCartSubmission.result?.success === true) {
-      toaster.success(t("public.plants.detail.addedToCart"));
-      invalidateAllCart();
-    } else if (addToCartSubmission.result?.success === false) {
-      toaster.error(addToCartSubmission.result.error?.message ?? t("common.error"));
-    }
-  });
 
   const selectedVariantData = createMemo<PublicPlantVariant | null>(() => {
     const p = plant();
@@ -212,14 +246,14 @@ export default function PlantDetailPage() {
       },
     };
 
-    return JSON.stringify(schema);
+    return serializeJsonLd(schema);
   });
 
   const breadcrumbJsonLd = createMemo(() => {
     const p = plant();
     if (!p) return null;
 
-    return JSON.stringify({
+    return serializeJsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
@@ -246,9 +280,10 @@ export default function PlantDetailPage() {
   });
 
   return (
-    <ErrorBoundary
-      fallback={(error) => (
+    <Errored
+      fallback={() => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
+          <ResourceErrorStatus />
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full text-center">
             <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4">
               <LeafIcon class="w-8 h-8 text-red-600 dark:text-red-400" />
@@ -257,7 +292,7 @@ export default function PlantDetailPage() {
               {t("public.plants.error.title")}
             </h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-              {error?.message || t("public.plants.error.message")}
+              {t("public.plants.error.message")}
             </p>
             <Button onClick={() => window.location.reload()} variant="primary">
               {t("public.plants.error.retry")}
@@ -266,7 +301,7 @@ export default function PlantDetailPage() {
         </div>
       )}
     >
-      <Suspense fallback={
+      <Loading fallback={
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center">
           <div class="flex items-center gap-3">
             <svg class="animate-spin w-6 h-6 text-forest-600 dark:text-forest-400" viewBox="0 0 24 24" fill="none">
@@ -286,7 +321,7 @@ export default function PlantDetailPage() {
               <Meta property="og:description" content={pageDescription()} />
               <Meta property="og:type" content="product" />
               <Show when={primaryImage()}>
-                <Meta property="og:image" content={primaryImage()!} />
+                {(image) => <Meta property="og:image" content={image()} />}
               </Show>
               <Link rel="canonical" href={absoluteUrl(`/plants/${plant().slug}`)} />
               <HreflangLinks path={`/plants/${plant().slug}`} />
@@ -338,7 +373,7 @@ export default function PlantDetailPage() {
                             type="button"
                             class="p-2.5 rounded-xl border border-cream-200 dark:border-forest-700 hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors disabled:opacity-50"
                             aria-label={t("buyer.favorites.addToWishlist")}
-                            disabled={wishlistSubmission.pending || !selectedVariantData()?.id}
+                            disabled={wishlistPending() || !selectedVariantData()?.id}
                             onClick={handleWishlist}
                           >
                             <HeartIcon class="w-5 h-5 text-gray-500 dark:text-gray-400" />
@@ -348,7 +383,7 @@ export default function PlantDetailPage() {
 
                       <Show when={plant().shop}>
                         {(shop) => (
-                          <A
+                          <a
                             href={`/shops/${shop().slug}`}
                             class="inline-flex items-center gap-2 mt-3 px-3 py-1.5 rounded-lg hover:bg-cream-50 dark:hover:bg-forest-800 transition-colors"
                           >
@@ -369,7 +404,7 @@ export default function PlantDetailPage() {
                             {shop().isVerified && (
                               <CheckBadgeIcon class="w-4 h-4 text-forest-500" />
                             )}
-                          </A>
+                          </a>
                         )}
                       </Show>
                     </div>
@@ -382,12 +417,10 @@ export default function PlantDetailPage() {
                         </p>
                       </div>
                       <div class="pb-1">
-                        <span class={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium ${
-                          plant().inStock
+                        <span class={["inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium", plant().inStock
                             ? "bg-forest-100 dark:bg-forest-900/40 text-forest-700 dark:text-forest-300"
-                            : "bg-terracotta-100 dark:bg-terracotta-900/40 text-terracotta-700 dark:text-terracotta-300"
-                        }`}>
-                          <span class={`w-2 h-2 rounded-full ${plant().inStock ? "bg-forest-500" : "bg-terracotta-500"}`} />
+                            : "bg-terracotta-100 dark:bg-terracotta-900/40 text-terracotta-700 dark:text-terracotta-300"]}>
+                          <span class={["w-2 h-2 rounded-full", plant().inStock ? "bg-forest-500" : "bg-terracotta-500"]} />
                           {plant().inStock
                             ? t("public.plants.inventory.inStockShort")
                             : t("public.plants.inventory.outOfStock")}
@@ -451,14 +484,14 @@ export default function PlantDetailPage() {
                         variant="primary"
                         size="lg"
                         class="flex-1"
-                        disabled={!plant().inStock || addToCartSubmission.pending}
+                        disabled={!plant().inStock || addToCartPending()}
                         onClick={() => {
                           const variantId = selectedVariantData()?.id;
                           if (!variantId) return;
                           addToCartTrigger({ variantId, quantity: quantity() });
                         }}
                       >
-                        {addToCartSubmission.pending
+                        {addToCartPending()
                           ? t("public.plants.detail.adding")
                           : plant().inStock
                             ? t("public.plants.detail.addToCart")
@@ -494,7 +527,7 @@ export default function PlantDetailPage() {
                           {t("public.plants.detail.description")}
                         </h2>
                         <div class="prose prose-sm dark:prose-invert max-w-none">
-                          <For each={plant().description!.split("\n")}>
+                          <For each={plant().description?.split("\n") ?? []}>
                             {(paragraph) => (
                               <p class="text-gray-600 dark:text-gray-300 leading-relaxed mb-4 last:mb-0">
                                 {paragraph}
@@ -514,56 +547,56 @@ export default function PlantDetailPage() {
                           <CareInstructionCard
                             icon={SunIcon}
                             title={t("public.plants.detail.lightCare")}
-                            description={plant().careInstructions!.lightInstructions}
+                            description={plant().careInstructions?.lightInstructions ?? null}
                             iconColor="text-cream-600 dark:text-cream-400"
                             bgColor="bg-cream-50 dark:bg-forest-900/30"
                           />
                           <CareInstructionCard
                             icon={DropletIcon}
                             title={t("public.plants.detail.wateringGuide")}
-                            description={plant().careInstructions!.wateringInstructions}
+                            description={plant().careInstructions?.wateringInstructions ?? null}
                             iconColor="text-blue-600 dark:text-blue-400"
                             bgColor="bg-blue-50 dark:bg-blue-900/20"
                           />
                           <CareInstructionCard
                             icon={CloudIcon}
                             title={t("public.plants.detail.humidityCare")}
-                            description={plant().careInstructions!.humidityInstructions}
+                            description={plant().careInstructions?.humidityInstructions ?? null}
                             iconColor="text-sky-600 dark:text-sky-400"
                             bgColor="bg-sky-50 dark:bg-sky-900/20"
                           />
                           <CareInstructionCard
                             icon={BeakerIcon}
                             title={t("public.plants.detail.fertilizerSchedule")}
-                            description={plant().careInstructions!.fertilizerSchedule}
+                            description={plant().careInstructions?.fertilizerSchedule ?? null}
                             iconColor="text-sage-600 dark:text-sage-400"
                             bgColor="bg-sage-50 dark:bg-sage-900/20"
                           />
                           <CareInstructionCard
                             icon={SproutIcon}
                             title={t("public.plants.detail.repotting")}
-                            description={plant().careInstructions!.repottingFrequency}
+                            description={plant().careInstructions?.repottingFrequency ?? null}
                             iconColor="text-forest-600 dark:text-forest-400"
                             bgColor="bg-forest-50 dark:bg-forest-900/20"
                           />
                           <CareInstructionCard
                             icon={ScissorsIcon}
                             title={t("public.plants.detail.pruning")}
-                            description={plant().careInstructions!.pruningNotes}
+                            description={plant().careInstructions?.pruningNotes ?? null}
                             iconColor="text-purple-600 dark:text-purple-400"
                             bgColor="bg-purple-50 dark:bg-purple-900/20"
                           />
                           <CareInstructionCard
                             icon={ExclamationCircleIcon}
                             title={t("public.plants.detail.commonProblems")}
-                            description={plant().careInstructions!.commonProblems}
+                            description={plant().careInstructions?.commonProblems ?? null}
                             iconColor="text-amber-600 dark:text-amber-400"
                             bgColor="bg-amber-50 dark:bg-amber-900/20"
                           />
                           <CareInstructionCard
                             icon={CalendarIcon}
                             title={t("public.plants.detail.seasonalCare")}
-                            description={plant().careInstructions!.seasonalCare}
+                            description={plant().careInstructions?.seasonalCare ?? null}
                             iconColor="text-amber-600 dark:text-amber-400"
                             bgColor="bg-amber-50 dark:bg-amber-900/20"
                           />
@@ -579,7 +612,7 @@ export default function PlantDetailPage() {
                       </h2>
                       <div class="space-y-0">
                         <DetailRow icon={GlobeAltIcon} label={t("public.plants.detail.origin")} value={plant().origin} />
-                        <DetailRow icon={SproutIcon} label={t("public.plants.detail.growthRate")} value={plant().growthRate ? t(`public.plants.growthOptions.${plant().growthRate!.toLowerCase()}`) : null} />
+                        <DetailRow icon={SproutIcon} label={t("public.plants.detail.growthRate")} value={growthRateLabel()} />
                         <DetailRow icon={RulerIcon} label={t("public.plants.detail.matureHeight")} value={plant().matureHeight} />
                         <DetailRow icon={RulerIcon} label={t("public.plants.detail.matureSpread")} value={plant().matureSpread} />
                         <DetailRow icon={ThermometerIcon} label={t("public.plants.detail.temperature")} value={plant().temperatureRange} />
@@ -589,7 +622,7 @@ export default function PlantDetailPage() {
                     </div>
 
                     <Show when={plant().toxicityInfo}>
-                      <ToxicityInfoCard toxicityInfo={plant().toxicityInfo!} t={t} />
+                      {(toxicityInfo) => <ToxicityInfoCard toxicityInfo={toxicityInfo()} t={t} />}
                     </Show>
 
                     <div class="bg-white dark:bg-forest-800 rounded-2xl border border-cream-200 dark:border-forest-700 p-6">
@@ -612,7 +645,7 @@ export default function PlantDetailPage() {
         </Show>
 
         <Show when={plant() !== undefined && !plant()}>
-          <HttpStatusCode code={404} />
+          <NotFoundStatus />
           <Title>{formatPageTitle(t("public.plants.detail.notFoundTitle"))}</Title>
           <Meta name="robots" content="noindex, nofollow" />
           <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center px-4">
@@ -623,13 +656,13 @@ export default function PlantDetailPage() {
               <p class="text-gray-500 dark:text-gray-400 mt-2">
                 {t("public.plants.detail.notFoundDescription")}
               </p>
-              <A href="/plants" class="inline-block mt-4 text-forest-600 hover:underline">
+              <a href="/plants" class="inline-block mt-4 text-forest-600 hover:underline">
                 {t("common.plants")}
-              </A>
+              </a>
             </div>
           </div>
         </Show>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }

@@ -1,5 +1,6 @@
-import { For, Show } from "solid-js";
-import { A, createAsync, Navigate, type RouteDefinition } from "@solidjs/router";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+import { For, Show, createMemo } from "solid-js";
+import { type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { SparklesIcon } from "~/components/icons";
 import { CampaignOfferCard } from "~/components/offers/CampaignOfferCard";
@@ -15,12 +16,16 @@ export const route = {
 } satisfies RouteDefinition;
 
 export default function OffersPage() {
-  const { t } = useI18n();
-  const campaigns = createAsync(() => listOffersCampaigns(), { deferStream: true });
+  return (
+    <Show when={config.campaignsEnabled} fallback={<RouteRedirect href="/" />}>
+      <OffersContent />
+    </Show>
+  );
+}
 
-  if (!config.campaignsEnabled) {
-    return <Navigate href="/" />;
-  }
+function OffersContent() {
+  const { t } = useI18n();
+  const campaigns = createMemo(() => listOffersCampaigns(), { deferStream: true });
 
   return (
     <SafeErrorBoundary
@@ -54,9 +59,11 @@ export default function OffersPage() {
             when={campaigns() !== undefined}
             fallback={
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {Array.from({ length: 4 }).map(() => (
-                  <div class="h-64 rounded-xl bg-cream-200 dark:bg-forest-800 animate-pulse" />
-                ))}
+                <For each={Array.from({ length: 4 })} keyed={false}>
+                  {() => (
+                    <div class="h-64 rounded-xl bg-cream-200 dark:bg-forest-800 animate-pulse" />
+                  )}
+                </For>
               </div>
             }
           >
@@ -70,12 +77,12 @@ export default function OffersPage() {
                   <p class="body-small text-gray-600 dark:text-gray-400 mb-6">
                     {t("landing.offers.emptyDescription")}
                   </p>
-                  <A
+                  <a
                     href="/shops"
                     class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-forest-600 text-white font-semibold body-small hover:bg-forest-700 transition-standard"
                   >
                     {t("landing.offers.browseShops")}
-                  </A>
+                  </a>
                 </div>
               }
             >

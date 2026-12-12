@@ -9,7 +9,7 @@ const STATUS_STYLES: Record<string, string> = {
 export function ModerationStatusBadge(props: { status: string; label: string }) {
   const style = () => STATUS_STYLES[props.status] ?? STATUS_STYLES.DRAFT;
   return (
-    <span class={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${style()}`}>
+    <span class={["inline-flex px-2 py-0.5 rounded-full text-xs font-semibold", style()]}>
       {props.label}
     </span>
   );

@@ -1,5 +1,6 @@
-import { Show, splitProps } from "solid-js";
-import type { Component, JSX } from "solid-js";
+import { Show } from "solid-js";
+import type { Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import {
   cloudinaryBlurPlaceholder,
   cloudinarySizes,
@@ -22,42 +23,38 @@ export type CloudinaryImageProps = {
 >;
 
 export const CloudinaryImage: Component<CloudinaryImageProps> = (props) => {
-  const [local, imgProps] = splitProps(props, [
-    "url",
-    "preset",
-    "alt",
-    "responsive",
-    "placeholder",
-    "class",
-    "imgClass",
-  ]);
-
-  const src = () => cloudinaryUrl(local.url, local.preset);
+  const src = () => cloudinaryUrl(props.url, props.preset);
   const srcSet = () =>
-    local.responsive ? cloudinarySrcSet(local.url, local.preset) : undefined;
+    props.responsive ? cloudinarySrcSet(props.url, props.preset) : undefined;
   const sizes = () =>
-    local.responsive ? cloudinarySizes(local.preset) : undefined;
+    props.responsive ? cloudinarySizes(props.preset) : undefined;
   const blur = () =>
-    local.placeholder ? cloudinaryBlurPlaceholder(local.url) : "";
+    props.placeholder ? cloudinaryBlurPlaceholder(props.url) : "";
 
   return (
     <Show when={src()}>
-      <div class={local.class ?? "relative w-full h-full overflow-hidden"}>
+      <div class={props.class ?? "relative w-full h-full overflow-hidden"}>
         <Show when={blur()}>
           <img
             src={blur()}
             alt=""
             aria-hidden="true"
-            class={`absolute inset-0 h-full w-full object-cover scale-105 blur-xl ${local.imgClass ?? ""}`}
+            class={["absolute inset-0 h-full w-full object-cover scale-105 blur-xl", props.imgClass]}
           />
         </Show>
         <img
-          {...imgProps}
+          loading={props.loading}
+          fetchpriority={props.fetchpriority}
+          decoding={props.decoding}
+          onError={(event) => {
+            const handler = props.onError;
+            if (typeof handler === "function") handler(event);
+          }}
           src={src()}
           srcset={srcSet()}
           sizes={sizes()}
-          alt={local.alt}
-          class={`relative h-full w-full object-cover ${local.imgClass ?? ""}`}
+          alt={props.alt}
+          class={["relative h-full w-full object-cover", props.imgClass]}
         />
       </div>
     </Show>

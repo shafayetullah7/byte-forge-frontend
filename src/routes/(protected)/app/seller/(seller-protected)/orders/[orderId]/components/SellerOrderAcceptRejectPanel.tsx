@@ -53,6 +53,7 @@ export function SellerOrderAcceptRejectPanel(props: {
                   size="sm"
                   label={t("seller.orders.detailPage.rejectReasonLabel")}
                   placeholder={t("seller.orders.detailPage.rejectReasonPlaceholder")}
+                  maxLength={1000}
                   value={props.rejectReason}
                   onInput={(e) => props.onRejectReasonChange(e.currentTarget.value)}
                   class="min-h-20"
@@ -63,7 +64,7 @@ export function SellerOrderAcceptRejectPanel(props: {
                   class="w-full border-terracotta-300 text-terracotta-700 hover:bg-terracotta-50"
                   loading={props.pending}
                   disabled={
-                    props.pending || action().disabled || !props.rejectReason.trim()
+                    props.pending || action().disabled || !props.rejectReason.trim() || props.rejectReason.length > 1000
                   }
                   title={action().disabled ? action().disabledReason ?? undefined : undefined}
                   onClick={props.onReject}

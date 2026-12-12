@@ -80,8 +80,10 @@ const exampleKeys = Object.fromEntries(files.filter(p => /^\.env(?:\.[\w-]+)*\.e
   p, [...new Set([...read(p).toString("utf8").matchAll(/^\s*(?:#\s*)?([A-Z][A-Z0-9_]*)\s*=/gm)].map(m => m[1]))].sort()
 ]));
 function buildInventory() {
-  const out = ".output";
-  if (!existsSync(out)) throw new Error("Expected .output after production build");
+  const out = "dist";
+  if (!existsSync(join(out, "server/node.js")) || !existsSync(join(out, "client"))) {
+    throw new Error("Expected dist/server/node.js and dist/client after production build");
+  }
   const assets = [];
   function walk(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -114,7 +116,7 @@ const report = {
   environment: { sourceKeys: [...envKeys].sort(), exampleKeys },
   largestSourceFiles: sourceStats.sort((a,b) => b.lines-a.lines).slice(0, 35),
   sourceHashes: Object.fromEntries(sourceFiles.map(p => [p, hash(p)])),
-  configHashes: Object.fromEntries(files.filter(p => /^(?:package\.json|pnpm-lock\.yaml|tsconfig.*\.json|app\.config\.ts|vite.*\.config\.ts|Dockerfile|docker-compose.*\.yml|\.github\/workflows\/.*\.ya?ml)$/.test(p)).map(p => [p, hash(p)])),
+  configHashes: Object.fromEntries(files.filter(p => /^(?:package\.json|pnpm-lock\.yaml|tsconfig.*\.json|app\.config\.ts|vite.*\.config\.ts|oxlint\.config\.ts|pnpm-workspace\.yaml|\.nvmrc|Dockerfile|docker-compose.*\.yml|\.github\/workflows\/.*\.ya?ml)$/.test(p)).map(p => [p, hash(p)])),
   ...(process.argv.includes("--build") ? { build: buildInventory() } : {}),
   limitations: ["Static source indicators are not resolved routes, runtime coverage, dead-code proof or a security assessment.", "Environment key names only; no environment values, user data or provider credentials collected.", "No browser or live API requests."]
 };

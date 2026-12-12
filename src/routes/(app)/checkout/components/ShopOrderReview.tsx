@@ -1,6 +1,6 @@
 import { Component, Show, For } from "solid-js";
 import { useI18n } from "~/i18n";
-import { formatPrice } from "../../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 import {
   LeafIcon,

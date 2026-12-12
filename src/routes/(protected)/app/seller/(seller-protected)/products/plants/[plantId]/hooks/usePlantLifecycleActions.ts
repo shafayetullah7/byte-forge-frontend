@@ -4,6 +4,7 @@ import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
 import { showSubscriptionGateToast } from "~/lib/subscription/subscription-gate-ui";
+import { invalidateAllPlantCaches } from "~/lib/api/endpoints/seller/plants.api";
 import { PRODUCT_STATUS } from "~/lib/api/types/seller.types";
 import {
   deletePlantAction,
@@ -20,6 +21,7 @@ export function usePlantLifecycleActions() {
   const [loading, setLoading] = createSignal(false);
 
   const publish = async (plantId: string) => {
+    if (loading()) return false;
     setLoading(true);
     try {
       const result = await updateStatusTrigger({
@@ -27,6 +29,7 @@ export function usePlantLifecycleActions() {
         status: PRODUCT_STATUS.ACTIVE,
       });
       if (result?.success === true) {
+        await invalidateAllPlantCaches(plantId);
         toaster.success(t("seller.products.plantOverview.publishSuccess"));
         return true;
       }
@@ -39,12 +42,16 @@ export function usePlantLifecycleActions() {
       }
       toaster.error(result?.error?.message ?? t("seller.products.plantOverview.publishFailed"));
       return false;
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.products.plantOverview.publishFailed"));
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
   const archive = async (plantId: string) => {
+    if (loading()) return false;
     setLoading(true);
     try {
       const result = await updateStatusTrigger({
@@ -52,10 +59,14 @@ export function usePlantLifecycleActions() {
         status: PRODUCT_STATUS.ARCHIVED,
       });
       if (result?.success === true) {
+        await invalidateAllPlantCaches(plantId);
         toaster.success(t("seller.products.plantOverview.archiveSuccess"));
         return true;
       }
       toaster.error(result?.error?.message ?? t("seller.products.plantOverview.archiveFailed"));
+      return false;
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.products.plantOverview.archiveFailed"));
       return false;
     } finally {
       setLoading(false);
@@ -63,15 +74,20 @@ export function usePlantLifecycleActions() {
   };
 
   const remove = async (plantId: string) => {
+    if (loading()) return false;
     setLoading(true);
     try {
       const result = await deletePlantTrigger({ plantId });
       if (result?.success === true) {
+        await invalidateAllPlantCaches(plantId);
         toaster.success(t("seller.products.plantOverview.deleteSuccess"));
         navigate("/app/seller/products/plants");
         return true;
       }
       toaster.error(result?.error?.message ?? t("seller.products.plantOverview.deleteFailed"));
+      return false;
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.products.plantOverview.deleteFailed"));
       return false;
     } finally {
       setLoading(false);

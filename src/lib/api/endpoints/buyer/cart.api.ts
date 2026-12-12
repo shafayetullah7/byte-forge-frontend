@@ -1,5 +1,8 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { calculatePriceBreakdown } from "./checkout.api";
+import { assertCartQuantity, assertCartBatchSize } from "~/lib/cart/cart-contract";
 import type {
   Cart,
   CartItem,
@@ -54,10 +57,9 @@ export const invalidateCartCount = () => revalidate(getCartCount.keyFor());
 /**
  * Invalidate all cart-related caches
  */
-export const invalidateAllCart = () => {
-  revalidate(getCart.keyFor());
-  revalidate(getCartCount.keyFor());
-};
+export const invalidateAllCart = () => refreshQueryKeys([
+  getCart.key, getCartCount.key, validateCart.key, calculatePriceBreakdown.key,
+]);
 
 /**
  * Add item to cart
@@ -65,6 +67,7 @@ export const invalidateAllCart = () => {
 export const addToCart = async (
   data: AddToCartRequest
 ): Promise<CartItem> => {
+  assertCartQuantity(data.quantity);
   return fetcher<CartItem>("/api/v1/user/buyer/cart/items", {
     method: "POST",
     body: JSON.stringify(data),
@@ -78,6 +81,7 @@ export const updateCartItem = async (
   itemId: string,
   data: UpdateCartItemRequest
 ): Promise<CartItem> => {
+  assertCartQuantity(data.quantity);
   return fetcher<CartItem>(`/api/v1/user/buyer/cart/items/${itemId}`, {
     method: "PATCH",
     body: JSON.stringify(data),
@@ -88,8 +92,9 @@ export const updateCartItem = async (
  * Remove item from cart
  */
 export const removeCartItem = async (itemId: string): Promise<void> => {
-  return fetcher<void>(`/api/v1/user/buyer/cart/items/${itemId}`, {
+  return fetcher(`/api/v1/user/buyer/cart/items/${itemId}`, {
     method: "DELETE",
+    responseType: "void",
   });
 };
 
@@ -97,8 +102,9 @@ export const removeCartItem = async (itemId: string): Promise<void> => {
  * Clear entire cart
  */
 export const clearCart = async (): Promise<void> => {
-  return fetcher<void>("/api/v1/user/buyer/cart", {
+  return fetcher("/api/v1/user/buyer/cart", {
     method: "DELETE",
+    responseType: "void",
   });
 };
 
@@ -127,6 +133,8 @@ export const invalidateCartValidation = () =>
 export const bulkUpdateCartItems = async (
   data: BulkUpdateCartRequest
 ): Promise<BulkUpdateResult> => {
+  assertCartBatchSize(data.items.length);
+  for (const item of data.items) assertCartQuantity(item.quantity, true);
   return fetcher<BulkUpdateResult>("/api/v1/user/buyer/cart/items/bulk", {
     method: "PATCH",
     body: JSON.stringify(data),
@@ -139,6 +147,7 @@ export const bulkUpdateCartItems = async (
 export const bulkRemoveCartItems = async (
   data: BulkRemoveCartRequest
 ): Promise<BulkRemoveResult> => {
+  assertCartBatchSize(data.itemIds.length);
   return fetcher<BulkRemoveResult>("/api/v1/user/buyer/cart/items/bulk", {
     method: "DELETE",
     body: JSON.stringify(data),

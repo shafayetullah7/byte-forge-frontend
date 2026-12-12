@@ -1,6 +1,7 @@
 import { query } from '@solidjs/router';
 import { fetcher } from '../../api-client';
 import { ApiError } from '../../types';
+import { shopBrandingSchema, shopInfoRequestSchema, shopContactRequestSchema, shopAddressRequestSchema, shopVerificationRequestSchema, validateShopRequest } from '~/lib/shop/shop-contract';
 
 export interface ShopTranslation {
   id: string;
@@ -164,7 +165,7 @@ export const sellerShopApi = {
   getMyShop: async (): Promise<Shop | null> => {
     try {
       return await fetcher<Shop>('/api/v1/user/seller/shops/my-shop');
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }
@@ -198,7 +199,7 @@ export const sellerShopApi = {
   submitForReview: async (dto: UpdateShopInfoDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/submit-for-review', {
       method: 'PATCH',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopInfoRequestSchema, dto)),
     });
   },
 
@@ -211,7 +212,7 @@ export const sellerShopApi = {
       return await fetcher<ShopVerificationStatus>(
         '/api/v1/user/seller/shops/my-shop/verification'
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }
@@ -236,8 +237,9 @@ export const sellerShopApi = {
    * Delete shop
    */
   delete: async (): Promise<void> => {
-    return fetcher<void>('/api/v1/user/seller/shops/my-shop', {
+    return fetcher('/api/v1/user/seller/shops/my-shop', {
       method: 'DELETE',
+      responseType: "void",
     });
   },
 
@@ -247,7 +249,7 @@ export const sellerShopApi = {
   updateAddress: async (dto: UpdateAddressDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/address', {
       method: 'PATCH',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopAddressRequestSchema, dto)),
     });
   },
 
@@ -257,7 +259,15 @@ export const sellerShopApi = {
   updateContact: async (dto: UpdateContactDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/contact', {
       method: 'PUT',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopContactRequestSchema, dto)),
+    });
+  },
+
+  /** Update branding independently of shop translations. */
+  updateBranding: async (dto: ShopBrandingDto): Promise<Shop> => {
+    return fetcher<Shop>('/api/v1/user/seller/shops/my-shop/branding', {
+      method: 'PATCH',
+      body: JSON.stringify(validateShopRequest(shopBrandingSchema, dto)),
     });
   },
 
@@ -267,7 +277,7 @@ export const sellerShopApi = {
   updateShopInfo: async (dto: UpdateShopInfoDto): Promise<Shop> => {
     return fetcher<Shop>('/api/v1/user/seller/shops/my-shop', {
       method: 'PUT',
-      body: JSON.stringify(dto),
+      body: JSON.stringify(validateShopRequest(shopInfoRequestSchema, dto)),
     });
   },
 
@@ -279,7 +289,7 @@ export const sellerShopApi = {
       '/api/v1/user/seller/shops/my-shop/verification',
       {
         method: 'PATCH',
-        body: JSON.stringify(dto),
+        body: JSON.stringify(validateShopRequest(shopVerificationRequestSchema, dto)),
       }
     );
   },

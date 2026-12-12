@@ -1,23 +1,17 @@
-import { createSignal, createMemo, Show, createEffect, ErrorBoundary, Suspense, For, onMount } from "solid-js";
-import { createStore } from "solid-js/store";
-import { A, createAsync, action, useAction, useSubmission, useNavigate, useSearchParams } from "@solidjs/router";
+import { resolveCategoryName, resolveSelectedTags } from "~/lib/plants/catalog-reference-data";
+import { normalizeBoundaryError } from "~/components/errors";
+import { createSignal, createMemo, Show, createEffect, Errored, Loading, For, onSettled } from "solid-js";
+import { createStore } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
 import { getCategoryTree, getTags } from "~/lib/api/endpoints/public";
-import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import { useI18n } from "~/i18n";
 import { slugify } from "~/lib/utils/slugify";
 import Button from "~/components/ui/Button";
-import { type SelectOption } from "~/components/ui/Select";
+import { usePlantSelectOptions } from "~/lib/plants/plantSelectOptions";
+import { collectPlantValidationErrors, stepHasValidationErrors, type FormErrors } from "~/lib/plants/plant-wizard-validation";
+import { usePlantWizardSubmission } from "~/lib/plants/usePlantWizardSubmission";
 import { useImageUpload } from "~/lib/hooks/useImageUpload";
-import { toaster } from "~/components/ui/Toast";
-import { createPlant, generatePlantDraft, getPlantAiDraftStatus, invalidatePlants } from "~/lib/api/endpoints/seller/plants.api";
-import { ApiError } from "~/lib/api";
-import { readApiErrorCode } from "~/lib/api/read-api-error-code";
-import {
-  hasPlantAiDraftSignals,
-  isPhotoOnlyPlantAiRequest,
-  mergePlantAiDraftIntoForm,
-  toPlantAiDraftRequest,
-} from "~/lib/plants/merge-plant-ai-draft";
+import { usePlantAiDraft } from "~/lib/plants/usePlantAiDraft";
 import { PlantAiDraftCard } from "./PlantAiDraftCard";
 import { SunIcon, ChevronLeftIcon, SpinnerIcon } from "~/components/icons";
 import { StepIndicator } from "../new/StepIndicator";
@@ -29,158 +23,32 @@ import { Step5CareProfile } from "../new/Step5CareProfile";
 import { Step6Care } from "../new/Step6Care";
 import { Step7Preview } from "../new/Step7Preview";
 import type { PlantFormState } from "~/lib/types/plant-form";
-import { createEmptyVariant, toCreatePlantDto, createEmptyForm } from "~/lib/types/plant-form";
-import { PRODUCT_STATUS, type PlantStatus } from "~/lib/api/types/seller.types";
-
-// ========================
-// Types
-// ========================
-
-interface FormErrors {
-  [key: string]: string;
-}
-
-// ========================
-// Server Action
-// ========================
-
-interface SavePlantActionData {
-  dto: Record<string, unknown>;
-  saveAsDraft: boolean;
-}
-
-const savePlantAction = action(async (data: SavePlantActionData) => {
-  "use server";
-  try {
-    if (data.saveAsDraft) {
-      (data.dto as { status?: string }).status = PRODUCT_STATUS.DRAFT;
-    } else {
-      (data.dto as { status?: string }).status = PRODUCT_STATUS.ACTIVE;
-    }
-
-    const created = await createPlant(
-      data.dto as unknown as import("~/lib/api/types/seller.types").CreatePlantRequest,
-    );
-    return { success: true, id: created.id };
-  } catch (error: unknown) {
-    const apiError = error as ApiError;
-    const apiResponse = apiError.response;
-    return {
-      success: false,
-      error: {
-        message:
-          apiError.response?.message ?? apiError.message ?? "Failed to save plant",
-        statusCode: apiError.statusCode,
-        code: readApiErrorCode(apiResponse),
-        validationErrors:
-          apiResponse?.error &&
-          typeof apiResponse.error === "object" &&
-          "validationErrors" in apiResponse.error
-            ? apiResponse.error.validationErrors
-            : apiResponse?.validationErrors,
-      },
-    };
-  }
-}, "save-plant-action");
+import { createEmptyVariant, createEmptyForm } from "~/lib/types/plant-form";
+import type { PlantStatus } from "~/lib/api/types/seller.types";
 
 export function PlantWizardPage() {
   const { t, locale } = useI18n();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   // Wizard-scoped reference data: no deferStream (parent wizard already gates render).
-  const categoryTree = createAsync(() => getCategoryTree());
+  const categoryTree = createMemo(() => getCategoryTree());
 
   // ---- Tags ----
-  const tags = createAsync(() => getTags());
+  const tags = createMemo(() => getTags());
 
-  const plantAiStatus = createAsync(async () => {
-    try {
-      return await getPlantAiDraftStatus();
-    } catch {
-      return { enabled: false };
-    }
-  });
-
-  const plantAiEnabled = createMemo(() => plantAiStatus()?.enabled === true);
-
-  // ---- Translated Select Options ----
-  const lightOptions = createMemo<SelectOption[]>(() => [
-    { value: "LOW", label: t("seller.products.newPlant.lightLow") },
-    { value: "MEDIUM", label: t("seller.products.newPlant.lightMedium") },
-    { value: "BRIGHT_INDIRECT", label: t("seller.products.newPlant.lightBrightIndirect") },
-    { value: "DIRECT", label: t("seller.products.newPlant.lightDirect") },
-  ]);
-
-  const wateringOptions = createMemo<SelectOption[]>(() => [
-    { value: "DAILY", label: t("seller.products.newPlant.wateringDaily") },
-    { value: "WEEKLY", label: t("seller.products.newPlant.wateringWeekly") },
-    { value: "BI_WEEKLY", label: t("seller.products.newPlant.wateringBiWeekly") },
-    { value: "MONTHLY", label: t("seller.products.newPlant.wateringMonthly") },
-  ]);
-
-  const humidityOptions = createMemo<SelectOption[]>(() => [
-    { value: "LOW", label: t("seller.products.newPlant.humidityLow") },
-    { value: "MEDIUM", label: t("seller.products.newPlant.humidityMedium") },
-    { value: "HIGH", label: t("seller.products.newPlant.humidityHigh") },
-  ]);
-
-  const careDifficultyOptions = createMemo<SelectOption[]>(() => [
-    { value: "BEGINNER", label: t("seller.products.newPlant.careBeginner") },
-    { value: "INTERMEDIATE", label: t("seller.products.newPlant.careIntermediate") },
-    { value: "EXPERT", label: t("seller.products.newPlant.careExpert") },
-  ]);
-
-  const growthRateOptions = createMemo<SelectOption[]>(() => [
-    { value: "SLOW", label: t("seller.products.newPlant.growthSlow") },
-    { value: "MODERATE", label: t("seller.products.newPlant.growthModerate") },
-    { value: "FAST", label: t("seller.products.newPlant.growthFast") },
-  ]);
-
-  const growthStageOptions = createMemo<SelectOption[]>(() => [
-    { value: "SEEDLING", label: t("seller.products.newPlant.stageSeedling") },
-    { value: "JUVENILE", label: t("seller.products.newPlant.stageJuvenile") },
-    { value: "MATURE", label: t("seller.products.newPlant.stageMature") },
-    { value: "CUTTING", label: t("seller.products.newPlant.stageCutting") },
-  ]);
-
-  const plantFormOptions = createMemo<SelectOption[]>(() => [
-    { value: "UPRIGHT", label: t("seller.products.newPlant.formUpright") },
-    { value: "TRAILING", label: t("seller.products.newPlant.formTrailing") },
-    { value: "BUSHY", label: t("seller.products.newPlant.formBushy") },
-    { value: "CLIMBING", label: t("seller.products.newPlant.formClimbing") },
-    { value: "ROSETTE", label: t("seller.products.newPlant.formRosette") },
-  ]);
-
-  const variegationOptions = createMemo<SelectOption[]>(() => [
-    { value: "NONE", label: t("seller.products.newPlant.varNone") },
-    { value: "VARIEGATED", label: t("seller.products.newPlant.varVariegated") },
-    { value: "SEMI_VARIEGATED", label: t("seller.products.newPlant.varSemiVariegated") },
-    { value: "ALBO", label: t("seller.products.newPlant.varAlbo") },
-    { value: "AUREO", label: t("seller.products.newPlant.varAureo") },
-  ]);
-
-  const leafDensityOptions = createMemo<SelectOption[]>(() => [
-    { value: "SPARSE", label: t("seller.products.newPlant.densitySparse") },
-    { value: "MODERATE", label: t("seller.products.newPlant.densityModerate") },
-    { value: "DENSE", label: t("seller.products.newPlant.densityDense") },
-  ]);
-
-  const propagationTypeOptions = createMemo<SelectOption[]>(() => [
-    { value: "CUTTING", label: t("seller.products.newPlant.propCutting") },
-    { value: "SEED", label: t("seller.products.newPlant.propSeed") },
-    { value: "TISSUE_CULTURE", label: t("seller.products.newPlant.propTissueCulture") },
-    { value: "AIR_LAYER", label: t("seller.products.newPlant.propAirLayer") },
-    { value: "DIVISION", label: t("seller.products.newPlant.propDivision") },
-  ]);
-
-  const containerTypeOptions = createMemo<SelectOption[]>(() => [
-    { value: "NURSERY_POT", label: t("seller.products.newPlant.contNurseryPot") },
-    { value: "DECORATIVE_POT", label: t("seller.products.newPlant.contDecorativePot") },
-    { value: "HANGING_BASKET", label: t("seller.products.newPlant.contHangingBasket") },
-    { value: "TERRARIUM", label: t("seller.products.newPlant.contTerrarium") },
-    { value: "GROW_BAG", label: t("seller.products.newPlant.contGrowBag") },
-  ]);
+  const {
+    lightOptions,
+    wateringOptions,
+    humidityOptions,
+    careDifficultyOptions,
+    growthRateOptions,
+    growthStageOptions,
+    plantFormOptions,
+    variegationOptions,
+    leafDensityOptions,
+    propagationTypeOptions,
+    containerTypeOptions,
+  } = usePlantSelectOptions(t);
 
   // ---- Wizard State ----
   const [currentStep, setCurrentStep] = createSignal(1);
@@ -200,26 +68,16 @@ export function PlantWizardPage() {
   // ---- Form State ----
   const [errors, setErrors] = createSignal<FormErrors>({});
   const [isSlugManual, setIsSlugManual] = createSignal(false);
-  const [validationErrors, setValidationErrors] = createSignal<{ field: string; message: string }[]>([]);
-
-  // ---- Server Action ----
-  const savePlantTrigger = useAction(savePlantAction);
-  const plantSubmission = useSubmission(savePlantAction);
-  const isSubmitting = () => plantSubmission.pending;
 
   const [form, setForm] = createStore<PlantFormState>(createEmptyForm());
-  const [isGeneratingAiDraft, setIsGeneratingAiDraft] = createSignal(false);
-  const [aiDraftApplied, setAiDraftApplied] = createSignal(false);
-  const [aiVariantFilled, setAiVariantFilled] = createSignal(false);
-
   // Thumbnail upload — hook handles upload logic, state syncs to form via callbacks
   const thumbnailUpload = useImageUpload({
     maxSizeMB: 3,
     deleteReplacedMedia: false,
     deleteFromServer: false,
-    onSuccess: (id, url) => setForm("thumbnail", { id, url }),
-    onError: () => setForm("thumbnail", { id: null, url: null }),
-    onClear: () => setForm("thumbnail", { id: null, url: null }),
+    onSuccess: (id, url) => setForm((draft) => { draft.thumbnail = { id, url }; }),
+    onError: () => setForm((draft) => { draft.thumbnail = { id: null, url: null }; }),
+    onClear: () => setForm((draft) => { draft.thumbnail = { id: null, url: null }; }),
   });
 
   const effectiveThumbnailPreview = createMemo(
@@ -230,75 +88,24 @@ export function PlantWizardPage() {
     () => !!(thumbnailUpload.preview() || form.thumbnail.id),
   );
 
-  const canGenerateAiDraft = createMemo(() =>
-    hasPlantAiDraftSignals(
-      toPlantAiDraftRequest(form, { localeHint: locale() }),
-    ),
-  );
+  const {
+    plantAiEnabled,
+    canGenerateAiDraft,
+    isPhotoOnlyAiDraft,
+    isGeneratingAiDraft,
+    aiDraftApplied,
+    aiVariantFilled,
+    handleGenerateAiDraft,
+  } = usePlantAiDraft({
+    form,
+    setForm: (update) => setForm(update),
+    locale,
+    t,
+    isSlugManual,
+    thumbnailPreview: thumbnailUpload.preview,
+  });
 
-  const isPhotoOnlyAiDraft = createMemo(() =>
-    isPhotoOnlyPlantAiRequest(
-      toPlantAiDraftRequest(form, { localeHint: locale() }),
-    ),
-  );
-
-  const resolvePlantAiErrorMessage = (error: unknown): string => {
-    if (!(error instanceof ApiError)) {
-      return t("seller.products.newPlant.aiDraft.failed");
-    }
-
-    switch (error.statusCode) {
-      case 503:
-        return error.message || t("seller.products.newPlant.aiDraft.disabled");
-      case 429:
-        return t("seller.products.newPlant.aiDraft.rateLimited");
-      case 422:
-        return t("seller.products.newPlant.aiDraft.rejected");
-      case 400:
-        return error.message || t("seller.products.newPlant.aiDraft.imageError");
-      case 502:
-      case 504:
-        return error.message || t("seller.products.newPlant.aiDraft.failed");
-      default:
-        return error.message || t("seller.products.newPlant.aiDraft.failed");
-    }
-  };
-
-  const handleGenerateAiDraft = async () => {
-    if (!canGenerateAiDraft() || isGeneratingAiDraft()) return;
-
-    setIsGeneratingAiDraft(true);
-    try {
-      const request = toPlantAiDraftRequest(form, { localeHint: locale() });
-      const draft = await generatePlantDraft(request);
-      const merged = mergePlantAiDraftIntoForm(form, draft);
-
-      setForm("translations", merged.translations);
-      setForm("plantDetails", merged.plantDetails);
-      setForm("careGuide", merged.careGuide);
-      setForm("variants", merged.variants);
-      if (!isSlugManual()) {
-        setForm("slug", merged.slug);
-      }
-
-      if (request.thumbnailMediaId) {
-        setForm("thumbnail", {
-          id: form.thumbnail.id ?? request.thumbnailMediaId,
-          url: form.thumbnail.url ?? thumbnailUpload.preview(),
-        });
-      }
-
-      setAiVariantFilled(Boolean(draft.defaultVariant));
-      setAiDraftApplied(true);
-      toaster.success(t("seller.products.newPlant.aiDraft.success"));
-    } catch (error) {
-      toaster.error(resolvePlantAiErrorMessage(error));
-    } finally {
-      setIsGeneratingAiDraft(false);
-    }
-  };
-
-  onMount(() => {
+  onSettled(() => {
     const stepParam = searchParams.step;
     const stepStr = Array.isArray(stepParam) ? stepParam[0] : stepParam;
     if (stepStr) {
@@ -309,77 +116,23 @@ export function PlantWizardPage() {
     }
   });
 
-  // ---- Handle submission result ----
-  createEffect(() => {
-    const result = plantSubmission.result;
-    if (!result) return;
-
-    if (result.success === true) {
-      setValidationErrors([]);
-      const plantId = result.id;
-      if (plantId) {
-        invalidatePlants();
-        toaster.success(t("seller.products.newPlant.plantCreated"));
-        navigate(`/app/seller/products/plants/${plantId}`);
-      }
-    } else if (result.success === false && result.error) {
-      const errs = result.error.validationErrors;
-      if (errs && errs.length > 0) {
-        setValidationErrors(errs);
-      } else {
-        setValidationErrors([]);
-        const msg =
-          result.error.code === "QUOTA_EXCEEDED"
-            ? t("seller.products.newPlant.preVerificationDraftCapReached")
-            : result.error.message || t("seller.products.newPlant.createFailed");
-        toaster.error(msg);
-      }
-    }
-  });
-
   // Computed slug
   const computedSlug = createMemo(() => slugify(form.translations.en.name));
   const effectiveSlug = createMemo(() => isSlugManual() ? form.slug : computedSlug());
 
   // ---- Resolved Display Data (for Preview) ----
-  const resolvedCategoryName = createMemo(() => {
-    const catId = form.plantDetails.categoryId;
-    if (!catId || !categoryTree()) return "";
-    const find = (cats: CategoryTree[]): string => {
-      for (const c of cats) {
-        if (c.id === catId) return c.name;
-        if (c.children) {
-          const found = find(c.children);
-          if (found) return found;
-        }
-      }
-      return "";
-    };
-    return find(categoryTree()!);
-  });
+  const resolvedCategoryName = createMemo(() => resolveCategoryName(categoryTree(), form.plantDetails.categoryId));
 
-  const resolvedTags = createMemo(() => {
-    const tagIds = form.plantDetails.tagIds;
-    if (!tags() || tagIds.length === 0) return [];
-    const result: { id: string; name: string }[] = [];
-    for (const group of tags()!) {
-      for (const tag of group.tags) {
-        if (tagIds.includes(tag.id)) {
-          result.push({ id: tag.id, name: tag.name });
-        }
-      }
-    }
-    return result;
-  });
+  const resolvedTags = createMemo(() => resolveSelectedTags(tags(), form.plantDetails.tagIds));
 
   // ---- Variant helpers ----
   function addVariant() {
-    setForm("variants", (v) => [...v, createEmptyVariant()]);
+    setForm((draft) => { draft.variants.push(createEmptyVariant()); });
   }
 
   function removeVariant(index: number) {
     if (form.variants.length <= 1) return;
-    setForm("variants", (v) => v.filter((_, i) => i !== index));
+    setForm((draft) => { draft.variants.splice(index, 1); });
   }
 
   function duplicateVariant(index: number) {
@@ -396,11 +149,7 @@ export function PlantWizardPage() {
         bn: { ...source.translations.bn },
       },
     };
-    setForm("variants", (v) => {
-      const newArr = [...v];
-      newArr.splice(index + 1, 0, copy);
-      return newArr;
-    });
+    setForm((draft) => { draft.variants.splice(index + 1, 0, copy); });
   }
 
   // ---- Step Indicator Data ----
@@ -442,7 +191,7 @@ export function PlantWizardPage() {
     const callbacks: Record<number, (hasWarning: boolean, missingFields: string[]) => void> = {};
     for (let i = 1; i <= totalSteps; i++) {
       callbacks[i] = (hasWarning, missingFields) => {
-        setStepWarnings(i, { hasWarning, missing: missingFields });
+        setStepWarnings((draft) => { draft[i] = { hasWarning, missing: missingFields }; });
       };
     }
     return callbacks;
@@ -467,127 +216,25 @@ export function PlantWizardPage() {
   };
 
   // ---- Full Validation ----
-  const collectValidationErrors = (): FormErrors => {
-    const newErrors: FormErrors = {};
-
-    if (!form.thumbnail.id) {
-      newErrors["thumbnail"] = t("seller.products.newPlant.thumbnailRequired");
-    }
-    if (!form.translations.en.name.trim()) newErrors["en.name"] = t("seller.products.newPlant.nameRequired");
-    else if (form.translations.en.name.length < 3) newErrors["en.name"] = t("seller.products.newPlant.nameTooShort");
-    else if (form.translations.en.name.length > 255) newErrors["en.name"] = t("seller.products.newPlant.nameTooLong");
-    if (form.translations.en.shortDescription.length > 500) newErrors["en.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
-
-    if (form.translations.bn.name.trim()) {
-      if (form.translations.bn.name.length < 3) newErrors["bn.name"] = t("seller.products.newPlant.nameTooShort");
-      else if (form.translations.bn.name.length > 255) newErrors["bn.name"] = t("seller.products.newPlant.nameTooLong");
-    }
-    if (form.translations.bn.shortDescription.length > 500) newErrors["bn.shortDescription"] = t("seller.products.newPlant.shortDescriptionTooLong");
-
-    const currentSlug = effectiveSlug().trim();
-    if (currentSlug) {
-      if (currentSlug.length < 3) newErrors["slug"] = t("seller.products.newPlant.slugTooShort");
-      else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentSlug)) newErrors["slug"] = t("seller.products.newPlant.slugInvalid");
-    }
-
-    if (!form.plantDetails.categoryId.trim()) newErrors["categoryId"] = t("seller.products.newPlant.categoryRequired");
-
-    if (form.variants.length === 0) newErrors["variants"] = t("seller.products.newPlant.atLeastOneVariant");
-    let baseCount = 0;
-    form.variants.forEach((v, i) => {
-      if (v.isBase) baseCount++;
-      if (v.price === "" || v.price <= 0) newErrors[`variants.${i}.price`] = t("seller.products.newPlant.priceRequired");
-    });
-    if (baseCount !== 1) newErrors["baseVariant"] = t("seller.products.newPlant.exactlyOneBase");
-
-    if (!form.plantDetails.lightRequirement) newErrors["lightRequirement"] = t("seller.products.newPlant.lightRequired");
-    if (!form.plantDetails.wateringFrequency) newErrors["wateringFrequency"] = t("seller.products.newPlant.wateringRequired");
-    if (!form.plantDetails.humidityLevel) newErrors["humidityLevel"] = t("seller.products.newPlant.humidityRequired");
-    if (!form.plantDetails.careDifficulty) newErrors["careDifficulty"] = t("seller.products.newPlant.careDifficultyRequired");
-
-    return newErrors;
-  };
+  const collectValidationErrors = () => collectPlantValidationErrors(form, effectiveSlug(), t);
 
   const validationErrorKeys = createMemo(() => Object.keys(collectValidationErrors()));
 
-  const stepHasValidationErrors = (stepNum: number, keys: string[]): boolean => {
-    const step1Keys = ["thumbnail", "slug", "en.name", "en.shortDescription", "bn.name", "bn.shortDescription"];
-    const step2Keys = ["categoryId"];
-    const step4Keys = ["variants", "baseVariant"];
-    const step5Keys = ["lightRequirement", "wateringFrequency", "humidityLevel", "careDifficulty"];
-
-    switch (stepNum) {
-      case 1:
-        return keys.some((k) => step1Keys.includes(k));
-      case 2:
-        return keys.some((k) => step2Keys.includes(k));
-      case 4:
-        return keys.some((k) => step4Keys.includes(k) || k.startsWith("variants."));
-      case 5:
-        return keys.some((k) => step5Keys.includes(k));
-      default:
-        return false;
-    }
-  };
-
-  createEffect(() => {
-    const keys = validationErrorKeys();
+  createEffect(validationErrorKeys, (keys) => {
     for (let i = 1; i <= 6; i++) {
-      setStepWarnings(i, { hasWarning: stepHasValidationErrors(i, keys), missing: [] });
+      setStepWarnings((draft) => { draft[i] = { hasWarning: stepHasValidationErrors(i, keys), missing: [] }; });
     }
   });
 
-  const validateAll = (): FormErrors => {
-    const newErrors = collectValidationErrors();
-    setErrors(newErrors);
-    return newErrors;
-  };
-
-  const findFirstStepWithError = (errs: FormErrors): number => {
-    const step1Keys = ["thumbnail", "slug", "en.name", "en.shortDescription", "bn.name", "bn.shortDescription"];
-    const step2Keys = ["categoryId"];
-    const step4Keys = ["variants", "baseVariant"];
-    const step5Keys = ["lightRequirement", "wateringFrequency", "humidityLevel", "careDifficulty"];
-
-    const keys = Object.keys(errs);
-    if (keys.some(k => step1Keys.includes(k))) return 1;
-    if (keys.some(k => step2Keys.includes(k))) return 2;
-    if (keys.some(k => step4Keys.includes(k) || k.startsWith("variants."))) return 4;
-    if (keys.some(k => step5Keys.includes(k))) return 5;
-    return 1;
-  };
-
-  // ---- Submission ----
-  const handleSubmit = (saveAsDraft: boolean) => {
-    const allErrors = validateAll();
-    if (Object.keys(allErrors).length > 0 && !saveAsDraft) {
-      const firstErrorStep = findFirstStepWithError(allErrors);
-      goToStep(firstErrorStep);
-      toaster.error(`${Object.keys(allErrors).length} ${t("seller.products.newPlant.fieldsNeedAttention")}`);
-      return;
-    }
-
-    if (saveAsDraft && allErrors["thumbnail"]) {
-      toaster.error(t("seller.products.newPlant.thumbnailRequired"));
-      return;
-    }
-
-    const dto = toCreatePlantDto({
-      ...form,
-      slug: effectiveSlug().trim(),
-    });
-    savePlantTrigger({
-      dto,
-      saveAsDraft,
-    });
-  };
+  const { isSubmitting, plantCreated, validationErrors, clearValidationErrors, handleSubmit } =
+    usePlantWizardSubmission({ form, effectiveSlug, collectValidationErrors, setErrors, goToStep, t });
 
   // ---- Step Titles for Navigation ----
   const stepTitle = () => stepTitles()[currentStep() - 1];
   const canSubmitActive = createMemo(() => validationErrorKeys().length === 0);
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="mx-auto max-w-5xl">
           <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-8 max-w-md mx-auto">
@@ -600,7 +247,7 @@ export function PlantWizardPage() {
               </h2>
             </div>
             <p class="text-sm text-red-700 dark:text-red-300 mb-4">
-              {error.message || t("seller.products.newPlant.loadFailedDesc") || "Unable to load the plant creation form."}
+              {normalizeBoundaryError(error()).message || t("seller.products.newPlant.loadFailedDesc") || "Unable to load the plant creation form."}
             </p>
             <div class="flex gap-2">
               <button
@@ -610,18 +257,18 @@ export function PlantWizardPage() {
               >
                 {t("common.retry") || "Retry"}
               </button>
-              <A
+              <a
                 href="/app/seller/products/plants"
                 class="px-4 py-2 bg-red-100 dark:bg-red-800 text-red-700 dark:text-red-200 rounded-lg text-sm font-medium hover:bg-red-200 dark:hover:bg-red-700 transition-colors"
               >
                 {t("seller.products.newPlant.backToPlants")}
-              </A>
+              </a>
             </div>
           </div>
         </div>
       )}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="max-w-5xl mx-auto flex items-center justify-center py-24">
             <SpinnerIcon class="w-8 h-8 text-forest-600 dark:text-forest-400 animate-spin" />
@@ -635,12 +282,12 @@ export function PlantWizardPage() {
           {/* Page Header */}
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
-              <A
+              <a
                 href="/app/seller/products/plants"
                 class="p-2 rounded-lg hover:bg-cream-100 dark:hover:bg-forest-700 transition-colors"
               >
                 <ChevronLeftIcon class="w-5 h-5 text-gray-600 dark:text-gray-400" />
-              </A>
+              </a>
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-forest-600 flex items-center justify-center shadow-sm">
                   <SunIcon class="w-5 h-5 text-white" />
@@ -683,7 +330,7 @@ export function PlantWizardPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setValidationErrors([])}
+                  onClick={clearValidationErrors}
                   class="text-red-400 hover:text-red-600 dark:text-red-500 dark:hover:text-red-300 transition-colors"
                 >
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -695,7 +342,7 @@ export function PlantWizardPage() {
           </Show>
 
       {/* Success Banner */}
-      <Show when={plantSubmission.result?.success === true}>
+      <Show when={plantCreated()}>
             <div class="bg-forest-50 dark:bg-forest-900/30 border border-forest-200 dark:border-forest-700 rounded-xl p-4 flex items-center gap-3">
               <svg class="w-5 h-5 text-forest-600 dark:text-forest-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
@@ -712,7 +359,7 @@ export function PlantWizardPage() {
               e.preventDefault();
               handleSubmit(false);
             }}
-            noValidate
+            novalidate
           >
             {/* Step Content */}
             <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
@@ -752,23 +399,23 @@ export function PlantWizardPage() {
                     allowThumbnailDelete
                     hideArchivedStatus
                     status={form.status}
-                    onStatusChange={(v) => setForm("status", v as PlantStatus)}
+                    onStatusChange={(v) => setForm((draft) => { draft["status"] = v as PlantStatus; })}
                     slug={effectiveSlug()}
-                    onSlugChange={(v) => { setForm("slug", v); setIsSlugManual(true); }}
+                    onSlugChange={(v) => { setForm((draft) => { draft["slug"] = v; }); setIsSlugManual(true); }}
                     enName={form.translations.en.name}
-                    onEnNameChange={(v) => setForm("translations", "en", "name", v)}
+                    onEnNameChange={(v) => setForm((draft) => { draft["translations"]["en"]["name"] = v; })}
                     enShortDesc={form.translations.en.shortDescription}
-                    onEnShortDescChange={(v) => setForm("translations", "en", "shortDescription", v)}
+                    onEnShortDescChange={(v) => setForm((draft) => { draft["translations"]["en"]["shortDescription"] = v; })}
                     enDescription={form.translations.en.description}
-                    onEnDescriptionChange={(v) => setForm("translations", "en", "description", v)}
+                    onEnDescriptionChange={(v) => setForm((draft) => { draft["translations"]["en"]["description"] = v; })}
                     bnName={form.translations.bn.name}
-                    onBnNameChange={(v) => setForm("translations", "bn", "name", v)}
+                    onBnNameChange={(v) => setForm((draft) => { draft["translations"]["bn"]["name"] = v; })}
                     bnShortDesc={form.translations.bn.shortDescription}
-                    onBnShortDescChange={(v) => setForm("translations", "bn", "shortDescription", v)}
+                    onBnShortDescChange={(v) => setForm((draft) => { draft["translations"]["bn"]["shortDescription"] = v; })}
                     bnDescription={form.translations.bn.description}
-                    onBnDescriptionChange={(v) => setForm("translations", "bn", "description", v)}
+                    onBnDescriptionChange={(v) => setForm((draft) => { draft["translations"]["bn"]["description"] = v; })}
                     scientificName={form.plantDetails.scientificName}
-                    onScientificNameChange={(v) => setForm("plantDetails", "scientificName", v)}
+                    onScientificNameChange={(v) => setForm((draft) => { draft["plantDetails"]["scientificName"] = v; })}
                     errors={errors()}
                     t={t}
                     onWarningChange={warningCallbacks()[1]}
@@ -779,15 +426,15 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 2}>
                   <Step2CategoryTags
                     categoryId={form.plantDetails.categoryId}
-                    onCategoryIdChange={(v) => setForm("plantDetails", "categoryId", v)}
+                    onCategoryIdChange={(v) => setForm((draft) => { draft["plantDetails"]["categoryId"] = v; })}
                     tagIds={() => form.plantDetails.tagIds}
                     onTagToggle={(tagId) => {
                       const current = [...form.plantDetails.tagIds];
                       const idx = current.indexOf(tagId);
                       if (idx >= 0) {
-                        setForm("plantDetails", "tagIds", current.filter((id) => id !== tagId));
+                        setForm((draft) => { draft.plantDetails.tagIds = current.filter((id) => id !== tagId); });
                       } else if (current.length < 20) {
-                        setForm("plantDetails", "tagIds", [...current, tagId]);
+                        setForm((draft) => { draft["plantDetails"]["tagIds"] = [...current, tagId]; });
                       }
                     }}
                     errors={errors()}
@@ -802,21 +449,21 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 3}>
                   <Step3Classification
                     enCommonNames={form.plantDetails.translations.en.commonNames}
-                    onEnCommonNamesChange={(v) => setForm("plantDetails", "translations", "en", "commonNames", v)}
+                    onEnCommonNamesChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["commonNames"] = v; })}
                     enOrigin={form.plantDetails.translations.en.origin}
-                    onEnOriginChange={(v) => setForm("plantDetails", "translations", "en", "origin", v)}
+                    onEnOriginChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["origin"] = v; })}
                     enSoilType={form.plantDetails.translations.en.soilType}
-                    onEnSoilTypeChange={(v) => setForm("plantDetails", "translations", "en", "soilType", v)}
+                    onEnSoilTypeChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["soilType"] = v; })}
                     enToxicityInfo={form.plantDetails.translations.en.toxicityInfo}
-                    onEnToxicityInfoChange={(v) => setForm("plantDetails", "translations", "en", "toxicityInfo", v)}
+                    onEnToxicityInfoChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["en"]["toxicityInfo"] = v; })}
                     bnCommonNames={form.plantDetails.translations.bn.commonNames}
-                    onBnCommonNamesChange={(v) => setForm("plantDetails", "translations", "bn", "commonNames", v)}
+                    onBnCommonNamesChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["commonNames"] = v; })}
                     bnOrigin={form.plantDetails.translations.bn.origin}
-                    onBnOriginChange={(v) => setForm("plantDetails", "translations", "bn", "origin", v)}
+                    onBnOriginChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["origin"] = v; })}
                     bnSoilType={form.plantDetails.translations.bn.soilType}
-                    onBnSoilTypeChange={(v) => setForm("plantDetails", "translations", "bn", "soilType", v)}
+                    onBnSoilTypeChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["soilType"] = v; })}
                     bnToxicityInfo={form.plantDetails.translations.bn.toxicityInfo}
-                    onBnToxicityInfoChange={(v) => setForm("plantDetails", "translations", "bn", "toxicityInfo", v)}
+                    onBnToxicityInfoChange={(v) => setForm((draft) => { draft["plantDetails"]["translations"]["bn"]["toxicityInfo"] = v; })}
                     t={t}
                     onWarningChange={warningCallbacks()[3]}
                   />
@@ -826,7 +473,7 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 4}>
                   <Step4Variants
                     variants={form.variants}
-                    setVariants={(fn: (v: VariantStore[]) => VariantStore[]) => setForm("variants", fn)}
+                    setVariants={(fn: (v: VariantStore[]) => VariantStore[]) => setForm((draft) => { draft.variants = fn(draft.variants); })}
                     addVariant={addVariant}
                     duplicateVariant={duplicateVariant}
                     removeVariant={removeVariant}
@@ -846,21 +493,21 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 5}>
                   <Step5CareProfile
                     lightRequirement={form.plantDetails.lightRequirement}
-                    onLightChange={(v) => setForm("plantDetails", "lightRequirement", v)}
+                    onLightChange={(v) => setForm((draft) => { draft["plantDetails"]["lightRequirement"] = v; })}
                     wateringFrequency={form.plantDetails.wateringFrequency}
-                    onWateringChange={(v) => setForm("plantDetails", "wateringFrequency", v)}
+                    onWateringChange={(v) => setForm((draft) => { draft["plantDetails"]["wateringFrequency"] = v; })}
                     humidityLevel={form.plantDetails.humidityLevel}
-                    onHumidityChange={(v) => setForm("plantDetails", "humidityLevel", v)}
+                    onHumidityChange={(v) => setForm((draft) => { draft["plantDetails"]["humidityLevel"] = v; })}
                     careDifficulty={form.plantDetails.careDifficulty}
-                    onCareDifficultyChange={(v) => setForm("plantDetails", "careDifficulty", v)}
+                    onCareDifficultyChange={(v) => setForm((draft) => { draft["plantDetails"]["careDifficulty"] = v; })}
                     growthRate={form.plantDetails.growthRate}
-                    onGrowthRateChange={(v) => setForm("plantDetails", "growthRate", v)}
+                    onGrowthRateChange={(v) => setForm((draft) => { draft["plantDetails"]["growthRate"] = v; })}
                     temperatureRange={form.plantDetails.temperatureRange}
-                    onTemperatureChange={(v) => setForm("plantDetails", "temperatureRange", v)}
+                    onTemperatureChange={(v) => setForm((draft) => { draft["plantDetails"]["temperatureRange"] = v; })}
                     matureHeight={form.plantDetails.matureHeight}
-                    onMatureHeightChange={(v) => setForm("plantDetails", "matureHeight", v)}
+                    onMatureHeightChange={(v) => setForm((draft) => { draft["plantDetails"]["matureHeight"] = v; })}
                     matureSpread={form.plantDetails.matureSpread}
-                    onMatureSpreadChange={(v) => setForm("plantDetails", "matureSpread", v)}
+                    onMatureSpreadChange={(v) => setForm((draft) => { draft["plantDetails"]["matureSpread"] = v; })}
                     errors={errors()}
                     lightOptions={lightOptions()}
                     wateringOptions={wateringOptions()}
@@ -876,8 +523,8 @@ export function PlantWizardPage() {
                 <Show when={currentStep() === 6}>
                   <Step6Care
                     careGuide={form.careGuide}
-                    onEnChange={(key, v) => setForm("careGuide", "en", key, v)}
-                    onBnChange={(key, v) => setForm("careGuide", "bn", key, v)}
+                    onEnChange={(key, v) => setForm((draft) => { draft["careGuide"]["en"][key] = v; })}
+                    onBnChange={(key, v) => setForm((draft) => { draft["careGuide"]["bn"][key] = v; })}
                     t={t}
                     onWarningChange={warningCallbacks()[6]}
                   />
@@ -963,7 +610,7 @@ export function PlantWizardPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      disabled={isSubmitting()}
+                      disabled={isSubmitting() || plantCreated()}
                       onClick={() => handleSubmit(true)}
                     >
                       {t("seller.products.newPlant.submitDraft")}
@@ -971,7 +618,7 @@ export function PlantWizardPage() {
                     <Button
                       type="submit"
                       variant="accent"
-                      disabled={isSubmitting() || !canSubmitActive()}
+                      disabled={isSubmitting() || plantCreated() || !canSubmitActive()}
                       loading={isSubmitting()}
                     >
                       {isSubmitting()
@@ -993,7 +640,7 @@ export function PlantWizardPage() {
             </div>
           </form>
         </div>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }

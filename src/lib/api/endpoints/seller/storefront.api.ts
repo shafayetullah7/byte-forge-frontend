@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { storefrontProfileSchema, storefrontListSchema, validateShopRequest } from "~/lib/shop/shop-contract";
 import type {
   ReplaceStorefrontListPayload,
   SellerStorefrontData,
@@ -25,9 +26,8 @@ export async function updateStorefrontProfile(
 ): Promise<SellerStorefrontData> {
   const response = await fetcher<SuccessEnvelope<SellerStorefrontData>>(
     "/api/v1/user/seller/storefront/profile",
-    { method: "PUT", body: JSON.stringify(payload), unwrapData: false },
+    { method: "PUT", body: JSON.stringify(validateShopRequest(storefrontProfileSchema, payload)), unwrapData: false },
   );
-  invalidateSellerStorefront();
   return response.data;
 }
 
@@ -36,9 +36,8 @@ export async function replaceWhyChooseUs(
 ): Promise<SellerStorefrontData> {
   const response = await fetcher<SuccessEnvelope<SellerStorefrontData>>(
     "/api/v1/user/seller/storefront/why-choose-us",
-    { method: "PUT", body: JSON.stringify(payload), unwrapData: false },
+    { method: "PUT", body: JSON.stringify(validateShopRequest(storefrontListSchema, payload)), unwrapData: false },
   );
-  invalidateSellerStorefront();
   return response.data;
 }
 
@@ -47,12 +46,9 @@ export async function replaceValuePoints(
 ): Promise<SellerStorefrontData> {
   const response = await fetcher<SuccessEnvelope<SellerStorefrontData>>(
     "/api/v1/user/seller/storefront/value-points",
-    { method: "PUT", body: JSON.stringify(payload), unwrapData: false },
+    { method: "PUT", body: JSON.stringify(validateShopRequest(storefrontListSchema, payload)), unwrapData: false },
   );
-  invalidateSellerStorefront();
   return response.data;
 }
 
-export const invalidateSellerStorefront = () => {
-  revalidate(getSellerStorefront.keyFor());
-};
+export const invalidateSellerStorefront = () => revalidate(getSellerStorefront.keyFor());

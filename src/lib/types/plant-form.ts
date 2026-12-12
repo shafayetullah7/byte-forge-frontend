@@ -1,3 +1,5 @@
+import type { CreatePlantRequest, UpdatePlantRequest, PlantVariantInput, ProductTranslationInput } from "~/lib/api/types/seller.types";
+
 // ========================
 // Plant Form Types
 // ========================
@@ -200,8 +202,8 @@ function variantHasAttributes(v: PlantVariantForm): boolean {
 // Transform: Form State → Backend DTO
 // ========================
 
-export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> {
-  const translations: Array<Record<string, unknown>> = [
+function buildPlantDto(form: PlantFormState): Omit<CreatePlantRequest, "thumbnailId"> {
+  const translations: ProductTranslationInput[] = [
     {
       locale: "en",
       name: form.translations.en.name,
@@ -221,17 +223,17 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
 
   const variants = form.variants.map((v) => {
     const trackInventory = v.trackInventory;
-    const variant: Record<string, unknown> = {
+    const variant: PlantVariantInput = {
       sku: clean(v.sku),
       price: typeof v.price === "number" ? v.price : 0,
       inventoryCount:
         trackInventory && typeof v.inventoryCount === "number"
-          ? Math.max(0, Math.floor(v.inventoryCount))
+          ? v.inventoryCount
           : 0,
       trackInventory,
       lowStockThreshold:
         trackInventory && typeof v.lowStockThreshold === "number"
-          ? Math.max(0, Math.floor(v.lowStockThreshold))
+          ? v.lowStockThreshold
           : 5,
       isBase: v.isBase,
       isActive: v.isActive,
@@ -264,7 +266,7 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
     return variant;
   });
 
-  const careGuide: Record<string, unknown> | undefined = hasCareSection(form.careGuide.en) || hasCareSection(form.careGuide.bn)
+  const careGuide: CreatePlantRequest["careGuide"] = hasCareSection(form.careGuide.en) || hasCareSection(form.careGuide.bn)
     ? {
         ...(hasCareSection(form.careGuide.en)
           ? {
@@ -301,7 +303,6 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
 
   return {
     ...(form.slug.trim() && { slug: form.slug.trim() }),
-    thumbnailId: form.thumbnail.id,
     status: form.status,
     translations,
     plantDetails: {
@@ -336,6 +337,12 @@ export function toCreatePlantDto(form: PlantFormState): Record<string, unknown> 
   };
 }
 
+export function toCreatePlantDto(form: PlantFormState): CreatePlantRequest {
+  const thumbnailId = form.thumbnail.id;
+  if (!thumbnailId) throw new Error("Thumbnail ID is required");
+  return { ...buildPlantDto(form), thumbnailId };
+}
+
 const SERVER_UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -343,22 +350,24 @@ export function isServerUuid(id: string): boolean {
   return SERVER_UUID_REGEX.test(id);
 }
 
-export function toUpdatePlantDto(form: PlantFormState): Record<string, unknown> {
-  const dto = toCreatePlantDto(form);
-  const variants = form.variants.map((formVariant, index) => {
-    const variant = { ...(dto.variants as Record<string, unknown>[])[index] };
+export function toUpdatePlantDto(form: PlantFormState, includeEmptyCareGuide = false): UpdatePlantRequest {
+  const dto = buildPlantDto(form);
+  const variants = dto.variants.map((input, index) => {
+    const variant = { ...input };
     delete variant.inventoryCount;
     delete variant.trackInventory;
     delete variant.lowStockThreshold;
-    if (isServerUuid(formVariant.id)) {
-      variant.id = formVariant.id;
-    }
-    return variant;
+    const id = form.variants[index]?.id;
+    return { ...variant, ...(id && isServerUuid(id) ? { id } : {}) };
   });
 
   return {
     ...dto,
+    ...(form.thumbnail.id ? { thumbnailId: form.thumbnail.id } : {}),
     variants,
+    ...(includeEmptyCareGuide ? {
+      careGuide: { en: dto.careGuide?.en ?? {}, bn: dto.careGuide?.bn ?? {} },
+    } : {}),
   };
 }
 

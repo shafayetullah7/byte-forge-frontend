@@ -1,5 +1,9 @@
-import { createSignal, createMemo, createEffect, Show, ErrorBoundary, onCleanup } from "solid-js";
-import { createAsync, useSearchParams, type RouteDefinition } from "@solidjs/router";
+import { MAX_CATALOG_TAGS } from "~/lib/plants/public-catalog-contract";
+import { readPlantsSearchParam } from "~/lib/plants/plants-search-param";
+import { flattenTagGroups } from "~/lib/plants/catalog-reference-data";
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
+import { createSignal, createMemo, createEffect, Show, Errored, latest, isPending } from "solid-js";
+import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { useI18n } from "~/i18n";
 import type { PublicPlantFilter } from "~/lib/api/types/public/plants.types";
@@ -17,6 +21,7 @@ import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
 import {
   canonicalPlantsQueryString,
+  parsedPlantsUrlToFilter,
   parsePlantsSearchParams,
   plantsUrlSearchParamsToSetterObject,
   plantsUrlStateFromPageSignals,
@@ -58,8 +63,7 @@ export default function PlantsPage() {
   const [currentPage, setCurrentPage] = createSignal(1);
   const [sidebarOpen, setSidebarOpen] = createSignal(false);
 
-  createEffect(() => {
-    const parsed = parsePlantsSearchParams(searchParams);
+  createEffect(() => parsePlantsSearchParams(searchParams), (parsed) => {
     setSearchQuery(parsed.search);
     setDebouncedSearch(parsed.search);
     setCategoryId(parsed.categoryId);
@@ -77,22 +81,18 @@ export default function PlantsPage() {
     setCurrentPage(parsed.page);
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  createEffect(() => {
-    const query = searchQuery();
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      const trimmed = query.trim();
+  createEffect(searchQuery, (query) => {
+    const debounceTimer = setTimeout(() => {
+      const trimmed = readPlantsSearchParam({ search: query });
       if (trimmed !== debouncedSearch()) {
         setDebouncedSearch(trimmed);
         setCurrentPage(1);
       }
     }, 300);
-    onCleanup(() => clearTimeout(debounceTimer));
+    return () => clearTimeout(debounceTimer);
   });
 
-  createEffect(() => {
-    const state = plantsUrlStateFromPageSignals({
+  createEffect(() => plantsUrlStateFromPageSignals({
       debouncedSearch: debouncedSearch(),
       categoryId: categoryId(),
       selectedTagIds: selectedTagIds(),
@@ -107,8 +107,7 @@ export default function PlantsPage() {
       sortBy: sortBy() as NonNullable<PublicPlantFilter["sortBy"]>,
       sortOrder: sortOrder(),
       page: currentPage(),
-    });
-
+    }), (state) => {
     const desired = serializePlantsUrlState(state).toString();
     const current = canonicalPlantsQueryString(searchParams);
     if (desired === current) return;
@@ -118,56 +117,25 @@ export default function PlantsPage() {
     );
   });
 
-  const filterParams = createMemo<PublicPlantFilter>(() => ({
-    page: currentPage(),
-    limit: ITEMS_PER_PAGE,
-    search: debouncedSearch() || undefined,
-    categoryId: categoryId() || undefined,
-    tagIds: selectedTagIds().size > 0 ? [...selectedTagIds()] : undefined,
-    careDifficulty: (careDifficulty() || undefined) as PublicPlantFilter["careDifficulty"],
-    lightRequirement: (lightRequirement() || undefined) as PublicPlantFilter["lightRequirement"],
-    wateringFrequency: (wateringFrequency() || undefined) as PublicPlantFilter["wateringFrequency"],
-    humidityLevel: (humidityLevel() || undefined) as PublicPlantFilter["humidityLevel"],
-    growthRate: (growthRate() || undefined) as PublicPlantFilter["growthRate"],
-    minPrice: minPrice() ? parseFloat(minPrice()) : undefined,
-    maxPrice: maxPrice() ? parseFloat(maxPrice()) : undefined,
-    inStockOnly: inStockOnly() || undefined,
-    sortBy: sortBy() as PublicPlantFilter["sortBy"],
-    sortOrder: sortOrder(),
-  }));
+  const filterParams = createMemo<PublicPlantFilter>(() => parsedPlantsUrlToFilter(plantsUrlStateFromPageSignals({
+    debouncedSearch: debouncedSearch(), categoryId: categoryId(), selectedTagIds: selectedTagIds(),
+    careDifficulty: careDifficulty(), lightRequirement: lightRequirement(), wateringFrequency: wateringFrequency(),
+    humidityLevel: humidityLevel(), growthRate: growthRate(), minPrice: minPrice(), maxPrice: maxPrice(),
+    inStockOnly: inStockOnly(), sortBy: sortBy() as NonNullable<PublicPlantFilter["sortBy"]>, sortOrder: sortOrder(), page: currentPage(),
+  }), ITEMS_PER_PAGE));
 
-  const categoryTree = createAsync(() => getCategoryTree(), { deferStream: true });
-  const tagGroups = createAsync(() => getTags(), { deferStream: true });
+  const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
+  const tagGroups = createMemo(() => getTags(), { deferStream: true });
 
-  const allTags = createMemo(() => {
-    const groups = tagGroups();
-    if (!groups || groups.length === 0) return [];
-    const result: { id: string; name: string; groupId: string; groupName: string }[] = [];
-    for (const group of groups) {
-      for (const tag of group.tags) {
-        result.push({ id: tag.id, name: tag.name, groupId: group.id, groupName: group.name });
-      }
-    }
-    return result;
-  });
+  const allTags = createMemo(() => flattenTagGroups(tagGroups()));
 
-  const plantsData = createAsync(
+  const plantsData = createMemo(
     () => getPublicPlants(filterParams()),
     { deferStream: true }
   );
 
-  const [stablePlants, setStablePlants] = createSignal<Awaited<ReturnType<typeof getPublicPlants>> | undefined>(undefined);
-  const [isRefreshing, setIsRefreshing] = createSignal(false);
-
-  createEffect(() => {
-    const d = plantsData();
-    if (d !== undefined) {
-      setStablePlants(d);
-      setIsRefreshing(false);
-    } else if (stablePlants() !== undefined) {
-      setIsRefreshing(true);
-    }
-  });
+  const stablePlants = () => latest(plantsData);
+  const isRefreshing = () => isPending(plantsData) && stablePlants() !== undefined;
 
   const plants = createMemo(() => stablePlants()?.data ?? []);
   const meta = createMemo(() => stablePlants()?.meta);
@@ -215,7 +183,7 @@ export default function PlantsPage() {
       const next = new Set(prev);
       if (next.has(id)) {
         next.delete(id);
-      } else {
+      } else if (next.size < MAX_CATALOG_TAGS) {
         next.add(id);
       }
       return next;
@@ -231,7 +199,7 @@ export default function PlantsPage() {
     <Meta property="og:description" content={t("seo.plants.description")} />
     <Link rel="canonical" href={absoluteUrl("/plants")} />
     <HreflangLinks path="/plants" />
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full text-center">
@@ -242,7 +210,7 @@ export default function PlantsPage() {
               {t("public.plants.error.title")}
             </h3>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
-              {error?.message || t("public.plants.error.message")}
+              {boundaryErrorMessage(error()) || t("public.plants.error.message")}
             </p>
             <Button onClick={() => window.location.reload()} variant="primary">
               {t("public.plants.error.retry")}
@@ -261,9 +229,7 @@ export default function PlantsPage() {
           </Show>
 
           <aside
-            class={`w-64 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 overflow-y-auto ${
-              sidebarOpen() ? "fixed inset-y-0 left-0 z-50" : "hidden lg:block"
-            } lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)]`}
+            class={["w-64 bg-white dark:bg-forest-800 border-r border-cream-200 dark:border-forest-700 overflow-y-auto", sidebarOpen() ? "fixed inset-y-0 left-0 z-50" : "hidden lg:block", "lg:fixed lg:top-16 lg:left-0 lg:z-10 lg:h-[calc(100vh-4rem)]"]}
           >
             <div class="lg:hidden flex items-center justify-between p-4 border-b border-cream-200 dark:border-forest-700 sticky top-0 z-10 bg-white dark:bg-forest-800">
               <h2 class="text-lg font-bold text-forest-800 dark:text-cream-50">{t("public.plants.toolbar.filters")}</h2>
@@ -315,9 +281,9 @@ export default function PlantsPage() {
                 sidebarOpen={sidebarOpen}
                 setSidebarOpen={setSidebarOpen}
                 sortBy={sortBy}
-                setSortBy={setSortBy}
+                setSortBy={(value) => { setSortBy(value); setCurrentPage(1); }}
                 sortOrder={sortOrder}
-                setSortOrder={setSortOrder}
+                setSortOrder={(value) => { setSortOrder(value); setCurrentPage(1); }}
               />
 
               <div class="flex items-center justify-between mb-4">
@@ -385,7 +351,7 @@ export default function PlantsPage() {
           </div>
         </div>
       </div>
-    </ErrorBoundary>
+    </Errored>
   </>
   );
 }

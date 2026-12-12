@@ -1,9 +1,9 @@
-import { createAsync } from "@solidjs/router";
-import { createSignal, For, Show, Suspense } from "solid-js";
+import { createSignal, For, Show, Loading, createMemo } from "solid-js";
 import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { ChevronRightIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
+import { safeWebUrl } from "~/lib/media/safe-url";
 import { getSellerSubscriptionInvoices } from "~/lib/api/endpoints/seller/subscription.api";
 import type { SubscriptionBillingProvider } from "~/lib/api/types/seller/subscription.types";
 import { formatBdtAmount, formatSubscriptionDate } from "./subscription-formatters";
@@ -16,7 +16,7 @@ export function SubscriptionInvoicesTable() {
   const { t, locale } = useI18n();
   const [page, setPage] = createSignal(1);
 
-  const invoicesResponse = createAsync(
+  const invoicesResponse = createMemo(
     () => getSellerSubscriptionInvoices({ page: page(), limit: PAGE_SIZE }),
     { deferStream: true },
   );
@@ -52,7 +52,7 @@ export function SubscriptionInvoicesTable() {
       title={t("seller.subscription.invoices.title")}
       description={t("seller.subscription.invoices.subtitle")}
     >
-      <Suspense
+      <Loading
         fallback={
           <div class="h-32 rounded-xl bg-cream-100 dark:bg-forest-900/30 animate-pulse" />
         }
@@ -102,19 +102,21 @@ export function SubscriptionInvoicesTable() {
                       </td>
                       <td class="px-3 py-3">
                         <Show
-                          when={invoice.receiptUrl}
+                          when={safeWebUrl(invoice.receiptUrl, true)}
                           fallback={
                             <span class="text-gray-400 dark:text-gray-500">{emptyLabel()}</span>
                           }
                         >
-                          <a
-                            href={invoice.receiptUrl!}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-forest-700 dark:text-forest-300 font-medium hover:underline"
-                          >
-                            {t("seller.subscription.invoices.viewReceipt")}
-                          </a>
+                          {(receiptUrl) => (
+                            <a
+                              href={receiptUrl()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="text-forest-700 dark:text-forest-300 font-medium hover:underline"
+                            >
+                              {t("seller.subscription.invoices.viewReceipt")}
+                            </a>
+                          )}
                         </Show>
                       </td>
                     </tr>
@@ -152,7 +154,7 @@ export function SubscriptionInvoicesTable() {
             </div>
           </Show>
         </Show>
-      </Suspense>
+      </Loading>
     </Card>
   );
 }

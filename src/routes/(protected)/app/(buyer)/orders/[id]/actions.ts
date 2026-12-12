@@ -2,10 +2,9 @@ import { action } from "@solidjs/router";
 import {
   cancelOrder,
   confirmDelivery,
-  invalidateAllOrders,
 } from "~/lib/api/endpoints/buyer/orders.api";
 import { createReview } from "~/lib/api/endpoints/buyer/reviews.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export interface CancelOrderActionData {
   orderId: string;
@@ -30,17 +29,10 @@ export const cancelOrderAction = action(async (input: CancelOrderActionData) => 
   "use server";
   try {
     await cancelOrder(input.orderId, input.reason);
-    invalidateAllOrders(input.groupId);
     return { success: true };
   } catch (error) {
-    const apiError = error as ApiError;
-    return {
-      success: false,
-      error: {
-        statusCode: apiError.statusCode,
-        message: apiError.response?.message ?? apiError.message,
-      },
-    };
+    const { statusCode, message } = normalizeApiError(error, "Order operation failed");
+    return { success: false, error: { statusCode, message } };
   }
 }, "cancel-order-action");
 
@@ -48,17 +40,10 @@ export const confirmDeliveryAction = action(async (input: ConfirmDeliveryActionD
   "use server";
   try {
     await confirmDelivery(input.orderId);
-    invalidateAllOrders(input.groupId);
     return { success: true };
   } catch (error) {
-    const apiError = error as ApiError;
-    return {
-      success: false,
-      error: {
-        statusCode: apiError.statusCode,
-        message: apiError.response?.message ?? apiError.message,
-      },
-    };
+    const { statusCode, message } = normalizeApiError(error, "Order operation failed");
+    return { success: false, error: { statusCode, message } };
   }
 }, "confirm-delivery-action");
 
@@ -71,16 +56,9 @@ export const submitReviewAction = action(async (input: SubmitReviewActionData) =
       title: input.title,
       comment: input.comment,
     });
-    invalidateAllOrders(input.groupId);
     return { success: true };
   } catch (error) {
-    const apiError = error as ApiError;
-    return {
-      success: false,
-      error: {
-        statusCode: apiError.statusCode,
-        message: apiError.response?.message ?? apiError.message,
-      },
-    };
+    const { statusCode, message } = normalizeApiError(error, "Order operation failed");
+    return { success: false, error: { statusCode, message } };
   }
 }, "submit-review-action");

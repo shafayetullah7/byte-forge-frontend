@@ -1,6 +1,7 @@
 import { getPublicPlants } from "~/lib/api/endpoints/public/plants.api";
 import { getPublicShops } from "~/lib/api/endpoints/public/shops.api";
 import { absoluteUrl } from "./meta";
+import { escapeXmlText } from "./xml-text";
 
 const STATIC_PATHS = [
   "/",
@@ -45,7 +46,7 @@ async function fetchAllShopSlugs(): Promise<string[]> {
 
 function urlEntry(loc: string, changefreq = "weekly", priority = "0.7"): string {
   return `  <url>
-    <loc>${loc}</loc>
+    <loc>${escapeXmlText(loc)}</loc>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`;
@@ -67,10 +68,10 @@ export async function buildSitemapXml(): Promise<string> {
     ]);
 
     for (const slug of plantSlugs) {
-      urls.push(urlEntry(absoluteUrl(`/plants/${slug}`), "weekly", "0.7"));
+      urls.push(urlEntry(absoluteUrl(`/plants/${encodeURIComponent(slug)}`), "weekly", "0.7"));
     }
     for (const slug of shopSlugs) {
-      urls.push(urlEntry(absoluteUrl(`/shops/${slug}`), "weekly", "0.6"));
+      urls.push(urlEntry(absoluteUrl(`/shops/${encodeURIComponent(slug)}`), "weekly", "0.6"));
     }
   } catch (error) {
     console.error("[sitemap] Failed to fetch dynamic URLs, using static pages only:", error);

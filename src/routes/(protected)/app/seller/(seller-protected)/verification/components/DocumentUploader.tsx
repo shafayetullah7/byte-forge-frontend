@@ -1,7 +1,9 @@
-import { createSignal, createEffect, on, untrack, Show } from 'solid-js';
+import { normalizeApiError } from '~/lib/api/normalize-api-error';
+import { createSignal, createEffect, untrack, Show } from 'solid-js';
 import { useAction } from '@solidjs/router';
 import { FileUpload } from '~/components/ui/FileUpload';
 import { deleteMediaAction, uploadMediaAction } from '~/lib/media/media.actions';
+import { DOCUMENT_UPLOAD_TYPES, effectiveMediaLimitMB, validateMediaFile } from '~/lib/media/media-contract';
 import { prepareImageForUpload } from '~/lib/media/prepare-image-for-upload';
 import { toaster } from '~/components/ui/Toast';
 
@@ -17,6 +19,7 @@ export interface DocumentUploaderProps {
     disabled?: boolean;
     isLoading?: boolean;
     required?: boolean;
+    onBusyChange?: (busy: boolean) => void;
 }
 
 export function DocumentUploader(props: DocumentUploaderProps) {
@@ -28,29 +31,29 @@ export function DocumentUploader(props: DocumentUploaderProps) {
     const [fileSize, setFileSize] = createSignal<number | null>(null);
     const [isUploading, setIsUploading] = createSignal(false);
 
-    createEffect(on(() => props.previewUrl, (url) => {
+    createEffect(() => props.previewUrl, (url) => {
         if ((url ?? null) !== previewUrl()) {
             setPreviewUrl(url ?? null);
             setFileName(null);
             setFileType(null);
             setFileSize(null);
         }
-    }, { defer: true }));
+    });
 
+    let localUploadId: string | undefined;
+    const setBusy = (busy: boolean) => { setIsUploading(busy); props.onBusyChange?.(busy); };
     const handleFileSelect = async (file: File) => {
-        const maxSizeMB = props.maxSizeMB || 10;
-        setIsUploading(true);
+        if (isUploading() || props.disabled || props.isLoading) return;
+        const maxSizeMB = effectiveMediaLimitMB(props.maxSizeMB);
+        setBusy(true);
 
         try {
+            if (!DOCUMENT_UPLOAD_TYPES.some(type => type === file.type)) throw new Error("Unsupported document type");
             const uploadFile = file.type.startsWith('image/')
                 ? await prepareImageForUpload(file, { maxSizeMB })
                 : file;
 
-            const maxSizeBytes = maxSizeMB * 1024 * 1024;
-            if (uploadFile.size > maxSizeBytes) {
-                toaster.error(`File size must be less than ${maxSizeMB}MB`);
-                return;
-            }
+            validateMediaFile(uploadFile, DOCUMENT_UPLOAD_TYPES, maxSizeMB);
 
             const formData = new FormData();
             formData.append("file", uploadFile);
@@ -59,27 +62,25 @@ export function DocumentUploader(props: DocumentUploaderProps) {
                 throw new Error(result?.error?.message ?? 'Failed to upload document');
             }
 
+            const replacedId = localUploadId;
+            localUploadId = result.data.id;
             setPreviewUrl(result.data.url);
             setFileName(file.name);
-            setFileType(file.type);
-            setFileSize(file.size);
+            setFileType(uploadFile.type);
+            setFileSize(uploadFile.size);
 
             props.onMediaChange(result.data.id);
             toaster.success('File uploaded successfully');
-        } catch (error: any) {
-            const err = error instanceof Error ? error : new Error(error.message || 'Failed to upload document');
-            toaster.error(err.message);
-            setPreviewUrl(null);
-            setFileName(null);
-            setFileType(null);
-            setFileSize(null);
-            props.onMediaChange(undefined);
+            if (replacedId && replacedId !== result.data.id) await deleteTrigger({ id: replacedId }).catch(() => undefined);
+        } catch (error) {
+            toaster.error(normalizeApiError(error, 'Failed to upload document').message || 'Failed to upload document');
         } finally {
-            setIsUploading(false);
+            setBusy(false);
         }
     };
 
     const handleDelete = async () => {
+        if (isUploading() || props.disabled || props.isLoading) return;
         const currentMediaId = props.uploadedMediaId;
         if (!currentMediaId) {
             setPreviewUrl(null);
@@ -90,12 +91,12 @@ export function DocumentUploader(props: DocumentUploaderProps) {
             return;
         }
 
-        setIsUploading(true);
+        setBusy(true);
 
         try {
             if (props.onFileDelete) {
                 await props.onFileDelete(currentMediaId);
-            } else {
+            } else if (currentMediaId === localUploadId) {
                 const result = await deleteTrigger({ id: currentMediaId });
                 if (!result || result.success === false) {
                     throw new Error(result?.error?.message ?? 'Failed to delete document');
@@ -107,12 +108,12 @@ export function DocumentUploader(props: DocumentUploaderProps) {
             setFileType(null);
             setFileSize(null);
             props.onMediaChange(undefined);
-            toaster.success('File deleted successfully');
-        } catch (error: any) {
-            const err = error instanceof Error ? error : new Error(error.message || 'Failed to delete document');
-            toaster.error(err.message);
+            localUploadId = undefined;
+            toaster.success('File removed from form');
+        } catch (error) {
+            toaster.error(normalizeApiError(error, 'Failed to delete document').message || 'Failed to delete document');
         } finally {
-            setIsUploading(false);
+            setBusy(false);
         }
     };
 
@@ -140,7 +141,7 @@ export function DocumentUploader(props: DocumentUploaderProps) {
                 label=""
                 accept={props.accept}
                 showPreview={true}
-                maxSizeMB={props.maxSizeMB}
+                maxSizeMB={effectiveMediaLimitMB(props.maxSizeMB)}
             />
         </div>
     );

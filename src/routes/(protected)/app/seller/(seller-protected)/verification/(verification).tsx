@@ -1,8 +1,10 @@
-import { createSignal, Show, Suspense, createEffect, onMount } from 'solid-js';
-import { createAsync, useNavigate, action, useSubmission, useAction, revalidate } from '@solidjs/router';
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
+import { createSignal, Show, Loading, onSettled, createMemo } from 'solid-js';
+import { useNavigate, action, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
 import { sellerShopApi } from '~/lib/api/endpoints/seller/shop-detail.api';
+import { normalizeApiError } from '~/lib/api/normalize-api-error';
 import { getShop } from '~/lib/context/shop-context';
 import { toaster } from '~/components/ui/Toast';
 import { useI18n } from '~/i18n';
@@ -12,6 +14,8 @@ import { BoltIcon } from '~/components/icons';
  * Submit Verification Action
  * Handles server-side verification submission and automatic cache revalidation.
  */
+const dateOrNull = (value: string | Date | null | undefined) => value ? new Date(typeof value === 'string' ? value : value.getTime()) : null;
+
 const submitVerificationAction = action(async (data: VerificationFormData) => {
     "use server";
     try {
@@ -29,13 +33,12 @@ const submitVerificationAction = action(async (data: VerificationFormData) => {
             utilityBillDocumentId: data.utilityBillDocumentId ?? undefined,
         };
         await sellerShopApi.updateVerification(dto);
-        revalidate("seller-shop-verification");
         return { success: true };
-    } catch (error: any) {
+    } catch (error) {
         return {
             success: false,
             error: {
-                message: error.message || 'Verification submission failed',
+                message: normalizeApiError(error, 'Verification submission failed').message || 'Verification submission failed',
             },
         };
     }
@@ -48,49 +51,22 @@ export default function VerificationPage() {
     
     // Use action for submission with automatic cache invalidation
     const submitAction = useAction(submitVerificationAction);
-    const submission = useSubmission(submitVerificationAction);
+    const [isSubmitting, setIsSubmitting] = createSignal(false);
     
     // Fetch shop data to check if shop exists
-    const shopData = createAsync(() => getShop(), { deferStream: true });
+    const shopData = createMemo(() => getShop(), { deferStream: true });
 
     // Fetch verification status - automatically refreshes when action completes
-    const verificationData = createAsync(
-        () => sellerShopApi.getVerificationStatus().catch(() => null),
+    const verificationData = createMemo(
+        () => sellerShopApi.getVerificationStatus().catch(() => undefined),
         { deferStream: true },
     );
 
-    // Handle server errors from the action - show in toast
-    createEffect(() => {
-        const result = submission.result;
-        if (result && result.success === false && result.error) {
-            const errorMessage = result.error.message || t('seller.verification.submissionFailed');
-            
-            // Handle specific error cases
-            if (errorMessage.includes('already pending') || errorMessage.includes('already reviewing')) {
-                // Refresh verification data to show current status
-                setTimeout(() => {
-                    revalidate("seller-shop-verification");
-                }, 500);
-            }
-            
-            toaster.error(errorMessage);
-        }
-    });
-
-    // Handle successful submission
-    createEffect(() => {
-        if (submission.result?.success) {
-            toaster.success(t('seller.verification.submittedSuccessfully'));
-            setShowForm(false);
-            // Cache automatically invalidated by action
-        }
-    });
-
     // Determine if user can submit documents based on status
     const canSubmitDocuments = () => {
-        const status = verificationData()?.status;
-        // Can submit when: no status (null), or rejected
-        return status === null || status === 'REJECTED';
+        const verification = verificationData();
+        // Undefined means loading or a failed lookup, not a missing verification record.
+        return verification === null || verification?.status === 'REJECTED';
     };
 
     // Determine if this is a resubmission (rejected status with existing data)
@@ -99,9 +75,31 @@ export default function VerificationPage() {
         return status === 'REJECTED';
     };
 
-    const handleSubmit = (data: VerificationFormData) => {
-        console.log('[VerificationPage] Submitting verification data:', JSON.stringify(data, null, 2));
-        submitAction(data);
+    const handleSubmit = async (data: VerificationFormData) => {
+        if (isSubmitting() || !canSubmitDocuments()) return;
+        setIsSubmitting(true);
+        try {
+            const result = await submitAction(data);
+            if (result?.success === true) {
+                await refreshShopMutationCaches();
+                toaster.success(t('seller.verification.submittedSuccessfully'));
+                setShowForm(false);
+            } else {
+                const message = result?.error?.message || t('seller.verification.submissionFailed');
+                toaster.error(message);
+                if (message.includes('already pending') || message.includes('already reviewing')) {
+                    try {
+                        await revalidate(sellerShopApi.getVerificationStatus.keyFor());
+                    } catch {
+                        // Preserve the submission error if refreshing the status also fails.
+                    }
+                }
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t('seller.verification.submissionFailed'));
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleStartVerification = () => {
@@ -109,10 +107,10 @@ export default function VerificationPage() {
     };
 
     const handleCancelForm = () => {
-        setShowForm(false);
+        if (!isSubmitting()) setShowForm(false);
     };
 
-    onMount(() => {
+    onSettled(() => {
         // Auto-show form only if we're sure no verification record exists
         // Check for null explicitly (not undefined, which means still loading)
         const verification = verificationData();
@@ -141,7 +139,7 @@ export default function VerificationPage() {
                     </div>
                 </div>
 
-                <Suspense fallback={
+                <Loading fallback={
                     <div class="flex items-center justify-center py-12">
                         <svg class="animate-spin h-8 w-8 text-sage-500" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" />
@@ -150,14 +148,7 @@ export default function VerificationPage() {
                         <span class="ml-3 text-gray-600 dark:text-gray-400">{t('seller.verification.loadingVerification')}</span>
                     </div>
                 }>
-                    {(() => {
-                        const shop = shopData();
-                        const verification = verificationData();
-
-                        // No shop exists
-                        if (!shop) {
-                            return (
-                                <div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
+                    <Show when={shopData()} fallback={<div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
                                     <div class="flex flex-col items-center justify-center py-8">
                                         <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center shadow-lg shadow-terracotta-500/30">
                                             <svg class="w-11 h-11 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -177,45 +168,41 @@ export default function VerificationPage() {
                                             {t('seller.verification.createShopBtn')}
                                         </button>
                                     </div>
-                                </div>
-                            );
-                        }
-
-                        return (
-                            <div class="space-y-6">
+                                </div>}>
+                      <div class="space-y-6">
                                 {/* Verification Status Card */}
                                 <VerificationStatusCard
-                                    status={verification?.status ?? null}
-                                    rejectionReason={verification?.rejectionReason ?? null}
-                                    verifiedAt={verification?.verifiedAt ? new Date(verification.verifiedAt) : null}
-                                    updatedAt={verification?.updatedAt ? new Date(verification.updatedAt) : null}
-                                    createdAt={verification?.createdAt ? new Date(verification.createdAt) : null}
-                                    tradeLicenseNumber={verification?.tradeLicenseNumber ?? null}
-                                    tinNumber={verification?.tinNumber ?? null}
-                                    tradeLicenseDocument={verification?.tradeLicenseDocument ?? null}
-                                    tinDocument={verification?.tinDocument ?? null}
-                                    utilityBillDocument={verification?.utilityBillDocument ?? null}
-                                    hasDocuments={!!verification?.tradeLicenseDocumentId}
+                                    status={verificationData()?.status ?? null}
+                                    rejectionReason={verificationData()?.rejectionReason ?? null}
+                                    verifiedAt={dateOrNull(verificationData()?.verifiedAt)}
+                                    updatedAt={dateOrNull(verificationData()?.updatedAt)}
+                                    createdAt={dateOrNull(verificationData()?.createdAt)}
+                                    tradeLicenseNumber={verificationData()?.tradeLicenseNumber ?? null}
+                                    tinNumber={verificationData()?.tinNumber ?? null}
+                                    tradeLicenseDocument={verificationData()?.tradeLicenseDocument ?? null}
+                                    tinDocument={verificationData()?.tinDocument ?? null}
+                                    utilityBillDocument={verificationData()?.utilityBillDocument ?? null}
+                                    hasDocuments={!!verificationData()?.tradeLicenseDocumentId}
                                     onAction={canSubmitDocuments() ? handleStartVerification : undefined}
-                                    actionLabel={verification?.status === 'REJECTED' ? 'Resubmit Documents' : 'Submit Documents'}
+                                    actionLabel={verificationData()?.status === 'REJECTED' ? 'Resubmit Documents' : 'Submit Documents'}
                                 />
 
                                 {/* Verification Form - Show when user clicks action button or has no verification */}
                                 <Show when={showForm() && canSubmitDocuments()}>
                                     <div class="bg-white dark:bg-forest-900 rounded-xl border border-forest-200 dark:border-forest-700 p-6">
                                     <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
-                                        {verification?.status === 'REJECTED' ? t('seller.verification.resubmitDocumentsBtn') : t('seller.verification.submitDocumentsBtn')}
+                                        {verificationData()?.status === 'REJECTED' ? t('seller.verification.resubmitDocumentsBtn') : t('seller.verification.submitDocumentsBtn')}
                                     </h2>
                                         <VerificationForm
                                             initialData={{
-                                                tradeLicenseNumber: verification?.tradeLicenseNumber ?? undefined,
-                                                tinNumber: verification?.tinNumber ?? undefined,
-                                                tradeLicenseDocumentId: verification?.tradeLicenseDocumentId ?? undefined,
-                                                tinDocumentId: verification?.tinDocumentId ?? undefined,
-                                                utilityBillDocumentId: verification?.utilityBillDocumentId ?? undefined,
+                                                tradeLicenseNumber: verificationData()?.tradeLicenseNumber ?? undefined,
+                                                tinNumber: verificationData()?.tinNumber ?? undefined,
+                                                tradeLicenseDocumentId: verificationData()?.tradeLicenseDocumentId ?? undefined,
+                                                tinDocumentId: verificationData()?.tinDocumentId ?? undefined,
+                                                utilityBillDocumentId: verificationData()?.utilityBillDocumentId ?? undefined,
                                             }}
                                             onSubmit={handleSubmit}
-                                            isLoading={submission.pending}
+                                            isLoading={isSubmitting()}
                                             onCancel={handleCancelForm}
                                             isResubmission={isResubmission()}
                                         />
@@ -258,9 +245,8 @@ export default function VerificationPage() {
                                     </div>
                                 </div>
                             </div>
-                        );
-                    })()}
-                </Suspense>
+                    </Show>
+                </Loading>
             </div>
         </div>
     );

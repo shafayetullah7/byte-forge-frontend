@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js";
+import { onSettled } from "solid-js";
 import { Input } from "~/components/ui";
 
 export function ClassificationFields(props: {
@@ -21,7 +21,7 @@ export function ClassificationFields(props: {
   t: (key: string) => string;
   onWarningChange: (hasWarning: boolean, missingFields: string[]) => void;
 }) {
-  createEffect(() => {
+  onSettled(() => {
     props.onWarningChange(false, []);
   });
 

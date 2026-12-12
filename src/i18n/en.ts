@@ -1025,6 +1025,11 @@ export const dict = {
     },
     dashboard: {
       orders30d: "Orders (30 days)",
+      completedRevenue: "Completed order revenue",
+      topProducts: "Top products (30 days)",
+      topProductsHint: "Ranked by units in delivered and completed orders; amounts are item subtotals.",
+      noProductSales: "No delivered or completed product sales in this period.",
+      unitsSold: "Units sold",
       followers: "Followers",
       campaigns: "Published campaigns",
       articles: "Published articles",
@@ -1505,6 +1510,9 @@ export const dict = {
       },
       // Product Overview
       productOverview: {
+        metricsUnavailable: "Views, total orders and revenue are not available yet.",
+        activityHistory: "Activity history",
+        activityUnavailable: "Product activity history is not available yet.",
         inventory: "Inventory",
         unitsTotal: "units total",
         variants: "Variants",

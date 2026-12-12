@@ -2,25 +2,23 @@ import { z } from "zod";
 
 /**
  * Zod schema for buyer address form validation.
- * Matches backend CreateAddressDto / UpdateAddressDto (nestjs-zod).
+ * Matches the native Zod address DTOs in backend dev.
  *
  * For nullable optional fields: accepts string | null | undefined.
  * Empty strings are normalized to null in buildDto, not in the schema.
  */
-export const buyerAddressSchema = z.object({
-  type: z.enum(["shipping", "billing"]).default("shipping"),
+const addressFieldsSchema = z.object({
+  type: z.enum(["shipping", "billing"]).optional(),
   label: z
     .string()
     .trim()
     .min(1, "buyer.addresses.validation.labelRequired")
-    .max(50, "buyer.addresses.validation.labelTooLong")
-    .regex(/^[a-zA-Z0-9\s\u0980-\u09FF\-_]+$/, "buyer.addresses.validation.labelInvalid"),
+    .max(50, "buyer.addresses.validation.labelTooLong"),
   recipientName: z
     .string()
     .trim()
     .min(1, "buyer.addresses.validation.recipientNameRequired")
-    .max(100, "buyer.addresses.validation.recipientNameTooLong")
-    .regex(/^[a-zA-Z\s\u0980-\u09FF]+$/, "buyer.addresses.validation.recipientNameInvalid"),
+    .max(100, "buyer.addresses.validation.recipientNameTooLong"),
   phone: z
     .string()
     .trim()
@@ -31,8 +29,7 @@ export const buyerAddressSchema = z.object({
     .string()
     .trim()
     .min(1, "buyer.addresses.validation.addressLine1Required")
-    .max(255, "buyer.addresses.validation.addressLine1TooLong")
-    .regex(/^[a-zA-Z0-9\s\u0980-\u09FF.\-#,/\\]+$/, "buyer.addresses.validation.addressLine1Invalid"),
+    .max(255, "buyer.addresses.validation.addressLine1TooLong"),
   addressLine2: z
     .string()
     .trim()
@@ -60,7 +57,7 @@ export const buyerAddressSchema = z.object({
     .trim()
     .min(1, "buyer.addresses.validation.countryRequired")
     .max(100, "buyer.addresses.validation.countryTooLong")
-    .default("Bangladesh"),
+    .optional(),
   companyName: z
     .string()
     .trim()
@@ -79,10 +76,17 @@ export const buyerAddressSchema = z.object({
     .max(1000, "buyer.addresses.validation.billingNotesTooLong")
     .nullable()
     .optional(),
-  isDefault: z.boolean().default(false),
+  isDefault: z.boolean().optional(),
 });
 
 /**
  * Type inferred from the zod schema
  */
+export const buyerAddressSchema = addressFieldsSchema.extend({
+  type: addressFieldsSchema.shape.type.default("shipping"),
+  country: addressFieldsSchema.shape.country.default("Bangladesh"),
+  isDefault: addressFieldsSchema.shape.isDefault.default(false),
+});
+export const createAddressRequestSchema = addressFieldsSchema;
+export const updateAddressRequestSchema = addressFieldsSchema.partial();
 export type BuyerAddressFormData = z.infer<typeof buyerAddressSchema>;

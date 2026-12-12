@@ -17,9 +17,7 @@ export interface TreeCategory {
 /**
  * Tree Category node (for tree endpoint)
  */
-export interface TreeCategoryNode extends TreeCategory {
-  children: TreeCategoryNode[];
-}
+export type TreeCategoryNode = import("../endpoints/public/categories.api").CategoryTree;
 
 /**
  * Filter options for categories

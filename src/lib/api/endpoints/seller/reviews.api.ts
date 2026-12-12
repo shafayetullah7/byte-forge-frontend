@@ -1,5 +1,6 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { reportReviewSchema, reviewIdSchema, sellerReviewFilterSchema, validateReviewRequest } from "~/lib/reviews/review-contract";
 import type {
   ReviewStatus,
   SellerProductReviewResponse,
@@ -15,16 +16,10 @@ export interface SellerReviewFilter {
 export const getSellerProductReviews = query(
   async (productId: string, filter?: SellerReviewFilter) => {
     "use server";
-    const params: Record<string, string | number | boolean | undefined> = {};
-    if (filter) {
-      if (filter.page !== undefined) params.page = filter.page;
-      if (filter.limit !== undefined) params.limit = filter.limit;
-      if (filter.status !== undefined) params.status = filter.status;
-      if (filter.rating !== undefined) params.rating = filter.rating;
-    }
+    const params = validateReviewRequest(sellerReviewFilterSchema, filter ?? {});
 
     return fetcher<SellerProductReviewResponse>(
-      `/api/v1/user/seller/products/${productId}/reviews`,
+      `/api/v1/user/seller/products/${validateReviewRequest(reviewIdSchema, productId)}/reviews`,
       { params }
     );
   },
@@ -41,10 +36,11 @@ export const reportSellerReview = async (
   reviewId: string,
   body: ReportSellerReviewRequest
 ) => {
-  const data = await fetcher(`/api/v1/user/seller/reviews/${reviewId}/report`, {
+  validateReviewRequest(reviewIdSchema, productId);
+  return fetcher(`/api/v1/user/seller/reviews/${validateReviewRequest(reviewIdSchema, reviewId)}/report`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify(validateReviewRequest(reportReviewSchema, body)),
   });
-  revalidate(getSellerProductReviews.keyFor(productId));
-  return data;
 };
+
+export const invalidateSellerProductReviews = () => revalidate(getSellerProductReviews.key);

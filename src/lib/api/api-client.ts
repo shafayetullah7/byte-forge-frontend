@@ -1,11 +1,13 @@
-import { assertRefreshResponse, refreshUnavailable } from "../auth/session-errors";
-import { createRefreshCoordinator, refreshAcrossTabs } from "./refresh-coordinator";
-import { getSetCookies } from "./response-cookies";
+import { applyRetryCookies, filterStorefrontRequestCookies, readCookie, USER_XSRF_COOKIE, USER_XSRF_HEADER } from "./request-cookies";
 import { ApiError } from "./types";
+import { readSuccessfulJson, readSuccessfulBody } from "./read-successful-response";
+import { parseApiErrorResponse, readApiRetryMessage } from "./parse-api-error-response";
 import { config } from "../config";
 import { defaultAuthErrorConfig } from "./config";
 import { getOidcLoginUrlFromLocation } from "../auth/login-redirect";
-import { getRequestEvent } from "solid-js/web";
+import { getRequestEvent } from "@solidjs/web";
+import { refreshWithCsrfBootstrap, requireRefreshOutcome, type RefreshResult } from "./oidc-refresh";
+import { withBrowserRefreshLock } from "./browser-refresh-lock";
 
 function resolveOidcLoginRedirectUrl(): string {
   if (import.meta.env.SSR) {
@@ -29,12 +31,14 @@ function resolveOidcLoginRedirectUrl(): string {
 export interface FetchOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
   strict?: boolean; // If true, redirects to /login on 401. Default: true
-  responseType?: "json" | "blob" | "text";
+  responseType?: "json" | "blob" | "text" | "void";
   unwrapData?: boolean; // If false, returns full response (with meta). Default: true
   /** @internal One-time CSRF bootstrap retry */
   csrfRetried?: boolean;
   /** @internal One-time OIDC refresh retry after 401 */
   authRefreshRetried?: boolean;
+  /** Permit an excluded session check to recover without auth redirects. */
+  recoverSession?: boolean;
 
   // Callbacks for specialized error handling
   /**
@@ -43,7 +47,7 @@ export interface FetchOptions extends RequestInit {
    */
   onAuthError?: (error: ApiError) => void | boolean;
   /**
-   * Called on any non-2xx response.
+   * Called once for a terminal API, network or response-decoding failure.
    */
   onError?: (error: ApiError) => void;
 }
@@ -56,9 +60,25 @@ export const buildURL = (
   endpoint: string,
   params?: Record<string, string | number | boolean | undefined>
 ): string => {
-  const base = baseURL.endsWith("/") ? baseURL : `${baseURL}/`;
-  const path = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
-  const url = new URL(path, base);
+  let url: URL;
+  try {
+    const base = new URL(baseURL);
+    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
+      throw new Error("Invalid API base");
+    }
+    if (!base.pathname.endsWith("/")) base.pathname += "/";
+    const path = endpoint.startsWith("/") ? endpoint.slice(1) : endpoint;
+    // Only relative API paths may carry storefront credentials.
+    if (!path || path.startsWith("/") || /^[a-z][a-z0-9+.-]*:/i.test(path) || /[\\\s]/.test(path) || path.includes("#")) {
+      throw new Error("Invalid API endpoint");
+    }
+    url = new URL(path, base);
+    if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) {
+      throw new Error("Invalid API destination");
+    }
+  } catch {
+    throw new ApiError("Invalid API destination", 400);
+  }
 
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -71,104 +91,87 @@ export const buildURL = (
   return url.toString();
 };
 
-/**
- * Utility to extract a cookie from a cookie string
- */
-function getCookieFromStr(cookieStr: string, name: string): string | undefined {
-  if (!cookieStr) return undefined;
-  const regex = new RegExp(`(?:^|;\\s*)${name}=([^;]*)`);
-  const match = cookieStr.match(regex);
-  return match ? match[1] : undefined;
-}
-
-/**
- * Universal cookie getter (Works in Browser and during SSR)
- */
-function getUniversalCookie(
-  name: string,
-  headers?: Headers
-): string | undefined {
-  if (!import.meta.env.SSR) {
-    return getCookieFromStr(document.cookie, name);
-  }
-
-  if (headers) {
-    const cookieHeader = headers.get("cookie");
-    if (cookieHeader) return getCookieFromStr(cookieHeader, name);
-  }
-
-  return undefined;
+/** Read cookies from the forwarded SSR header or the browser's cookie jar. */
+function getUniversalCookie(name: string, headers?: Headers): string | undefined {
+  const cookies = import.meta.env.SSR ? headers?.get("cookie") ?? "" : document.cookie;
+  return readCookie(cookies, name);
 }
 
 function getUserXsrfToken(headers?: Headers): string | undefined {
-  return getUniversalCookie("bf-xsrf-token", headers);
-}
-
-function extractCookieValue(
-  setCookies: string[],
-  name: string
-): string | undefined {
-  for (const cookie of setCookies) {
-    const match = cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
-    if (match) return match[1];
-  }
-  return undefined;
+  return getUniversalCookie(USER_XSRF_COOKIE, headers);
 }
 
 const OIDC_REFRESH_PATH = "/api/v1/user/auth/oidc/refresh";
 
-const refreshCoordinator = createRefreshCoordinator<Response>();
-let loginRedirectStarted = false;
-
-function postOidcRefresh(cookieHeader: string | null, sourceHeaders: Headers): Promise<Response> {
-  const refreshHeaders = new Headers();
-  if (cookieHeader) refreshHeaders.set("cookie", cookieHeader);
-  for (const name of ["origin", "referer", "user-agent"]) {
-    const value = sourceHeaders.get(name);
-    if (value) refreshHeaders.set(name, value);
-  }
-  const xsrf = getUserXsrfToken(refreshHeaders);
-  if (xsrf) refreshHeaders.set("X-XSRF-TOKEN", xsrf);
-  return fetch(`${config.api.baseUrl}${OIDC_REFRESH_PATH}`, {
-    method: "POST",
-    credentials: "include",
-    headers: refreshHeaders,
-    cache: "no-store",
-    redirect: "error",
-    signal: AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client),
-  });
+/** Bound every API call so a stalled upstream cannot hang SSR or the browser. */
+function requestSignal(signal?: AbortSignal | null): AbortSignal {
+  const timeout = AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
-function refreshOidcSession(cookieHeader: string | null, headers: Headers, request?: object): Promise<Response> {
-  return refreshCoordinator.run(import.meta.env.SSR, request, cookieHeader ?? "", () => {
-    const refresh = () => postOidcRefresh(cookieHeader, headers);
-    if (import.meta.env.SSR || typeof navigator === "undefined" || !navigator.locks) return refresh();
-    return refreshAcrossTabs(
-      (operation) => navigator.locks.request("byte-forge-oidc-refresh", { signal: AbortSignal.timeout(config.api.timeout.client) }, operation),
-      () => fetch(`${config.api.baseUrl}/api/v1/user/auth/oidc-check`, {
+let refreshInFlight: Promise<RefreshResult> | null = null;
+let loginRedirectStarted = false;
+
+async function postOidcRefresh(cookieHeader: string | null, event?: ReturnType<typeof getRequestEvent>): Promise<RefreshResult> {
+  const refreshHeaders = new Headers();
+  if (import.meta.env.SSR && cookieHeader) {
+    const filtered = filterStorefrontRequestCookies(cookieHeader);
+    if (filtered) refreshHeaders.set("cookie", filtered);
+  }
+  return refreshWithCsrfBootstrap({
+    readToken: () => getUserXsrfToken(refreshHeaders),
+    post: (token) => {
+      if (token) refreshHeaders.set(USER_XSRF_HEADER, token);
+      else refreshHeaders.delete(USER_XSRF_HEADER);
+      return fetch(buildURL(config.api.baseUrl, OIDC_REFRESH_PATH), {
+        method: "POST",
         credentials: "include",
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(config.api.timeout.client),
-      }),
-      refresh,
-      (response) => response.status,
-    );
+        signal: requestSignal(),
+        headers: new Headers(refreshHeaders),
+      });
+    },
+    receive: async (response) => {
+      if (!import.meta.env.SSR) return;
+      applyRetryCookies(refreshHeaders, response);
+      if (event) {
+        try {
+          const { propagateSetCookies } = await import("./api-client.server");
+          await propagateSetCookies(event, response);
+        } catch (error) {
+          console.warn("[API] Failed to propagate cookies during SSR refresh", error);
+        }
+      }
+    },
   });
 }
 
-function appendCookieHeader(
-  headers: Headers,
-  name: string,
-  value: string
-): void {
-  const existing = headers.get("cookie") || "";
-  const stripped = existing
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => part && !part.startsWith(`${name}=`))
-    .join("; ");
-  headers.set("cookie", stripped ? `${stripped}; ${name}=${value}` : `${name}=${value}`);
+async function refreshOidcSession(
+  cookieHeader: string | null,
+  event: ReturnType<typeof getRequestEvent>,
+  scope: object | null,
+): Promise<RefreshResult> {
+  if (import.meta.env.SSR) {
+    if (!scope) return postOidcRefresh(cookieHeader, event);
+    const { coordinateRequestRefresh } = await import("./api-client.server");
+    return coordinateRequestRefresh(scope, () => postOidcRefresh(cookieHeader, event));
+  }
+  if (!refreshInFlight) {
+    refreshInFlight = withBrowserRefreshLock(() => postOidcRefresh(null)).finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
+/** Explicit refresh and request-triggered refresh share the same in-flight operation. */
+export async function refreshSessionTokens(): Promise<null> {
+  const event = import.meta.env.SSR ? getRequestEvent() : undefined;
+  const result = await refreshOidcSession(event?.request.headers.get("cookie") ?? null, event, event?.request ?? null)
+    .catch(() => { throw new ApiError("Session refresh is temporarily unavailable.", 503); });
+  requireRefreshOutcome(result.response);
+  return null;
 }
 
 /**
@@ -180,19 +183,18 @@ function appendCookieHeader(
  * - Multi-Locale Support: Automatically injects x-locale header.
  * - Flexible Hooks: Supports request-level and global error callbacks.
  */
-export async function fetcher<T>(
+async function fetchResponse(
   endpoint: string,
-  options: FetchOptions = {}
-): Promise<T> {
+  options: Omit<FetchOptions, "responseType" | "unwrapData"> = {},
+  scope?: object | null,
+): Promise<Response> {
   const {
     params,
     strict = true,
-    responseType = "json",
-    unwrapData = true,
     onAuthError,
-    onError,
     csrfRetried = false,
     authRefreshRetried = false,
+    recoverSession = false,
     ...fetchOptions
   } = options;
 
@@ -209,20 +211,29 @@ export async function fetcher<T>(
   }
 
   // 1. SSR Context & Cookie Injection
-  let event: any;
+  let event: ReturnType<typeof getRequestEvent>;
   if (import.meta.env.SSR) {
-    const { getRequestEvent } = await import("solid-js/web");
+    const { getRequestEvent } = await import("@solidjs/web");
     try {
       event = getRequestEvent();
-      if (event) {
-        for (const name of ["cookie", "origin", "referer", "user-agent"]) {
-          const value = event.request.headers.get(name);
-          if (value && !headers.has(name)) headers.set(name, value);
-        }
+      // Only share refresh for the incoming request identity, never explicit credentials.
+      if (scope === undefined) {
+        scope = event && !headers.has("cookie") && !headers.has("Authorization") ? event.request : null;
+      }
+      if (event && !headers.has("cookie")) {
+        const cookie = event.request.headers.get("cookie");
+        if (cookie) headers.set("cookie", cookie);
       }
     } catch (e) {
       console.warn("[API] SSR event missing", e);
     }
+  }
+
+  // Never forward other application or admin cookies, including explicit SSR headers.
+  if (import.meta.env.SSR) {
+    const filtered = filterStorefrontRequestCookies(headers.get("cookie") ?? "");
+    if (filtered) headers.set("cookie", filtered);
+    else headers.delete("cookie");
   }
 
   // 2. Automatic Locale Injection
@@ -233,26 +244,25 @@ export async function fetcher<T>(
 
   // 3. CSRF Protection (if token exists)
   const method = fetchOptions.method?.toUpperCase() || "GET";
-  const stateChangingMethods = ["POST", "PUT", "DELETE", "PATCH"];
-  if (stateChangingMethods.includes(method)) {
-    const xsrfToken =
-      getUserXsrfToken(headers) ?? getUniversalCookie("bf-xsrf-token", headers);
-    if (xsrfToken) headers.set("X-XSRF-TOKEN", xsrfToken);
+  const isUnsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(method);
+  const canRetry = !(fetchOptions.body instanceof ReadableStream) && !fetchOptions.signal?.aborted;
+  if (isUnsafeMethod) {
+    const xsrfToken = getUserXsrfToken(headers);
+    if (xsrfToken) headers.set(USER_XSRF_HEADER, xsrfToken);
   }
 
-  const oidcAccessToken = getUniversalCookie("bfAccessToken", headers);
-  if (oidcAccessToken && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${oidcAccessToken}`);
-  }
+  // Cookie credentials must remain cookies so the API enforces its ambient
+  // credential CSRF policy. Only explicitly supplied bearer headers are bearer auth.
+  const explicitAuthorization = headers.has("Authorization");
 
   const makeRequest = (opts: RequestInit, currentHeaders: Headers) =>
     fetch(url, {
       ...opts,
-      headers: currentHeaders,
+      headers: new Headers(currentHeaders),
       credentials: "include",
       cache: "no-store",
       redirect: "error",
-      signal: opts.signal ? AbortSignal.any([opts.signal, AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client)]) : AbortSignal.timeout(import.meta.env.SSR ? config.api.timeout.server : config.api.timeout.client),
+      signal: requestSignal(opts.signal),
     });
 
   try {
@@ -260,24 +270,21 @@ export async function fetcher<T>(
 
     // 4. Hierarchical Error Handling
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      const apiError = new ApiError(
-        errorData.message || `API Error: ${response.status}`,
-        response.status,
-        errorData
-      );
+      const body: unknown = await response.json().catch(() => undefined);
+      const errorData = parseApiErrorResponse(body, response.status);
+      const apiError = new ApiError(errorData.message, response.status, errorData);
 
       // 4a. CSRF bootstrap retry (token may be issued on first 403 response)
       if (
         response.status === 403 &&
-        stateChangingMethods.includes(method) &&
+        isUnsafeMethod &&
+        canRetry && !fetchOptions.signal?.aborted &&
         !csrfRetried
       ) {
-        const csrfMessage = String(
-          errorData.message || errorData.error || ""
-        ).toLowerCase();
+        const csrfMessage = readApiRetryMessage(body);
         if (csrfMessage.includes("csrf")) {
-          const setCookies = getSetCookies(response);
+          const previousToken = headers.get(USER_XSRF_HEADER);
+          if (import.meta.env.SSR) applyRetryCookies(headers, response);
           if (import.meta.env.SSR && event) {
             try {
               const { propagateSetCookies } = await import("./api-client.server");
@@ -287,18 +294,15 @@ export async function fetcher<T>(
             }
           }
 
-          const bootstrappedToken =
-            extractCookieValue(setCookies, "bf-xsrf-token") ??
-            getUserXsrfToken(headers);
+          const bootstrappedToken = getUserXsrfToken(headers);
 
-          if (bootstrappedToken && (extractCookieValue(setCookies, "bf-xsrf-token") || !import.meta.env.SSR)) {
-            appendCookieHeader(headers, "bf-xsrf-token", bootstrappedToken);
-            headers.set("X-XSRF-TOKEN", bootstrappedToken);
-            return fetcher<T>(endpoint, {
+          if (bootstrappedToken && bootstrappedToken !== previousToken) {
+            headers.set(USER_XSRF_HEADER, bootstrappedToken);
+            return fetchResponse(endpoint, {
               ...options,
               csrfRetried: true,
               headers,
-            });
+            }, scope ?? null);
           }
         }
       }
@@ -309,56 +313,32 @@ export async function fetcher<T>(
           endpoint.includes(e)
         );
 
-        const isSessionProbe = endpoint === '/api/v1/user/auth/oidc-check' && Boolean(getUserXsrfToken(headers));
-        if ((!isExcluded || isSessionProbe) && !authRefreshRetried && getUserXsrfToken(headers)) {
-          try {
-            if (import.meta.env.SSR) {
-              const { canForwardCookies } = await import("./api-client.server");
-              if (!canForwardCookies(event)) throw refreshUnavailable(new Error("Cannot forward refreshed cookies"));
-            }
-            const refreshResponse = await refreshOidcSession(
-              headers.get("cookie"),
-              headers,
-              event?.request,
-            );
-            assertRefreshResponse(refreshResponse);
-            if (refreshResponse.ok) {
-              if (import.meta.env.SSR && event) {
-                const { propagateSetCookies } = await import("./api-client.server");
-                await propagateSetCookies(event, refreshResponse);
+        const recoverExcludedCheck = recoverSession && endpoint === "/api/v1/user/auth/oidc-check" &&
+          (!import.meta.env.SSR || Boolean(getUniversalCookie("bfRefreshToken", headers)));
+        if ((!isExcluded || recoverExcludedCheck) && !explicitAuthorization && !authRefreshRetried && canRetry && !fetchOptions.signal?.aborted) {
+          const refresh = await refreshOidcSession(headers.get("cookie"), event, scope ?? null)
+            .catch(() => { throw new ApiError("Session refresh is temporarily unavailable.", 503); });
+          if (fetchOptions.signal?.aborted) throw new ApiError("Request aborted", 0);
+          if (refresh.response.ok) {
+              if (import.meta.env.SSR) {
+                for (const response of refresh.responses) applyRetryCookies(headers, response);
               }
 
-              const setCookies = getSetCookies(refreshResponse);
-              const newRefresh = extractCookieValue(setCookies, "bfRefreshToken");
-              if (newRefresh) appendCookieHeader(headers, "bfRefreshToken", newRefresh);
-              const newAccess =
-                extractCookieValue(setCookies, "bfAccessToken") ??
-                getUniversalCookie("bfAccessToken", headers);
-              if (newAccess) {
-                appendCookieHeader(headers, "bfAccessToken", newAccess);
-                headers.set("Authorization", `Bearer ${newAccess}`);
-              }
+              const newXsrf = getUserXsrfToken(headers);
+              if (isUnsafeMethod && newXsrf) headers.set(USER_XSRF_HEADER, newXsrf);
+              else headers.delete(USER_XSRF_HEADER);
 
-              const newXsrf =
-                extractCookieValue(setCookies, "bf-xsrf-token") ??
-                getUserXsrfToken(headers);
-              if (newXsrf) {
-                appendCookieHeader(headers, "bf-xsrf-token", newXsrf);
-                if (stateChangingMethods.includes(method)) headers.set("X-XSRF-TOKEN", newXsrf);
-              }
-
-              return fetcher<T>(endpoint, {
+              return fetchResponse(endpoint, {
                 ...options,
                 authRefreshRetried: true,
                 headers,
-              });
-            }
-          } catch (error) {
-            // A transient issuer failure is not proof of an expired session.
-            throw refreshUnavailable(error);
+              }, scope ?? null);
           }
+          // Only a definitive refresh rejection may trigger the original 401 path.
+          if (refresh.response.status !== 401) requireRefreshOutcome(refresh.response);
         }
 
+        if (fetchOptions.signal?.aborted) throw new ApiError("Request aborted", 0);
         if (!isExcluded) {
           // 1. Request-level hook
           const preventDefault = onAuthError?.(apiError) === false;
@@ -383,7 +363,7 @@ export async function fetcher<T>(
             const loginUrl = resolveOidcLoginRedirectUrl();
             if (import.meta.env.SSR) {
               try {
-                const { redirect } = await import("@solidjs/router");
+                const { redirect } = await import("@solidjs/web");
                 throw redirect(loginUrl);
               } catch (e) {
                 if (e instanceof Response) throw e;
@@ -396,16 +376,12 @@ export async function fetcher<T>(
             } else if (!loginRedirectStarted) {
               loginRedirectStarted = true;
               window.location.href = loginUrl;
-              throw apiError;
-            } else {
-              throw apiError;
             }
+            throw apiError;
           }
         }
       }
 
-      // 4c. General Error Hooks
-      onError?.(apiError);
       throw apiError;
     }
 
@@ -419,34 +395,7 @@ export async function fetcher<T>(
       }
     }
 
-    if (response.status === 204) return {} as T;
-
-    // 6. Polymorphic Body Parsing
-    if (responseType === "blob") {
-      return (await response.blob()) as unknown as T;
-    }
-
-    if (responseType === "text") {
-      return (await response.text()) as unknown as T;
-    }
-
-    // Default to JSON with automatic unwrapping
-    const result = await response.json().catch(() => ({}));
-
-    if (unwrapData === false) {
-      return result as T;
-    }
-
-    if (
-      result &&
-      typeof result === "object" &&
-      "success" in result &&
-      "data" in result
-    ) {
-      return result.data as T;
-    }
-
-    return result as T;
+    return response;
   } catch (error) {
     if (error instanceof Response || error instanceof ApiError) throw error;
 
@@ -454,6 +403,26 @@ export async function fetcher<T>(
       error instanceof Error ? error.message : "Network request failed",
       0
     );
+  }
+}
+
+type JsonFetchOptions = Omit<FetchOptions, "responseType"> & { responseType?: "json" };
+type BodyFetchOptions<T extends "blob" | "text" | "void"> =
+  Omit<FetchOptions, "responseType" | "unwrapData"> & { responseType: T };
+
+export function fetcher(endpoint: string, options: BodyFetchOptions<"blob">): Promise<Blob>;
+export function fetcher(endpoint: string, options: BodyFetchOptions<"text">): Promise<string>;
+export function fetcher(endpoint: string, options: BodyFetchOptions<"void">): Promise<void>;
+export function fetcher<T = unknown>(endpoint: string, options?: JsonFetchOptions): Promise<T>;
+export async function fetcher(endpoint: string, options: FetchOptions = {}): Promise<unknown> {
+  const { responseType = "json", unwrapData = true, onError, ...requestOptions } = options;
+  try {
+    const response = await fetchResponse(endpoint, requestOptions);
+    if (responseType === "json") return await readSuccessfulJson(response, unwrapData);
+    return await readSuccessfulBody(response, responseType);
+  } catch (error) {
+    if (error instanceof ApiError) onError?.(error);
+    throw error;
   }
 }
 

@@ -1,6 +1,6 @@
 import { action } from "@solidjs/router";
 import { mediaApi } from "~/lib/api/endpoints/user/media.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type UploadMediaActionResult =
   | { success: true; data: { id: string; url: string } }
@@ -30,14 +30,8 @@ export const uploadMediaAction = action(
         data: { id: response.id, url: response.url },
       };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Media operation failed");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "upload-media",
@@ -50,14 +44,8 @@ export const deleteMediaAction = action(
       await mediaApi.delete(input.id);
       return { success: true };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Media operation failed");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "delete-media",

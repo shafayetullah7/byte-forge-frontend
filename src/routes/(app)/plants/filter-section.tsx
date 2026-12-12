@@ -1,8 +1,9 @@
+import { MAX_CATALOG_TAGS } from "~/lib/plants/public-catalog-contract";
 import { createMemo, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { Input, fieldLabel } from "~/components/ui";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
-import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "./constants";
+import { CARE_OPTIONS, LIGHT_OPTIONS, WATERING_OPTIONS, HUMIDITY_OPTIONS, GROWTH_OPTIONS } from "~/lib/plants/plant-display";
 
 export function FilterSection(props: {
   categories: () => CategoryTree[] | undefined;
@@ -46,10 +47,12 @@ export function FilterSection(props: {
     const tags = props.tags();
     const groups = new Map<string, { id: string; name: string; tags: typeof tags }>();
     for (const tag of tags) {
-      if (!groups.has(tag.groupId)) {
-        groups.set(tag.groupId, { id: tag.groupId, name: tag.groupName, tags: [] });
+      const group = groups.get(tag.groupId);
+      if (group) {
+        group.tags.push(tag);
+      } else {
+        groups.set(tag.groupId, { id: tag.groupId, name: tag.groupName, tags: [tag] });
       }
-      groups.get(tag.groupId)!.tags.push(tag);
     }
     return [...groups.values()];
   });
@@ -138,6 +141,7 @@ export function FilterSection(props: {
                           <input
                             type="checkbox"
                             checked={props.selectedTagIds().has(tag.id)}
+                            disabled={!props.selectedTagIds().has(tag.id) && props.selectedTagIds().size >= MAX_CATALOG_TAGS}
                             onChange={() => props.toggleTag(tag.id)}
                             class="w-4 h-4 rounded border-gray-300 text-forest-600 focus:ring-forest-500"
                           />
@@ -161,7 +165,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyLevel")} checked={props.careDifficulty() === ""} onChange={() => setCare("")} />
           <For each={CARE_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.careDifficulty() === opt.value} onChange={() => setCare(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.careDifficulty() === opt.value} onChange={() => setCare(opt.value)} />
             )}
           </For>
         </div>
@@ -175,7 +179,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyLight")} checked={props.lightRequirement() === ""} onChange={() => setLight("")} />
           <For each={LIGHT_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.lightRequirement() === opt.value} onChange={() => setLight(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.lightRequirement() === opt.value} onChange={() => setLight(opt.value)} />
             )}
           </For>
         </div>
@@ -189,7 +193,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyFrequency")} checked={props.wateringFrequency() === ""} onChange={() => setWater("")} />
           <For each={WATERING_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.wateringFrequency() === opt.value} onChange={() => setWater(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.wateringFrequency() === opt.value} onChange={() => setWater(opt.value)} />
             )}
           </For>
         </div>
@@ -203,7 +207,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyLevel")} checked={props.humidityLevel() === ""} onChange={() => setHum("")} />
           <For each={HUMIDITY_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.humidityLevel() === opt.value} onChange={() => setHum(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.humidityLevel() === opt.value} onChange={() => setHum(opt.value)} />
             )}
           </For>
         </div>
@@ -217,7 +221,7 @@ export function FilterSection(props: {
           <RadioOption label={t("public.plants.filters.anyRate")} checked={props.growthRate() === ""} onChange={() => setGrowth("")} />
           <For each={GROWTH_OPTIONS}>
             {(opt) => (
-              <RadioOption label={t(opt.labelKey as any)} value={opt.value} checked={props.growthRate() === opt.value} onChange={() => setGrowth(opt.value)} />
+              <RadioOption label={t(opt.labelKey)} value={opt.value} checked={props.growthRate() === opt.value} onChange={() => setGrowth(opt.value)} />
             )}
           </For>
         </div>

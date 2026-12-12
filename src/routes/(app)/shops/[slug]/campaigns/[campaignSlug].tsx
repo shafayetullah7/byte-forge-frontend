@@ -1,7 +1,8 @@
-import { For, Show } from "solid-js";
-import { A, createAsync, Navigate, useParams, type RouteDefinition } from "@solidjs/router";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+import { For, Show, createMemo } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
 import { Meta, Title } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
 import { getCampaignDetail } from "~/lib/api/endpoints/public/shops.api";
@@ -9,7 +10,7 @@ import { mapApiCampaign } from "~/lib/public-shops/content.mappers";
 import { unwrapSuccess } from "~/lib/public-shops/shop.mappers";
 import { formatPageTitle } from "~/lib/seo/meta";
 import { ApiError } from "~/lib/api/types";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 export const route = {
@@ -19,18 +20,21 @@ export const route = {
 
 export default function ShopCampaignDetailPage() {
   const params = useParams<{ slug: string; campaignSlug: string }>();
+  return (
+    <Show when={config.campaignsEnabled} fallback={<>
+        <Meta name="robots" content="noindex, nofollow" />
+        <RouteRedirect href={`/shops/${params.slug}`} />
+      </>}>
+      <CampaignDetailContent />
+    </Show>
+  );
+}
+
+function CampaignDetailContent() {
+  const params = useParams<{ slug: string; campaignSlug: string }>();
   const { t } = useI18n();
 
-  if (!config.campaignsEnabled) {
-    return (
-      <>
-        <Meta name="robots" content="noindex, nofollow" />
-        <Navigate href={`/shops/${params.slug}`} />
-      </>
-    );
-  }
-
-  const campaignQuery = createAsync(async () => {
+  const campaignQuery = createMemo(async () => {
     try {
       const envelope = await getCampaignDetail(params.slug, params.campaignSlug);
       return mapApiCampaign(unwrapSuccess(envelope));
@@ -49,7 +53,7 @@ export default function ShopCampaignDetailPage() {
         when={campaignQuery()}
         fallback={
           <>
-            <HttpStatusCode code={404} />
+            <NotFoundStatus />
             <Meta name="robots" content="noindex, nofollow" />
             <p class="text-center text-gray-500 py-12">{t("public.shops.detail.campaignNotFound")}</p>
           </>
@@ -59,12 +63,12 @@ export default function ShopCampaignDetailPage() {
           <>
             <Title>{formatPageTitle(campaign().title)}</Title>
             <article class="max-w-3xl mx-auto space-y-6">
-              <A
+              <a
                 href={`/shops/${params.slug}/campaigns`}
                 class="text-sm text-forest-600 dark:text-forest-400 hover:underline"
               >
                 ← {t("public.shops.detail.backToCampaigns")}
-              </A>
+              </a>
               <Show when={campaign().bannerUrl}>
                 <img
                   src={cloudinaryUrl(campaign().bannerUrl, "hero")}
@@ -103,7 +107,7 @@ export default function ShopCampaignDetailPage() {
                   <div class="grid sm:grid-cols-2 gap-4">
                     <For each={campaign().products}>
                       {(product) => (
-                        <A
+                        <a
                           href={`/plants/${product.slug}`}
                           class="flex gap-3 p-3 rounded-xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-forest-300 dark:hover:border-forest-600 transition-colors"
                         >
@@ -124,7 +128,7 @@ export default function ShopCampaignDetailPage() {
                               {formatPrice(product.price)}
                             </p>
                           </div>
-                        </A>
+                        </a>
                       )}
                     </For>
                   </div>

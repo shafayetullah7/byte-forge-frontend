@@ -1,4 +1,5 @@
 import { fetcher } from "../../api-client";
+import { parseMediaResponse, validateMediaFile, validateMediaId } from "~/lib/media/media-contract";
 import type { MediaRecord, UploadMediaResponse } from "../../types/media.types";
 
 /**
@@ -13,16 +14,18 @@ export const mediaApi = {
    * @param folder - Optional folder name
    */
   upload: async (file: File, folder?: string): Promise<UploadMediaResponse> => {
+    validateMediaFile(file);
     const formData = new FormData();
     formData.append("file", file);
     if (folder) {
       formData.append("folder", folder);
     }
 
-    return fetcher<UploadMediaResponse>("/api/v1/media/upload", {
+    const response = await fetcher<unknown>("/api/v1/media/upload", {
       method: "POST",
       body: formData,
     });
+    return parseMediaResponse(response);
   },
 
   /**
@@ -36,8 +39,9 @@ export const mediaApi = {
    * Delete a media file by ID
    */
   delete: async (id: string): Promise<void> => {
-    return fetcher<void>(`/api/v1/media/${id}`, {
+    return fetcher(`/api/v1/media/${validateMediaId(id)}`, {
       method: "DELETE",
+      responseType: "void",
     });
   },
 };

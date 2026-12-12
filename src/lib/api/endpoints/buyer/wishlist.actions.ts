@@ -1,6 +1,6 @@
 import { action } from "@solidjs/router";
 import { addWishlistItem, removeWishlistItem } from "./wishlist.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type WishlistMutationResult =
   | { success: true }
@@ -13,14 +13,8 @@ export const addToWishlistAction = action(
       await addWishlistItem(input.variantId);
       return { success: true };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Failed to add to wishlist");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "add-to-wishlist",
@@ -33,14 +27,8 @@ export const removeFromWishlistAction = action(
       await removeWishlistItem(input.variantId);
       return { success: true };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Failed to remove from wishlist");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "remove-from-wishlist",

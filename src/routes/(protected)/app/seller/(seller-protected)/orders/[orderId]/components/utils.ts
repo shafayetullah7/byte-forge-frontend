@@ -1,22 +1,6 @@
 export { formatPrice, formatDateTime } from "../../components/utils";
 
-export function formatFullDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-export function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
+export { formatFullDate, formatTime } from "~/lib/utils/date-format";
 
 export async function copyToClipboard(value: string): Promise<boolean> {
   if (!value.trim()) return false;

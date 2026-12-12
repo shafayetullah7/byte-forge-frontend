@@ -1,5 +1,8 @@
+import { draftTranslations, campaignDateValue } from "~/lib/seller/content-contract";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
-import { A, useNavigate, useParams, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, useParams, useAction, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -61,12 +64,12 @@ export default function SellerCampaignEditorPage() {
   const navigate = useNavigate();
   const isNew = () => params.id === "new";
 
-  const campaignQuery = createAsync(
+  const campaignQuery = createMemo(
     () => (isNew() ? Promise.resolve(null) : getSellerCampaign(params.id)),
     { deferStream: true },
   );
 
-  const productsQuery = createAsync(
+  const productsQuery = createMemo(
     () => getProducts({ status: "ACTIVE", limit: 50 }),
     { deferStream: true },
   );
@@ -81,16 +84,17 @@ export default function SellerCampaignEditorPage() {
   const [bannerId, setBannerId] = createSignal<string | null>(null);
   const [pendingAction, setPendingAction] = createSignal<"archive" | "delete" | null>(null);
 
-  const shopQuery = createAsync(() => getShop(), { deferStream: true });
+  const shopQuery = createMemo(() => getShop(), { deferStream: true });
 
   const bannerUpload = useImageUpload({
     folder: "campaigns",
+    deleteReplacedMedia: false,
+    deleteFromServer: false,
     onSuccess: (id) => setBannerId(id),
     onClear: () => setBannerId(null),
   });
 
-  createEffect(() => {
-    const data = campaignQuery()?.data;
+  createEffect(() => campaignQuery()?.data, (data) => {
     if (!data) return;
     setType(data.type);
     setDiscountPercent(data.discountPercent != null ? String(data.discountPercent) : "");
@@ -101,6 +105,8 @@ export default function SellerCampaignEditorPage() {
     if (data.banner) {
       setBannerId(data.banner.id);
       bannerUpload.seed(data.banner.id, data.banner.url);
+    } else {
+      bannerUpload.clear();
     }
   });
 
@@ -109,19 +115,43 @@ export default function SellerCampaignEditorPage() {
   const submitTrigger = useAction(submitCampaignAction);
   const archiveTrigger = useAction(archiveCampaignAction);
   const deleteTrigger = useAction(deleteCampaignAction);
-  const createSubmission = useSubmission(createCampaignAction);
-  const updateSubmission = useSubmission(updateCampaignAction);
-  const submitSubmission = useSubmission(submitCampaignAction);
-  const archiveSubmission = useSubmission(archiveCampaignAction);
-  const deleteSubmission = useSubmission(deleteCampaignAction);
-  const saveSubmission = () => (isNew() ? createSubmission : updateSubmission);
+  const { pending: mutation, tryStart, finish } = createMutationGate<"save" | "submit" | "archive" | "delete">();
+  const busy = () => mutation() !== null;
+
+  const runMutation = async (
+    kind: "save" | "submit" | "archive" | "delete",
+    execute: () => Promise<void>,
+  ) => {
+    if (busy()) return;
+    if (!tryStart(kind)) return;
+    try {
+      await execute();
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      finish();
+    }
+  };
 
   const moderationStatus = () => campaignQuery()?.data?.moderationStatus;
-  const editable = () => isNew() || (moderationStatus() ? isContentEditable(moderationStatus()!) : false);
-  const canSubmit = () => moderationStatus() && isContentSubmittable(moderationStatus()!);
-  const canArchive = () => moderationStatus() && isContentArchivable(moderationStatus()!);
-  const canDelete = () => moderationStatus() && isContentDeletable(moderationStatus()!);
-  const fieldsDisabled = () => !editable();
+  const editable = () => {
+    const status = moderationStatus();
+    return isNew() || (status != null && isContentEditable(status));
+  };
+  const canSubmit = () => {
+    const status = moderationStatus();
+    return (status != null && isContentSubmittable(status));
+  };
+  const canArchive = () => {
+    const status = moderationStatus();
+    return (status != null && isContentArchivable(status));
+  };
+  const canDelete = () => {
+    const status = moderationStatus();
+    return (status != null && isContentDeletable(status));
+  };
+  const mediaPending = () => bannerUpload.isUploading() || bannerUpload.isDeleting();
+  const fieldsDisabled = () => !editable() || busy() || mediaPending();
   const storefrontUrl = () => {
     const shop = shopQuery();
     const data = campaignQuery()?.data;
@@ -177,31 +207,37 @@ export default function SellerCampaignEditorPage() {
     type: type(),
     bannerId: bannerId(),
     discountPercent: type() === "DISCOUNT" && discountPercent() ? Number(discountPercent()) : null,
-    startDate: new Date(startDate()).toISOString(),
-    endDate: new Date(endDate()).toISOString(),
+    startDate: campaignDateValue(startDate(), campaignQuery()?.data.startDate),
+    endDate: campaignDateValue(endDate(), campaignQuery()?.data.endDate),
     productIds: productIds(),
-    translations: translations(),
+    translations: draftTranslations(translations()),
   });
 
-  const handleSave = async () => {
+  const handleSave = () => {
+    if (busy() || mediaPending() || !editable()) return;
     const draftErrors = validateCampaignDraft(formState(), validationMessages());
     setErrors(draftErrors);
     if (Object.keys(draftErrors).length > 0) return;
 
     const payload = buildPayload();
-    const result = isNew()
-      ? await createTrigger(payload)
-      : await updateTrigger({ id: params.id, payload });
-    if (result?.success) {
-      toaster.success(t("seller.campaigns.saved"));
-      if (isNew() && result.id) navigate(`/app/seller/campaigns/${result.id}`);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
-    }
+    const creating = isNew();
+    const id = params.id;
+    return runMutation("save", async () => {
+      const result = creating
+        ? await createTrigger(payload)
+        : await updateTrigger({ id, payload });
+      if (result?.success) {
+        await refreshContentCaches("campaign");
+        toaster.success(t("seller.campaigns.saved"));
+        if (creating && result.id) navigate(`/app/seller/campaigns/${result.id}`);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    });
   };
 
-  const handleSubmit = async () => {
-    if (isNew()) return;
+  const handleSubmit = () => {
+    if (busy() || mediaPending() || isNew() || !canSubmit()) return;
     const submitErrors = validateCampaignSubmit(formState(), validationMessages());
     setErrors(submitErrors);
     if (Object.keys(submitErrors).length > 0) {
@@ -209,31 +245,43 @@ export default function SellerCampaignEditorPage() {
       return;
     }
 
-    const saveResult = await updateTrigger({ id: params.id, payload: buildPayload() });
-    if (!saveResult?.success) {
-      toaster.error(saveResult?.error?.message ?? t("common.error"));
-      return;
-    }
+    const id = params.id;
+    const payload = buildPayload();
+    return runMutation("submit", async () => {
+      const saveResult = await updateTrigger({ id, payload });
+      if (!saveResult?.success) {
+        toaster.error(saveResult?.error?.message ?? t("common.error"));
+        return;
+      }
 
-    const result = await submitTrigger(params.id);
-    if (result?.success) toaster.success(t("seller.campaigns.submitted"));
-    else toaster.error(result?.error?.message ?? t("common.error"));
+      const result = await submitTrigger(id);
+      await refreshContentCaches("campaign");
+      if (result?.success) toaster.success(t("seller.campaigns.submitted"));
+      else toaster.error(result?.error?.message ?? t("common.error"));
+    });
   };
 
-  const handleLifecycleConfirm = async () => {
+  const handleLifecycleConfirm = () => {
     const action = pendingAction();
-    if (!action || isNew()) return;
-    const result =
-      action === "archive"
-        ? await archiveTrigger(params.id)
-        : await deleteTrigger(params.id);
-    if (result?.success) {
-      toaster.success(action === "archive" ? t("seller.campaigns.archived") : t("seller.campaigns.deleted"));
+    if (busy() || mediaPending() || !action || isNew()) return;
+    if (action === "archive" ? !canArchive() : !canDelete()) {
       setPendingAction(null);
-      if (action === "delete") navigate("/app/seller/campaigns");
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+      return;
     }
+    const id = params.id;
+    return runMutation(action, async () => {
+      const result = action === "archive"
+        ? await archiveTrigger(id)
+        : await deleteTrigger(id);
+      if (result?.success) {
+        await refreshContentCaches("campaign");
+        toaster.success(action === "archive" ? t("seller.campaigns.archived") : t("seller.campaigns.deleted"));
+        setPendingAction(null);
+        if (action === "delete") navigate("/app/seller/campaigns");
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    });
   };
 
   const submitReady = createMemo(() => isCampaignSubmitReady(formState()));
@@ -433,7 +481,7 @@ export default function SellerCampaignEditorPage() {
 
           <Show when={productsQuery()?.data}>
             <CampaignProductPicker
-              products={productsQuery()!.data}
+              products={productsQuery()?.data ?? []}
               selectedIds={productIds()}
               onChange={setProductIds}
               label={t("seller.campaigns.fields.products.label")}
@@ -452,7 +500,7 @@ export default function SellerCampaignEditorPage() {
         </Show>
         <div class="flex flex-wrap gap-3">
           <Show when={editable()}>
-            <Button onClick={handleSave} disabled={saveSubmission().pending}>
+            <Button onClick={handleSave} disabled={busy()} loading={mutation() === "save"}>
               {t("seller.campaigns.save")}
             </Button>
           </Show>
@@ -460,25 +508,26 @@ export default function SellerCampaignEditorPage() {
             <Button
               variant="outline"
               onClick={handleSubmit}
-              disabled={submitSubmission.pending || !submitReady()}
+              disabled={busy() || !submitReady()}
+              loading={mutation() === "submit"}
             >
               {t("seller.campaigns.submit")}
             </Button>
           </Show>
           <Show when={storefrontUrl()}>
             {(url) => (
-              <A href={url()}>
+              <a href={url()}>
                 <Button variant="outline" type="button">
                   {t("seller.campaigns.viewOnStorefront")}
                 </Button>
-              </A>
+              </a>
             )}
           </Show>
           <Show when={canArchive()}>
             <Button
               variant="outline"
               onClick={() => setPendingAction("archive")}
-              disabled={archiveSubmission.pending}
+              disabled={busy()}
             >
               {t("seller.campaigns.archive")}
             </Button>
@@ -487,7 +536,7 @@ export default function SellerCampaignEditorPage() {
             <Button
               variant="destructive"
               onClick={() => setPendingAction("delete")}
-              disabled={deleteSubmission.pending}
+              disabled={busy()}
             >
               {t("seller.campaigns.delete")}
             </Button>
@@ -499,7 +548,7 @@ export default function SellerCampaignEditorPage() {
         {(action) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!busy()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -516,7 +565,7 @@ export default function SellerCampaignEditorPage() {
               action() === "archive" ? t("seller.campaigns.archive") : t("seller.campaigns.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={mutation() === "archive" || mutation() === "delete"}
           />
         )}
       </Show>

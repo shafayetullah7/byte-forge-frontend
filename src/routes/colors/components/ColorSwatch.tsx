@@ -11,16 +11,12 @@ export default function ColorSwatch(props: ColorSwatchProps) {
       style={{ "background-color": props.hex }}
     >
       <div
-        class={`text-sm font-semibold font-mono mb-1 ${
-          props.textLight ? "text-white" : "text-gray-800"
-        }`}
+        class={["text-sm font-semibold font-mono mb-1", props.textLight ? "text-white" : "text-gray-800"]}
       >
         {props.color}
       </div>
       <div
-        class={`text-xs font-mono ${
-          props.textLight ? "text-gray-200" : "text-gray-600"
-        }`}
+        class={["text-xs font-mono", props.textLight ? "text-gray-200" : "text-gray-600"]}
       >
         {props.hex}
       </div>

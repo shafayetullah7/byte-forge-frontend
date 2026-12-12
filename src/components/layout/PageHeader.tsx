@@ -1,5 +1,5 @@
-import { Component, JSX, Show, For } from "solid-js";
-import { A } from "@solidjs/router";
+import type { JSX } from "@solidjs/web";
+import { Component, Show, For } from "solid-js";
 import { ChevronRightIcon } from "~/components/icons";
 
 interface Breadcrumb {
@@ -35,12 +35,14 @@ export const PageHeader: Component<PageHeaderProps> = (props) => {
                                             </span>
                                         }
                                     >
-                                        <A
-                                            href={crumb.href!}
-                                            class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-forest-600 dark:hover:text-sage-400 transition-colors"
-                                        >
-                                            {crumb.label}
-                                        </A>
+                                      {(href) => (
+                                          <a
+                                              href={href()}
+                                              class="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-forest-600 dark:hover:text-sage-400 transition-colors"
+                                          >
+                                              {crumb.label}
+                                          </a>
+                                      )}
                                     </Show>
                                 </li>
                             )}

@@ -1,6 +1,7 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
 import { ApiError } from "../../types";
+import { contentIdSchema, contentListSchema, createArticleSchema, updateArticleSchema, validateContentRequest } from "~/lib/seller/content-contract";
 import type {
   CreateArticlePayload,
   SellerArticleDetail,
@@ -16,7 +17,7 @@ export const getSellerArticles = query(
   async (params?: { page?: number; limit?: number; moderationStatus?: string }) => {
     "use server";
     return fetcher<SellerArticleListResponse>(BASE_PATH, {
-      params: params as Record<string, string | number | undefined>,
+      params: validateContentRequest(contentListSchema, params ?? {}),
       unwrapData: false,
     });
   },
@@ -27,7 +28,7 @@ export const getSellerArticle = query(
   async (id: string) => {
     "use server";
     try {
-      return await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${id}`, {
+      return await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}`, {
         unwrapData: false,
       });
     } catch (error) {
@@ -41,52 +42,47 @@ export const getSellerArticle = query(
 export async function createSellerArticle(payload: CreateArticlePayload) {
   const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(BASE_PATH, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(validateContentRequest(createArticleSchema, payload)),
     unwrapData: false,
   });
-  invalidateSellerArticles();
   return response.data;
 }
 
 export async function updateSellerArticle(id: string, payload: UpdateArticlePayload) {
-  const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${id}`, {
+  const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}`, {
     method: "PATCH",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(validateContentRequest(updateArticleSchema, payload)),
     unwrapData: false,
   });
-  invalidateSellerArticle(id);
   return response.data;
 }
 
 export async function submitSellerArticle(id: string) {
-  const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${id}/submit`, {
+  const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}/submit`, {
     method: "POST",
     unwrapData: false,
   });
-  invalidateSellerArticle(id);
   return response.data;
 }
 
 export async function archiveSellerArticle(id: string) {
-  const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${id}/archive`, {
+  const response = await fetcher<SuccessEnvelope<SellerArticleDetail>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}/archive`, {
     method: "POST",
     unwrapData: false,
   });
-  invalidateSellerArticle(id);
   return response.data;
 }
 
 export async function deleteSellerArticle(id: string) {
-  await fetcher<SuccessEnvelope<{ deleted: boolean }>>(`${BASE_PATH}/${id}`, {
+  await fetcher<SuccessEnvelope<{ deleted: boolean }>>(`${BASE_PATH}/${validateContentRequest(contentIdSchema, id)}`, {
     method: "DELETE",
     unwrapData: false,
   });
-  invalidateSellerArticles();
 }
 
-export const invalidateSellerArticles = () => revalidate(getSellerArticles.keyFor());
+export const invalidateSellerArticles = () => revalidate(getSellerArticles.key);
 
 export const invalidateSellerArticle = (id: string) => {
-  revalidate(getSellerArticles.keyFor());
+  revalidate(getSellerArticles.key);
   revalidate(getSellerArticle.keyFor(id));
 };

@@ -1,10 +1,9 @@
-import { A } from "@solidjs/router";
 import { getInitials } from "~/lib/utils/string.utils";
 import { useI18n } from "~/i18n";
 
 export interface UserAvatarChipUser {
   userName: string;
-  email: string;
+  email: string | null;
 }
 
 const AVATAR_SIZE_CLASS = {
@@ -27,7 +26,7 @@ export function UserAvatarChip(props: {
 
   return (
     <div
-      class={`${AVATAR_BASE_CLASS} ${AVATAR_SIZE_CLASS[size()]} ${props.class ?? ""}`}
+      class={[AVATAR_BASE_CLASS, AVATAR_SIZE_CLASS[size()], props.class ?? ""]}
       aria-hidden="true"
     >
       {getInitials(displayName())}
@@ -39,12 +38,12 @@ export function MobileHeaderAccountLink(props: { user: UserAvatarChipUser }) {
   const { t } = useI18n();
 
   return (
-    <A
+    <a
       href="/app"
       class="p-2.5 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-terracotta-500 dark:hover:text-terracotta-400 transition-colors duration-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-forest-500/30"
       aria-label={t("landing.nav.accountAriaLabel")}
     >
       <UserAvatarChip user={props.user} size="sm" />
-    </A>
+    </a>
   );
 }

@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import { ChevronRightIcon } from "~/components/icons";
 import type { ProductTypeConfig } from "./utils";
@@ -11,12 +11,11 @@ export function ProductTypeCards(props: { typeStats: ProductTypeConfig[] & { tot
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <For each={props.typeStats}>
         {(pt) => (
-          <A
+          <a
             href={pt.href}
-            class={`block bg-white dark:bg-forest-800 rounded-xl border ${pt.borderColor} shadow-sm overflow-hidden transition-all hover:shadow-md ${pt.hoverBg} group`}
-            classList={{
+            class={[`block bg-white dark:bg-forest-800 rounded-xl border ${pt.borderColor} shadow-sm overflow-hidden transition-all hover:shadow-md ${pt.hoverBg} group`, {
               "opacity-60 pointer-events-none": pt.total === 0,
-            }}
+            }]}
           >
             <div class={`p-5 ${pt.bgColor} border-b ${pt.borderColor}`}>
               <div class="flex items-center justify-between">
@@ -75,7 +74,7 @@ export function ProductTypeCards(props: { typeStats: ProductTypeConfig[] & { tot
                 </div>
               </Show>
             </div>
-          </A>
+          </a>
         )}
       </For>
     </div>

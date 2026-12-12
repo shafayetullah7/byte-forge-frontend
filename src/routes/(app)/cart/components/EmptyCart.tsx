@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import { Button } from "~/components/ui";
 import { ShoppingBagIcon } from "~/components/icons";
@@ -17,11 +17,11 @@ export const EmptyCart: Component = () => {
       <p class="text-gray-500 dark:text-gray-400 mb-8 max-w-md mx-auto">
         {t("cart.emptyDescription")}
       </p>
-      <A href="/plants">
+      <a href="/plants">
         <Button variant="primary" size="lg">
           {t("cart.browsePlants")}
         </Button>
-      </A>
+      </a>
     </div>
   );
 };

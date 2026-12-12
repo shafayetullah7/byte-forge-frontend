@@ -47,7 +47,7 @@ export default function ShopStatusCard(props: ShopStatusCardProps) {
   const statusIcon = () => statusIcons[props.statusConfig.color] || statusIcons.default;
 
   return (
-    <div class={`${bgColor()} rounded-2xl p-6 sm:p-8 mb-8 border border-gray-200 dark:border-gray-700`}>
+    <div class={[bgColor(), "rounded-2xl p-6 sm:p-8 mb-8 border border-gray-200 dark:border-gray-700"]}>
       <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
         <div class="flex-1">
           {/* Shop Names */}
@@ -73,7 +73,7 @@ export default function ShopStatusCard(props: ShopStatusCardProps) {
 
         {/* Status Badge - Large & Prominent */}
         <div class="flex flex-col items-start lg:items-end gap-2.5">
-          <div class={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r ${gradientColor()} text-white shadow-md`}>
+          <div class={["inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r", gradientColor(), "text-white shadow-md"]}>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={statusIcon()} />
             </svg>

@@ -1,6 +1,5 @@
-import { A, createAsync } from "@solidjs/router";
-import { createSignal, onMount, onCleanup, Show } from "solid-js";
-import { isServer } from "solid-js/web";
+import { createSignal, onSettled, onCleanup, Show, createMemo, latest } from "solid-js";
+import { isServer } from "@solidjs/web";
 import { HeartIcon, ShoppingBagIcon, Bars3Icon } from "../icons";
 import { AuthSection } from "./AuthSection";
 import { MobileMenu } from "./MobileMenu";
@@ -17,9 +16,9 @@ export function Navbar() {
   const user = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
   const { t } = useI18n();
-  const cartCount = createAsync(() => getCartCount(), {
-    initialValue: { itemsCount: 0, totalQuantity: 0 },
-  });
+  // The shared navbar must not stream a root loading fallback over public page content.
+  const cartCount = createMemo(() => getCartCount(), { deferStream: true });
+  const cartQuantity = () => latest(cartCount)?.totalQuantity ?? 0;
 
   const handleClickOutside = (e: MouseEvent) => {
     const target = e.target as HTMLElement;
@@ -30,7 +29,7 @@ export function Navbar() {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     if (!isServer) {
       document.addEventListener("click", handleClickOutside);
     }
@@ -51,13 +50,13 @@ export function Navbar() {
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex items-center justify-between gap-2 min-h-16 py-2">
             <div class="flex-shrink-0">
-              <A
+              <a
                 href="/"
                 class="h5 flex items-center gap-2 hover:text-forest-600 dark:hover:text-forest-300 transition-standard"
               >
                 ByteForge
                 <span class="w-1.5 h-1.5 bg-terracotta-500 rounded-full" />
-              </A>
+              </a>
             </div>
 
             <NavbarPlantSearch />
@@ -67,26 +66,26 @@ export function Navbar() {
             </div>
 
             <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-              <A
+              <a
                 href="/app/favorites"
                 class="p-2.5 text-gray-500 dark:text-gray-400 hover:text-terracotta-500 dark:hover:text-terracotta-400 transition-colors duration-200"
                 aria-label={t("buyer.favorites.title")}
               >
                 <HeartIcon class="w-5 h-5" />
-              </A>
+              </a>
 
-              <A
+              <a
                 href="/cart"
                 class="p-2.5 text-gray-500 dark:text-gray-400 hover:text-terracotta-500 dark:hover:text-terracotta-400 transition-colors duration-200 relative"
                 aria-label={t("common.cart")}
               >
                 <ShoppingBagIcon class="w-5 h-5" />
-                <Show when={cartCount()?.totalQuantity > 0}>
+                <Show when={cartQuantity() > 0}>
                   <span class="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-5 px-1.5 flex items-center justify-center bg-terracotta-500 text-white text-[10px] font-bold rounded-full leading-none">
-                    {cartCount()?.totalQuantity}
+                    {cartQuantity()}
                   </span>
                 </Show>
-              </A>
+              </a>
 
               <div class="hidden md:flex items-center gap-2">
                 <ThemeToggle />
@@ -111,7 +110,7 @@ export function Navbar() {
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen())}
                   class="p-2.5 text-forest-700 dark:text-gray-300 hover:text-terracotta-500 dark:hover:text-terracotta-400 transition-colors duration-200"
                   aria-label={t("landing.nav.toggleMenu")}
-                  aria-expanded={mobileMenuOpen()}
+                  aria-expanded={mobileMenuOpen() ? "true" : "false"}
                 >
                   <Bars3Icon class="w-6 h-6" />
                 </button>

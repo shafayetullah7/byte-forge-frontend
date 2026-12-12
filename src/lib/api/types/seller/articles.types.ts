@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "../pagination.types";
 export interface ArticleTranslationFields {
   title: string;
   excerpt?: string | null;
@@ -43,11 +44,11 @@ export interface CreateArticlePayload {
   };
 }
 
-export type UpdateArticlePayload = Partial<CreateArticlePayload>;
+export type UpdateArticlePayload = Omit<Partial<CreateArticlePayload>, "translations"> & { translations?: Partial<SellerArticleTranslations> };
 
 export interface SellerArticleListResponse {
   success: boolean;
   message: string;
   data: SellerArticleListItem[];
-  meta: { page: number; limit: number; total: number; pages: number };
+  meta: PaginationMeta;
 }

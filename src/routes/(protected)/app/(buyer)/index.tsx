@@ -1,8 +1,8 @@
-import { Component, For, Show, Suspense, createMemo } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Component, For, Show, Loading, createMemo } from "solid-js";
+
 import { useSession } from "~/lib/auth";
 import { useI18n } from "~/i18n";
-import { A } from "@solidjs/router";
+
 import { getOrders, getOrdersStats } from "~/lib/api/endpoints/buyer/orders.api";
 import { OrderStatusBadge } from "~/components/orders";
 import { getOrderItemsPreview } from "./orders/components/utils";
@@ -20,8 +20,8 @@ import {
 const BuyerDashboard: Component = () => {
     const user = useSession();
     const { t } = useI18n();
-    const stats = createAsync(() => getOrdersStats(), { deferStream: true });
-    const recentOrders = createAsync(
+    const stats = createMemo(() => getOrdersStats(), { deferStream: true });
+    const recentOrders = createMemo(
         () => getOrders({ limit: 3, sortBy: "createdAt", sortOrder: "desc" }).then((res) => res.data),
         { deferStream: true },
     );
@@ -48,19 +48,19 @@ const BuyerDashboard: Component = () => {
                             <div class="p-3 bg-forest-100 dark:bg-forest-900/40 rounded-lg">
                                 <ShoppingBagIcon class="w-6 h-6 text-forest-600 dark:text-sage-400" />
                             </div>
-                            <Suspense fallback={<span class="text-3xl font-bold">—</span>}>
+                            <Loading fallback={<span class="text-3xl font-bold">—</span>}>
                                 <span class="text-3xl font-bold text-forest-800 dark:text-cream-50">{orderCount()}</span>
-                            </Suspense>
+                            </Loading>
                         </div>
                         <h6 class="body-small text-forest-700 dark:text-cream-200/80 mb-2">
                             {t("buyer.dashboard.stats.orders")}
                         </h6>
-                        <A
+                        <a
                             href="/app/orders"
                             class="body-small font-semibold text-forest-600 dark:text-cream-100 hover:underline flex items-center gap-1"
                         >
                             {t("buyer.dashboard.viewAll")} <ChevronRightIcon class="w-4 h-4" />
-                        </A>
+                        </a>
                     </div>
 
                     <div class="flat-card flat-card-hover p-6 bg-white dark:bg-forest-800 dark:border-forest-600">
@@ -73,12 +73,12 @@ const BuyerDashboard: Component = () => {
                         <h6 class="body-small text-forest-700 dark:text-cream-200/80 mb-2">
                             {t("buyer.dashboard.stats.favorites")}
                         </h6>
-                        <A
+                        <a
                             href="/app/favorites"
                             class="body-small font-semibold text-forest-600 dark:text-cream-100 hover:underline flex items-center gap-1"
                         >
                             {t("buyer.dashboard.viewAll")} <ChevronRightIcon class="w-4 h-4" />
-                        </A>
+                        </a>
                     </div>
 
                     <div class="flat-card flat-card-hover p-6 bg-white dark:bg-forest-800 dark:border-forest-600">
@@ -103,7 +103,7 @@ const BuyerDashboard: Component = () => {
                     {t("buyer.dashboard.quickActions.title")}
                 </h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <A href="/shops" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
+                    <a href="/shops" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
                         <div class="flex items-center gap-4">
                             <div class="p-3 bg-forest-100 dark:bg-forest-900/40 rounded-lg group-hover:bg-forest-500 dark:group-hover:bg-sage-500 transition-colors">
                                 <ShopIcon class="w-6 h-6 text-forest-600 dark:text-sage-400 group-hover:text-white dark:group-hover:text-white transition-colors" />
@@ -117,8 +117,8 @@ const BuyerDashboard: Component = () => {
                                 </p>
                             </div>
                         </div>
-                    </A>
-                    <A href="/plants" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
+                    </a>
+                    <a href="/plants" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
                         <div class="flex items-center gap-4">
                             <div class="p-3 bg-sage-100 dark:bg-sage-900/40 rounded-lg group-hover:bg-sage-500 dark:group-hover:bg-sage-600 transition-colors">
                                 <SparklesIcon class="w-6 h-6 text-sage-600 dark:text-sage-400 group-hover:text-white dark:group-hover:text-white transition-colors" />
@@ -132,8 +132,8 @@ const BuyerDashboard: Component = () => {
                                 </p>
                             </div>
                         </div>
-                    </A>
-                    <A href="/app/orders" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
+                    </a>
+                    <a href="/app/orders" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
                         <div class="flex items-center gap-4">
                             <div class="p-3 bg-forest-100 dark:bg-forest-900/40 rounded-lg group-hover:bg-forest-500 dark:group-hover:bg-sage-500 transition-colors">
                                 <ClipboardDocumentIcon class="w-6 h-6 text-forest-600 dark:text-sage-400 group-hover:text-white dark:group-hover:text-white transition-colors" />
@@ -147,8 +147,8 @@ const BuyerDashboard: Component = () => {
                                 </p>
                             </div>
                         </div>
-                    </A>
-                    <A href="/app/profile" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
+                    </a>
+                    <a href="/app/profile" class="group flat-card flat-card-hover p-6 block bg-white dark:bg-forest-800 dark:border-forest-600">
                         <div class="flex items-center gap-4">
                             <div class="p-3 bg-terracotta-100 dark:bg-terracotta-900/40 rounded-lg group-hover:bg-terracotta-500 dark:group-hover:bg-terracotta-600 transition-colors">
                                 <UserIcon class="w-6 h-6 text-terracotta-600 dark:text-terracotta-300 group-hover:text-white dark:group-hover:text-white transition-colors" />
@@ -162,7 +162,7 @@ const BuyerDashboard: Component = () => {
                                 </p>
                             </div>
                         </div>
-                    </A>
+                    </a>
                 </div>
             </section>
 
@@ -171,15 +171,15 @@ const BuyerDashboard: Component = () => {
                     <h2 class="text-2xl md:text-3xl font-bold text-forest-800 dark:text-cream-50">
                         {t("buyer.dashboard.recentOrders")}
                     </h2>
-                    <A
+                    <a
                         href="/app/orders"
                         class="body-small font-semibold text-forest-600 dark:text-cream-100 hover:underline flex items-center gap-1"
                     >
                         {t("buyer.dashboard.viewAll")} <ChevronRightIcon class="w-4 h-4" />
-                    </A>
+                    </a>
                 </div>
 
-                <Suspense
+                <Loading
                     fallback={
                         <div class="text-sm text-gray-500 dark:text-gray-400 py-8">
                             {t("common.loading")}
@@ -193,9 +193,9 @@ const BuyerDashboard: Component = () => {
                                 <p class="text-sm text-gray-500 dark:text-gray-400">
                                     {t("buyer.orders.empty.description")}
                                 </p>
-                                <A href="/plants" class="inline-block mt-4 text-sm font-semibold text-forest-600 dark:text-sage-400 hover:underline">
+                                <a href="/plants" class="inline-block mt-4 text-sm font-semibold text-forest-600 dark:text-sage-400 hover:underline">
                                     {t("buyer.orders.empty.action")}
-                                </A>
+                                </a>
                             </div>
                         }
                     >
@@ -207,7 +207,7 @@ const BuyerDashboard: Component = () => {
                                         group.orders.flatMap((order) => order.items),
                                     );
                                     return (
-                                        <A
+                                        <a
                                             href={`/app/orders/${group.id}`}
                                             class="block flat-card flat-card-hover p-6 bg-white dark:bg-forest-800 dark:border-forest-600 no-underline text-inherit"
                                         >
@@ -239,13 +239,13 @@ const BuyerDashboard: Component = () => {
                                                     {t("buyer.dashboard.viewDetails")} <ChevronRightIcon class="w-4 h-4" />
                                                 </span>
                                             </div>
-                                        </A>
+                                        </a>
                                     );
                                 }}
                             </For>
                         </div>
                     </Show>
-                </Suspense>
+                </Loading>
             </section>
         </div>
     );

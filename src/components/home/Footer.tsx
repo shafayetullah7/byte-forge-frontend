@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+import { For } from "solid-js";
 import { SproutIcon, MapPinIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
@@ -58,24 +58,24 @@ export function Footer() {
       <div class="max-w-7xl mx-auto px-4 py-16">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-12">
           <div class="lg:col-span-2">
-            <A
+            <a
               href="/"
               class="h4 flex items-center gap-2 text-white hover:text-forest-300 transition-standard mb-4"
             >
               ByteForge
               <span class="w-2 h-2 bg-terracotta-500 rounded-full" />
-            </A>
+            </a>
             <p class="body-small text-cream-300 leading-relaxed mb-6 max-w-sm">
               {t("landing.footer.brandBlurb")}
             </p>
 
             <div class="space-y-3">
-              <A
+              <a
                 href="/help"
                 class="body-small text-cream-300 hover:text-white transition-standard block"
               >
                 {t("landing.footer.contactHelp")}
-              </A>
+              </a>
               <div class="flex items-start gap-3">
                 <MapPinIcon class="w-4 h-4 text-forest-400 flex-shrink-0 mt-0.5" />
                 <span class="body-small text-cream-300">{t("landing.footer.contactLocation")}</span>
@@ -83,23 +83,27 @@ export function Footer() {
             </div>
           </div>
 
-          {footerSections.map((section) => (
-            <div>
-              <h4 class="h6 text-white mb-4">{t(section.headerKey)}</h4>
-              <ul class="space-y-3">
-                {section.links.map((link) => (
-                  <li>
-                    <A
-                      href={link.href}
-                      class="body-small text-cream-300 hover:text-white transition-standard"
-                    >
-                      {t(link.labelKey)}
-                    </A>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <For each={footerSections}>
+            {(section) => (
+              <div>
+                <h4 class="h6 text-white mb-4">{t(section.headerKey)}</h4>
+                <ul class="space-y-3">
+                  <For each={section.links}>
+                    {(link) => (
+                      <li>
+                        <a
+                          href={link.href}
+                          class="body-small text-cream-300 hover:text-white transition-standard"
+                        >
+                          {t(link.labelKey)}
+                        </a>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </div>
+            )}
+          </For>
         </div>
       </div>
 

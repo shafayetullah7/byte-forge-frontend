@@ -1,13 +1,14 @@
 import type { Component } from "solid-js";
 import { For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
-import type {
-  PaymentMethod,
-  CheckoutPaymentMethodOption,
+import {
+  MAX_ORDER_NOTES_LENGTH,
+  type PaymentMethod,
+  type CheckoutPaymentMethodOption,
 } from "~/lib/api/types/checkout.types";
 import { ChevronLeftIcon } from "~/components/icons";
 import { Button, Textarea } from "~/components/ui";
-import { A } from "@solidjs/router";
+
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 interface PaymentStepContentProps {
@@ -73,19 +74,15 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
                     <button
                       type="button"
                       onClick={() => props.onSelectPaymentMethod(method.key)}
-                      class={`relative text-left p-5 rounded-xl border-2 transition-all ${
-                        isSelected()
+                      class={["relative text-left p-5 rounded-xl border-2 transition-all", isSelected()
                           ? "border-forest-600 dark:border-forest-400 bg-forest-50 dark:bg-forest-800/80 shadow-sm"
-                          : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-cream-300 dark:hover:border-forest-600"
-                      }`}
+                          : "border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 hover:border-cream-300 dark:hover:border-forest-600"]}
                     >
                       <div class="flex items-center gap-4">
                         <div
-                          class={`w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden ${
-                            isSelected()
+                          class={["w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden", isSelected()
                               ? "bg-forest-100 dark:bg-forest-900/60"
-                              : "bg-cream-100 dark:bg-forest-900/40"
-                          }`}
+                              : "bg-cream-100 dark:bg-forest-900/40"]}
                         >
                           <Show
                             when={method.logoUrl}
@@ -124,11 +121,9 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
                         </div>
 
                         <div
-                          class={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                            isSelected()
+                          class={["w-5 h-5 rounded-full border-2 flex items-center justify-center", isSelected()
                               ? "border-forest-600 dark:border-forest-400"
-                              : "border-gray-300 dark:border-gray-600"
-                          }`}
+                              : "border-gray-300 dark:border-gray-600"]}
                         >
                           <Show when={isSelected()}>
                             <div class="w-2.5 h-2.5 rounded-full bg-forest-600 dark:bg-forest-400" />
@@ -145,9 +140,9 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
       </div>
 
       <div class="text-sm">
-        <A href="/help/cod" class="text-forest-600 dark:text-forest-400 hover:underline">
+        <a href="/help/cod" class="text-forest-600 dark:text-forest-400 hover:underline">
           {t("checkout.payment.codPolicyLink")}
-        </A>
+        </a>
       </div>
 
       <Show when={props.onOrderNotesChange}>
@@ -157,18 +152,19 @@ const PaymentStepContent: Component<PaymentStepContentProps> = (props) => {
           onInput={(e) => props.onOrderNotesChange?.(e.currentTarget.value)}
           placeholder={t("checkout.orderNotesPlaceholder")}
           class="min-h-24"
+          maxLength={MAX_ORDER_NOTES_LENGTH}
           rows={4}
         />
       </Show>
 
       <div class="flex justify-between items-center pt-4">
-        <A
+        <a
           href="/cart"
           class="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 font-medium transition-colors"
         >
           <ChevronLeftIcon class="w-4 h-4" />
           {t("checkout.backToCart")}
-        </A>
+        </a>
         <div class="flex gap-3">
           <Button variant="outline" size="lg" onClick={props.onBack}>
             {t("checkout.back")}

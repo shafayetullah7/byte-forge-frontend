@@ -1,4 +1,5 @@
-import { JSX, splitProps, Show, createUniqueId, createMemo } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show, createUniqueId, createMemo } from "solid-js";
 import {
   fieldControlClass,
   fieldCounter,
@@ -14,44 +15,44 @@ export interface InputProps extends Omit<JSX.InputHTMLAttributes<HTMLInputElemen
   label?: string;
   error?: string;
   size?: FieldSize;
+  maxLength?: number;
+  minLength?: number;
 }
 
 export default function Input(props: InputProps) {
-  const [local, others] = splitProps(props, [
-    "label",
-    "error",
-    "class",
-    "required",
-    "maxLength",
-    "size",
-  ]);
+  const others = () => {
+    const { label: _label, error: _error, class: _class, required: _required, maxLength: _maxLength, minLength: _minLength, maxlength: _maxlength, minlength: _minlength, size: _size, id: _id, onInput: _onInput, ...attributes } = props;
+    return attributes;
+  };
 
-  const inputId = createUniqueId();
-  const size = () => local.size ?? "md";
+  const generatedId = createUniqueId();
+  const inputId = () => props.id ?? generatedId;
+  const maxLength = () => props.maxLength ?? props.maxlength;
+  const minLength = () => props.minLength ?? props.minlength;
+  const size = () => props.size ?? "md";
 
   const charCount = createMemo(() => {
     const val = props.value ?? "";
-    return local.maxLength ? `${String(val).length}/${local.maxLength}` : "";
+    return maxLength() ? `${String(val).length}/${maxLength()}` : "";
   });
 
   const isNearLimit = createMemo(() => {
     const val = props.value ?? "";
-    return local.maxLength ? (Number(local.maxLength) - String(val).length) <= 10 : false;
+    return maxLength() ? (Number(maxLength()) - String(val).length) <= 10 : false;
   });
 
-  const hasCounter = createMemo(() => !!local.maxLength);
+  const hasCounter = createMemo(() => !!maxLength());
 
-  const inputClass = () =>
-    fieldControlClass({
-      size: size(),
-      error: !!local.error,
-      class: `${hasCounter() ? "pr-20" : ""} ${local.class || ""}`.trim(),
-    });
+  const inputClass = () => [
+    fieldControlClass({ size: size(), error: !!props.error }),
+    hasCounter() && "pr-20",
+    props.class,
+  ];
 
   const handleInput = (e: InputEvent) => {
     const target = e.target as HTMLInputElement;
-    if (local.maxLength) {
-      const max = Number(local.maxLength);
+    if (maxLength()) {
+      const max = Number(maxLength());
       if (target.value.length > max) {
         target.value = target.value.slice(0, max);
       }
@@ -66,36 +67,39 @@ export default function Input(props: InputProps) {
     }
   };
 
-  const errorId = `${inputId}-error`;
+  const errorId = () => `${inputId()}-error`;
 
   return (
     <div class="w-full">
-      <Show when={local.label}>
-        <label for={inputId} class={fieldLabelClass(size())}>
-          {local.label}
-          <Show when={local.required}>
+      <Show when={props.label}>
+        <label for={inputId()} class={fieldLabelClass(size())}>
+          {props.label}
+          <Show when={props.required}>
             <span class={fieldRequiredMark}>*</span>
           </Show>
         </label>
       </Show>
       <div class="relative">
         <input
-          id={inputId}
+          id={inputId()}
           class={inputClass()}
-          {...others}
+          {...others()}
+          required={props.required}
+          maxlength={maxLength()}
+          minlength={minLength()}
           onInput={onInputHandler}
-          aria-invalid={!!local.error}
-          aria-describedby={local.error ? errorId : undefined}
+          aria-invalid={props.error ? "true" : (props["aria-invalid"] ?? "false")}
+          aria-describedby={props.error ? [props["aria-describedby"], errorId()].filter(Boolean).join(" ") : props["aria-describedby"]}
         />
         <Show when={hasCounter()}>
-          <span class={`${fieldCounter} ${isNearLimit() ? fieldCounterWarn : fieldCounterIdle}`}>
+          <span class={[fieldCounter, isNearLimit() ? fieldCounterWarn : fieldCounterIdle]}>
             {charCount()}
           </span>
         </Show>
       </div>
-      <Show when={local.error}>
-        <p id={errorId} class={fieldError} role="alert">
-          {local.error}
+      <Show when={props.error}>
+        <p id={errorId()} class={fieldError} role="alert">
+          {props.error}
         </p>
       </Show>
     </div>

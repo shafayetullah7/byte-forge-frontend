@@ -1,9 +1,10 @@
-import { onMount } from "solid-js";
+import { onSettled } from "solid-js";
 import { goToLoginFromLocation } from "~/lib/auth/login-redirect";
 
 /** Client fallback when a 401 must start OIDC login (external URL). */
 export function RedirectToLogin() {
-  onMount(() => {
+  onSettled(() => {
+    if (typeof window === "undefined") return;
     goToLoginFromLocation(window.location.pathname, window.location.search);
   });
 

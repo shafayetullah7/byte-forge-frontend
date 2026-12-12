@@ -1,7 +1,8 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
-import { getPublicShopBySlug } from "../public/shops.api";
-import { invalidatePublicShopProfile } from "~/lib/public-shops/public-shop.service";
+import { validateFavoriteRequest, followShopSlugSchema } from "~/lib/favorites/favorites-contract";
+import { getPublicShopBySlug, getPublicShops } from "../public/shops.api";
+import { getShopBySlug, listShops, getSimilarShops } from "~/lib/public-shops/public-shop.service";
 import type { ApiSuccessEnvelope } from "../../types/public/shops.api.types";
 
 export interface FollowedShopItem {
@@ -41,24 +42,21 @@ export const listFollowingShops = query(
 
 export async function followShop(slug: string): Promise<FollowShopResult> {
   const response = await fetcher<ApiSuccessEnvelope<FollowShopResult>>(
-    `/api/v1/user/buyer/shops/${slug}/follow`,
+    `/api/v1/user/buyer/shops/${validateFavoriteRequest(followShopSlugSchema, slug)}/follow`,
     { method: "POST", unwrapData: false },
   );
-  invalidateShopFollow(slug);
   return response.data;
 }
 
 export async function unfollowShop(slug: string): Promise<UnfollowShopResult> {
   const response = await fetcher<ApiSuccessEnvelope<UnfollowShopResult>>(
-    `/api/v1/user/buyer/shops/${slug}/follow`,
+    `/api/v1/user/buyer/shops/${validateFavoriteRequest(followShopSlugSchema, slug)}/follow`,
     { method: "DELETE", unwrapData: false },
   );
-  invalidateShopFollow(slug);
   return response.data;
 }
 
-export const invalidateShopFollow = (slug: string) => {
-  revalidate(listFollowingShops.keyFor());
-  revalidate(getPublicShopBySlug.keyFor(slug));
-  invalidatePublicShopProfile(slug);
-};
+export const invalidateShopFollow = (slug: string) => Promise.allSettled([
+  listFollowingShops.key, getPublicShopBySlug.keyFor(slug), getShopBySlug.keyFor(slug),
+  getPublicShops.key, listShops.key, getSimilarShops.key,
+].map(key => Promise.resolve().then(() => revalidate(key))));

@@ -1,5 +1,6 @@
-import { JSX, Show, createEffect, onCleanup } from "solid-js";
-import { Portal } from "solid-js/web";
+import type { JSX } from "@solidjs/web";
+import { Show, createEffect } from "solid-js";
+import { Portal } from "@solidjs/web";
 
 interface ModalProps {
   isOpen: boolean;
@@ -35,13 +36,15 @@ export function Modal(props: ModalProps) {
   };
 
   // Focus trap and keyboard handling
-  createEffect(() => {
-    if (props.isOpen) {
+  createEffect(() => props.isOpen, (isOpen) => {
+    if (!isOpen || typeof document === "undefined") return;
+    const previousOverflow = document.body.style.overflow;
+    {
       // Add keyboard listener
       document.addEventListener("keydown", handleKeyDown);
       
       // Focus first focusable element
-      setTimeout(() => {
+      const focusTimer = setTimeout(() => {
         const firstFocusable = modalContentRef?.querySelector(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         ) as HTMLElement;
@@ -50,12 +53,12 @@ export function Modal(props: ModalProps) {
 
       // Prevent body scroll
       document.body.style.overflow = "hidden";
+      return () => {
+        clearTimeout(focusTimer);
+        document.removeEventListener("keydown", handleKeyDown);
+        document.body.style.overflow = previousOverflow;
+      };
     }
-
-    onCleanup(() => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    });
   });
 
   const sizeClasses = {
@@ -106,8 +109,8 @@ export function Modal(props: ModalProps) {
                     stroke-linecap="round"
                     stroke-linejoin="round"
                   >
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
                 </button>
               </div>
@@ -131,8 +134,8 @@ export function Modal(props: ModalProps) {
                   stroke-linecap="round"
                   stroke-linejoin="round"
                 >
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             </Show>

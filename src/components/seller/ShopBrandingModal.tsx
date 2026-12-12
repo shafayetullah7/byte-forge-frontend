@@ -9,7 +9,7 @@ import type { Shop } from "~/lib/api/types/seller.types";
 export interface ShopBrandingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (logoId: string | undefined, bannerId: string | undefined) => Promise<any>;
+  onSave: (logoId: string | undefined, bannerId: string | undefined) => Promise<unknown>;
   shop: Shop | null;
   isSaving?: boolean;
   shouldClose?: boolean;
@@ -34,8 +34,8 @@ export default function ShopBrandingModal(props: ShopBrandingModalProps) {
   });
 
   // Close modal when parent signals success
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       props.onClose();
     }
   });
@@ -64,7 +64,7 @@ export default function ShopBrandingModal(props: ShopBrandingModalProps) {
       title={t("seller.shop.myShop.branding.editTitle")}
       size="2xl"
     >
-      <div class="overflow-y-auto px-1 space-y-6 custom-scrollbar" style="max-height: 70vh;">
+      <div class="overflow-y-auto px-1 space-y-6 custom-scrollbar" style={{ "max-height": "70vh" }}>
         {/* Logo Upload Section */}
         <div>
           <div class="flex items-center gap-2 mb-4">

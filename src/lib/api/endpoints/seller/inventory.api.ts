@@ -1,5 +1,10 @@
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { refreshQueryKeys } from "../../refresh-query-keys";
+import { publicCatalogKeys } from "~/lib/plants/public-catalog-cache";
+import { validateInventoryRequest, restockRequestSchema, adjustStockRequestSchema, damagedRequestSchema } from "~/lib/inventory/inventory-contract";
+import { getProducts, getProductById, getProductOverview, getProductSummary } from "./products.api";
+import { getPlantById, getPlants } from "./plants.api";
 import type {
   InventoryDetail,
   InventoryMovementsResponse,
@@ -55,8 +60,15 @@ export const invalidateInventory = (productId: string) =>
 /**
  * Invalidate stock movements cache for a product
  */
-export const invalidateMovements = (productId: string) =>
-  revalidate(getStockMovements.keyFor(productId));
+export const invalidateMovements = (_productId: string) =>
+  revalidate(getStockMovements.key);
+
+/** Stock projections also appear in seller catalog lists and details. */
+export const invalidateInventoryProjections = (productId: string) => refreshQueryKeys([
+  getProducts.key, getProductById.keyFor(productId), getProductOverview.keyFor(productId),
+  getProductSummary.keyFor(productId), getPlants.key, getPlantById.keyFor(productId),
+  ...publicCatalogKeys(),
+]);
 
 /**
  * Restock a variant (positive stock addition)
@@ -69,7 +81,7 @@ export const restockVariant = async (
     `/api/v1/user/seller/products/${productId}/inventory/restock`,
     {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(validateInventoryRequest(restockRequestSchema, data)),
     }
   );
   return result;
@@ -86,7 +98,7 @@ export const adjustStock = async (
     `/api/v1/user/seller/products/${productId}/inventory/adjust`,
     {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(validateInventoryRequest(adjustStockRequestSchema, data)),
     }
   );
   return result;
@@ -103,7 +115,7 @@ export const markDamaged = async (
     `/api/v1/user/seller/products/${productId}/inventory/damaged`,
     {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(validateInventoryRequest(damagedRequestSchema, data)),
     }
   );
   return result;

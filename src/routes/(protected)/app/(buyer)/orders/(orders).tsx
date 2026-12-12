@@ -1,5 +1,5 @@
-import { Show, createMemo, createDeferred, Suspense, createSignal, createEffect } from "solid-js";
-import { createAsync, useSearchParams } from "@solidjs/router";
+import { Show, createMemo, Loading, createSignal, createEffect, latest, isPending } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { useI18n } from "~/i18n";
 import { getOrders, getOrdersStats } from "~/lib/api/endpoints/buyer/orders.api";
@@ -13,6 +13,7 @@ import {
   FilterBar,
   buildFilterParams,
 } from "./components";
+import { parseOrderPage, readOrderSearchParam } from "./components/utils";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -22,25 +23,20 @@ export default function OrdersPage() {
 
   // URL search params as source of truth
   const sp = searchParams;
-  const currentPage = (): number => Number(sp.page ?? 1);
-  const statusFilter = (): string => {
-    const val = sp.status;
-    return Array.isArray(val) ? val[0] : val ?? "";
-  };
-  const paymentFilter = (): string => {
-    const val = sp.payment;
-    return Array.isArray(val) ? val[0] : val ?? "";
-  };
-  const searchQuery = (): string => {
-    const val = sp.search;
-    return Array.isArray(val) ? val[0] : val ?? "";
-  };
+  const currentPage = () => parseOrderPage(sp.page);
+  const statusFilter = () => readOrderSearchParam(sp.status);
+  const paymentFilter = () => readOrderSearchParam(sp.payment);
+  const searchQuery = () => readOrderSearchParam(sp.search);
 
   // Debounced search - prevents network request on every keystroke
-  const deferredSearch = createDeferred(searchQuery, { timeoutMs: 300 });
+  const [deferredSearch, setDeferredSearch] = createSignal(searchQuery());
+  createEffect(searchQuery, (query) => {
+    const timer = setTimeout(() => setDeferredSearch(query), 300);
+    return () => clearTimeout(timer);
+  });
 
   // Inline filter params - no separate memo needed
-  const ordersData = createAsync(
+  const ordersData = createMemo(
     () =>
       getOrders(
         buildFilterParams({
@@ -55,21 +51,10 @@ export default function OrdersPage() {
   );
 
   // Stats - no filter dependency, fetched once
-  const statsData = createAsync(() => getOrdersStats(), { deferStream: true });
+  const statsData = createMemo(() => getOrdersStats(), { deferStream: true });
 
-  const [stableOrders, setStableOrders] = createSignal<
-    Awaited<ReturnType<typeof getOrders>> | undefined
-  >(undefined);
-
-  createEffect(() => {
-    const data = ordersData();
-    if (data !== undefined) {
-      setStableOrders(data);
-    }
-  });
-
-  const isRefetching = () =>
-    ordersData() === undefined && stableOrders() !== undefined;
+  const stableOrders = () => latest(ordersData);
+  const isRefetching = () => isPending(ordersData) && stableOrders() !== undefined;
 
   const totalItems = createMemo(() => stableOrders()?.meta?.total ?? 0);
   const totalPages = createMemo(() => stableOrders()?.meta?.pages ?? 1);
@@ -109,11 +94,11 @@ export default function OrdersPage() {
           <InlineErrorFallback error={error} reset={reset} label="order statistics" />
         )}
       >
-        <Suspense fallback={<StatsLoading />}>
+        <Loading fallback={<StatsLoading />}>
           <Show when={statsData()}>
             {(stats) => <StatsDisplay stats={stats()} />}
           </Show>
-        </Suspense>
+        </Loading>
       </SafeErrorBoundary>
 
       <FilterBar

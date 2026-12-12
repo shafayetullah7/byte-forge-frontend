@@ -1,10 +1,10 @@
-import { createSignal, createEffect, onCleanup, Show } from "solid-js";
+import { createSignal, createEffect, Show } from "solid-js";
+import { revalidate } from "@solidjs/router";
+import { refreshSellerEntitlementCaches } from "~/lib/subscription/subscription-cache";
 import { useI18n } from "~/i18n";
 import {
   getSellerSubscription,
-  invalidateSellerSubscription,
 } from "~/lib/api/endpoints/seller/subscription.api";
-import type { SellerSubscription } from "~/lib/api/types/seller/subscription.types";
 import {
   clearStripeCheckoutPending,
   isStripeCheckoutPending,
@@ -15,7 +15,7 @@ const POLL_TIMEOUT_MS = 45000;
 
 export interface StripeCheckoutPendingBannerProps {
   isActive: boolean;
-  onActivated?: (subscription: SellerSubscription) => void;
+  checkoutReturned: boolean;
 }
 
 export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerProps) {
@@ -23,17 +23,19 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
   const [pending, setPending] = createSignal(false);
   const [timedOut, setTimedOut] = createSignal(false);
 
-  createEffect(() => {
-    if (props.isActive) {
-      if (isStripeCheckoutPending()) {
+  createEffect(() => [props.isActive, props.checkoutReturned] as const, ([active, returned]) => {
+    if (typeof window === "undefined") return;
+    if (active) {
+      if (returned || isStripeCheckoutPending()) {
         clearStripeCheckoutPending();
+        void refreshSellerEntitlementCaches();
       }
       setPending(false);
       setTimedOut(false);
       return;
     }
 
-    if (!isStripeCheckoutPending()) {
+    if (!returned && !isStripeCheckoutPending()) {
       setPending(false);
       return;
     }
@@ -43,16 +45,18 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
 
     const startedAt = Date.now();
     let cancelled = false;
+    let timer: number | undefined;
 
     const poll = async () => {
       if (cancelled || props.isActive) return;
 
-      invalidateSellerSubscription();
       try {
+        await revalidate(getSellerSubscription.key);
         const subscription = await getSellerSubscription();
+        if (cancelled || props.isActive) return;
         if (subscription.active) {
           clearStripeCheckoutPending();
-          props.onActivated?.(subscription);
+          await refreshSellerEntitlementCaches();
           setPending(false);
           setTimedOut(false);
           return;
@@ -61,29 +65,29 @@ export function StripeCheckoutPendingBanner(props: StripeCheckoutPendingBannerPr
         // Keep polling until timeout.
       }
 
+      if (cancelled || props.isActive) return;
       if (Date.now() - startedAt >= POLL_TIMEOUT_MS) {
         setTimedOut(true);
         return;
       }
 
-      window.setTimeout(poll, POLL_INTERVAL_MS);
+      timer = window.setTimeout(poll, POLL_INTERVAL_MS);
     };
 
     void poll();
 
-    onCleanup(() => {
+    return () => {
       cancelled = true;
-    });
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   });
 
   return (
     <Show when={pending()}>
       <div
-        class={`rounded-xl border px-4 py-3 text-sm ${
-          timedOut()
+        class={["rounded-xl border px-4 py-3 text-sm", timedOut()
             ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100"
-            : "border-forest-200 bg-forest-50 text-forest-800 dark:border-forest-700 dark:bg-forest-900/30 dark:text-cream-50"
-        }`}
+            : "border-forest-200 bg-forest-50 text-forest-800 dark:border-forest-700 dark:bg-forest-900/30 dark:text-cream-50"]}
         role="status"
       >
         {timedOut()

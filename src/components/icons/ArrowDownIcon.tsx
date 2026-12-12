@@ -1,6 +1,7 @@
+import type { JSX } from "@solidjs/web";
 import { Component } from "solid-js";
 
-export const ArrowDownIcon: Component<{ class?: string }> = (props) => (
+export const ArrowDownIcon: Component<{ class?: JSX.IntrinsicElements["svg"]["class"] }> = (props) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"

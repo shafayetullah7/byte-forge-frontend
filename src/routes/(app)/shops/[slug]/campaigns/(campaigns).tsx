@@ -1,6 +1,7 @@
+import RouteRedirect from "~/components/layout/RouteRedirect";
 import { Meta } from "@solidjs/meta";
-import { Navigate, createAsync, useParams, type RouteDefinition } from "@solidjs/router";
-import { Show } from "solid-js";
+import { useParams, type RouteDefinition } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
 import {
@@ -21,19 +22,22 @@ export const route = {
 
 export default function ShopCampaignsPage() {
   const params = useParams<{ slug: string }>();
+  return (
+    <Show when={config.campaignsEnabled} fallback={<>
+        <Meta name="robots" content="noindex, nofollow" />
+        <RouteRedirect href={`/shops/${params.slug}`} />
+      </>}>
+      <CampaignsContent />
+    </Show>
+  );
+}
+
+function CampaignsContent() {
+  const params = useParams<{ slug: string }>();
   const { t } = useI18n();
 
-  if (!config.campaignsEnabled) {
-    return (
-      <>
-        <Meta name="robots" content="noindex, nofollow" />
-        <Navigate href={`/shops/${params.slug}`} />
-      </>
-    );
-  }
-
-  const campaigns = createAsync(() => getShopCampaigns(params.slug), { deferStream: true });
-  const highlights = createAsync(() => getShopCampaignHighlights(params.slug), { deferStream: true });
+  const campaigns = createMemo(() => getShopCampaigns(params.slug), { deferStream: true });
+  const highlights = createMemo(() => getShopCampaignHighlights(params.slug), { deferStream: true });
 
   const labels = () => ({
     highlightPrefix: t("public.shops.detail.highlightPrefix"),
@@ -59,12 +63,14 @@ export default function ShopCampaignsPage() {
       when={campaigns() && highlights()}
       fallback={<div class="h-48 bg-cream-200 dark:bg-forest-800 rounded-xl animate-pulse" />}
     >
-      <ShopCampaignHistory
-        shopSlug={params.slug}
-        campaigns={campaigns() ?? []}
-        highlights={highlights()!}
-        labels={labels()}
-      />
+      {(campaignHighlights) => (
+        <ShopCampaignHistory
+          shopSlug={params.slug}
+          campaigns={campaigns() ?? []}
+          highlights={campaignHighlights()}
+          labels={labels()}
+        />
+      )}
     </Show>
   );
 }

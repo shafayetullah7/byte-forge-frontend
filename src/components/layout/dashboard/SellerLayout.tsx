@@ -1,5 +1,5 @@
 import { ParentComponent, createMemo } from "solid-js";
-import { createAsync } from "@solidjs/router";
+
 import { DashboardLayout } from "~/components/layout/dashboard/DashboardLayout";
 import { SidebarConfig } from "~/components/layout/dashboard/Sidebar";
 import {
@@ -20,12 +20,13 @@ import { getShop } from "~/lib/context/shop-context";
 
 export const SellerLayout: ParentComponent = (props) => {
     const { t } = useI18n();
-    const shop = createAsync(() => getShop(), { deferStream: true });
+    const shop = createMemo(() => getShop(), { deferStream: true });
 
     const sidebarConfig = createMemo<SidebarConfig>(() => {
-        const storefrontLink = shop()?.slug
+        const slug = shop()?.slug;
+        const storefrontLink = slug
             ? {
-                href: `/shops/${shop()!.slug}`,
+                href: `/shops/${slug}`,
                 icon: EyeIcon,
                 label: t("seller.sidebar.storefront"),
                 openInNewTab: true,

@@ -1,4 +1,3 @@
-import { A, createAsync } from "@solidjs/router";
 import { For, Show, createMemo } from "solid-js";
 import { ShopIcon, HeartIcon } from "~/components/icons";
 import { LinkButton } from "~/components/ui";
@@ -17,8 +16,8 @@ const HERO_CATEGORY_CHIP_LIMIT = 8;
 
 export function Hero() {
   const { t } = useI18n();
-  const categoryTree = createAsync(() => getCategoryTree(), { deferStream: true });
-  const heroStats = createAsync(() => listHomeHeroStats(), { deferStream: true });
+  const categoryTree = createMemo(() => getCategoryTree(), { deferStream: true });
+  const heroStats = createMemo(() => listHomeHeroStats(), { deferStream: true });
 
   const liveBadgeText = createMemo(() => {
     const stats = heroStats();
@@ -47,7 +46,7 @@ export function Hero() {
         class="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat transition-all duration-200 dark:opacity-70 dark:brightness-[0.8]"
         style={{ "background-image": "url('/bg-2.webp')" }}
       >
-        <div class="absolute inset-0 bg-forest-900/30 dark:bg-forest-950/60 transition-colors duration-200"></div>
+        <div class="absolute inset-0 bg-forest-900/30 dark:bg-forest-950/60 transition-colors duration-200" />
       </div>
 
       {/* Content */}
@@ -55,8 +54,8 @@ export function Hero() {
         {/* Live Badge */}
         <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-8 animate-in fade-in duration-500">
           <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-terracotta-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-terracotta-500"></span>
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-terracotta-400 opacity-75" />
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-terracotta-500" />
           </span>
           <span class="body-small text-white font-medium">{liveBadgeText()}</span>
         </div>
@@ -73,13 +72,13 @@ export function Hero() {
           <div class="flex flex-wrap justify-center gap-2 mb-10 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
             <For each={heroCategories()}>
               {(category) => (
-                <A
+                <a
                   href={buildPlantsCategoryHref(category.id)}
                   class="px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-white body-small font-medium hover:bg-white/20 hover:border-white/40 transition-standard"
                   {...homeClickAttrs(`hero.category_chip.${category.slug}`)}
                 >
                   {category.name}
-                </A>
+                </a>
               )}
             </For>
           </div>
@@ -126,7 +125,7 @@ export function Hero() {
       {/* Scroll Indicator */}
       <div class="absolute bottom-8 left-1/2 -translate-x-1/2 hidden md:block">
         <div class="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center p-1">
-          <div class="w-1 h-3 bg-white/80 rounded-full animate-bounce"></div>
+          <div class="w-1 h-3 bg-white/80 rounded-full animate-bounce" />
         </div>
       </div>
     </div>

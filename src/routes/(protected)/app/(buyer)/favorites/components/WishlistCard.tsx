@@ -1,9 +1,9 @@
 import { Component, Show } from "solid-js";
-import { A, useNavigate } from "@solidjs/router";
+import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { HeartIcon, LeafIcon } from "~/components/icons";
 import type { WishlistItem } from "~/lib/api/endpoints/buyer/wishlist.api";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl, cloudinarySizes, cloudinarySrcSet } from "~/lib/media/cloudinary-url";
 
 export interface WishlistCardProps {
@@ -58,14 +58,13 @@ const WishlistCard: Component<WishlistCardProps> = (props) => {
 
         <button
           type="button"
-          class="absolute top-3 right-3 p-2 rounded-xl bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm text-gray-500 hover:text-terracotta-600 dark:hover:text-terracotta-400 shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50 z-10"
+          class="absolute top-3 right-3 p-2 rounded-xl bg-white/90 dark:bg-forest-900/90 backdrop-blur-sm text-gray-500 hover:text-terracotta-600 dark:hover:text-terracotta-400 shadow-sm opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-all disabled:opacity-50 z-10"
           aria-label={t("buyer.favorites.remove")}
           disabled={props.removing}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            const variantId = props.item.variant?.id;
-            if (variantId) props.onRemove(variantId);
+            props.onRemove(props.item.variantId);
           }}
         >
           <HeartIcon class="w-5 h-5 fill-current" />
@@ -77,7 +76,7 @@ const WishlistCard: Component<WishlistCardProps> = (props) => {
           {(shop) => (
             <span
               role="link"
-              tabIndex={0}
+              tabindex={0}
               class="inline-flex items-center gap-2 text-xs text-forest-600 dark:text-forest-400 hover:underline mb-2 w-fit cursor-pointer relative z-10"
               onClick={(e) => {
                 e.preventDefault();
@@ -132,9 +131,9 @@ const WishlistCard: Component<WishlistCardProps> = (props) => {
       fallback={<article class={cardClass}>{cardBody()}</article>}
     >
       {(href) => (
-        <A href={href()} class={cardClass}>
+        <a href={href()} class={cardClass}>
           {cardBody()}
-        </A>
+        </a>
       )}
     </Show>
   );

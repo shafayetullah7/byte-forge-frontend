@@ -1,12 +1,11 @@
-import { For, createMemo } from "solid-js";
-import { ErrorBoundary } from "solid-js";
-import { useParams, createAsync, A } from "@solidjs/router";
+import { For, createMemo, type Component } from "solid-js";
+import { Errored } from "solid-js";
+import { useParams } from "@solidjs/router";
 import { getProductSummary, getProductOverview } from "~/lib/api/endpoints/seller/products.api";
 import { getSellerOrders } from "~/lib/api/endpoints/seller/orders.api";
 import { getSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
 import { buildSellerOrderHref, filterOrdersByProduct, flattenProductOrderRows } from "~/lib/orders/seller-order.utils";
 import { getStatusVariant, formatPrice, formatCurrency, getStatusLabel } from "./helpers";
-import { MOCK_PRODUCT_STATS } from "./mock-data";
 import { OrderStatusBadge } from "~/components/orders";
 import Badge from "~/components/ui/Badge";
 import { PackageIcon, DollarSignIcon, CubeIcon, EyeIcon, ShoppingBagIcon, StarIcon, AlertTriangleIcon, ClipboardListIcon, CheckCircleIcon, XCircleIcon, PencilIcon, ArchiveIcon, ArrowPathIcon, TrashIcon, ArrowTopRightOnSquareIcon } from "~/components/icons";
@@ -15,7 +14,7 @@ import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { useI18n } from "~/i18n";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
-const ORDER_STATUS_ICONS: Record<string, any> = {
+const ORDER_STATUS_ICONS: Partial<Record<string, Component<{ class?: string }>>> = {
   DELIVERED: CheckCircleIcon,
   SHIPPED: ArrowTopRightOnSquareIcon,
   CANCELLED: XCircleIcon,
@@ -25,27 +24,41 @@ export default function ProductOverviewRoute() {
   const { t } = useI18n();
   const params = useParams();
 
-  const summary = createAsync(
+  const summary = createMemo(
     () => getProductSummary(params.productId as string),
     { deferStream: true },
   );
 
-  const overview = createAsync(
+  const overview = createMemo(
     () => getProductOverview(params.productId as string),
     { deferStream: true },
   );
 
-  const stats = MOCK_PRODUCT_STATS;
-
-  const sellerOrdersResponse = createAsync(
+  const sellerOrdersResponse = createMemo(
     () => getSellerOrders({ limit: 50 }),
     { deferStream: true },
   );
-  const reviewResponse = createAsync(
+  const reviewResponse = createMemo(
     () => getSellerProductReviews(params.productId as string),
     { deferStream: true },
   );
   const reviewSummary = () => reviewResponse()?.summary;
+  const thumbnailUrl = () => {
+    const url = overview()?.thumbnail?.url;
+    return url ? cloudinaryUrl(url, "card") : undefined;
+  };
+  const createdDateLabel = () => {
+    const value = overview()?.createdAt;
+    if (!value) return "-";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString("en-US", {
+      month: "short", day: "numeric", year: "numeric",
+    });
+  };
+  const ratingLabel = () => {
+    const review = reviewSummary();
+    return review?.total ? `${review.average.toFixed(1)} (${t("seller.products.productOverview.reviews", review.total)})` : t("common.notAvailable");
+  };
 
   const recentOrders = createMemo(() => {
     const response = sellerOrdersResponse();
@@ -73,7 +86,7 @@ export default function ProductOverviewRoute() {
   };
 
   return (
-    <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="product overview" />}>
+    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="product overview" />}>
     <>
       {/* Product Thumbnail + Quick Info Card */}
       <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm mb-6 overflow-hidden">
@@ -81,9 +94,9 @@ export default function ProductOverviewRoute() {
           {/* Thumbnail */}
           <div class="sm:w-48 md:w-56 h-48 sm:h-auto bg-cream-100 dark:bg-forest-900/50 flex items-center justify-center flex-shrink-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-forest-700">
             <div class="w-full h-full flex items-center justify-center">
-              {overview()?.thumbnail?.url ? (
+              {thumbnailUrl() ? (
                 <img
-                  src={cloudinaryUrl(overview()!.thumbnail!.url, "card")}
+                  src={thumbnailUrl()}
                   alt={summary()?.name ?? ""}
                   class="w-full h-full object-cover"
                   decoding="async"
@@ -113,13 +126,7 @@ export default function ProductOverviewRoute() {
                 <div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">{t("seller.products.productOverview.created")}</p>
                 <p class="text-sm font-medium text-forest-800 dark:text-cream-50 mt-1">
-                  {overview()?.createdAt
-                    ? new Date(overview()!.createdAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })
-                    : "-"}
+                  {createdDateLabel()}
                 </p>
               </div>
               <div>
@@ -136,35 +143,30 @@ export default function ProductOverviewRoute() {
       </div>
 
       {/* Performance Stats */}
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">{t("seller.products.productOverview.metricsUnavailable")}</p>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard
           icon={<EyeIcon class="w-5 h-5 text-forest-600 dark:text-forest-400" />}
           label={t("seller.products.productOverview.totalViews")}
-          value={stats.totalViews.toLocaleString()}
-          change={t("seller.products.productOverview.thisMonth", stats.viewsThisMonth)}
-          changeType="positive"
+          value={t("common.notAvailable")}
           color="forest"
         />
         <StatCard
           icon={<ShoppingBagIcon class="w-5 h-5 text-cream-600 dark:text-cream-400" />}
           label={t("seller.products.productOverview.totalOrders")}
-          value={stats.totalOrders}
-          change={t("seller.products.productOverview.thisMonth", stats.ordersThisMonth)}
-          changeType="positive"
+          value={t("common.notAvailable")}
           color="cream"
         />
         <StatCard
           icon={<DollarSignIcon class="w-5 h-5 text-terracotta-600 dark:text-terracotta-400" />}
           label={t("seller.products.productOverview.totalRevenue")}
-          value={formatPrice(stats.totalRevenue)}
-          change={`+${formatPrice(stats.revenueThisMonth)} ${t("seller.products.productOverview.thisMonth", 0).replace("+", "")}`}
-          changeType="positive"
+          value={t("common.notAvailable")}
           color="terracotta"
         />
         <StatCard
           icon={<StarIcon class="w-5 h-5 text-cream-500" />}
           label={t("seller.products.productOverview.avgRating")}
-          value={`${stats.avgRating} (${t("seller.products.productOverview.reviews", stats.totalReviews)})`}
+          value={ratingLabel()}
           color="sage"
         />
       </div>
@@ -259,7 +261,7 @@ export default function ProductOverviewRoute() {
                       return (
                         <tr>
                           <td colspan={5} class="p-0">
-                            <A
+                            <a
                               href={buildSellerOrderHref(order.orderId)}
                               class="grid grid-cols-5 gap-3 px-6 py-3 hover:bg-cream-50 dark:hover:bg-forest-700/30 transition-colors no-underline text-inherit"
                               aria-label={t("seller.orders.viewOrder", { orderNumber: order.orderNumber })}
@@ -272,7 +274,7 @@ export default function ProductOverviewRoute() {
                                 <OrderStatusBadge status={order.status} paymentMethodKey={order.paymentMethodKey} />
                               </div>
                               <span class="text-gray-500 dark:text-gray-400 text-xs self-center">{timeAgo(order.createdAt)}</span>
-                            </A>
+                            </a>
                           </td>
                         </tr>
                       );
@@ -347,11 +349,9 @@ export default function ProductOverviewRoute() {
                 <div class="flex items-center gap-0.5 mt-1">
                   {Array.from({ length: 5 }, (_, i) => (
                     <StarIcon
-                      class={`w-3.5 h-3.5 ${
-                        i < Math.round(reviewSummary()?.average ?? 0)
+                      class={["w-3.5 h-3.5", i < Math.round(reviewSummary()?.average ?? 0)
                           ? "text-cream-500"
-                          : "text-gray-300 dark:text-gray-600"
-                      }`}
+                          : "text-gray-300 dark:text-gray-600"]}
                     />
                   ))}
                 </div>
@@ -414,6 +414,6 @@ export default function ProductOverviewRoute() {
         </div>
       </div>
     </>
-    </ErrorBoundary>
+    </Errored>
   );
 }

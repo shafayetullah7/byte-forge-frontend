@@ -1,5 +1,6 @@
-import { createAsync, useNavigate, useAction } from "@solidjs/router";
-import { createEffect, createSignal, Show } from "solid-js";
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
+import { useNavigate, useAction } from "@solidjs/router";
+import { createEffect, createSignal, Show , createMemo } from "solid-js";
 import Button from "~/components/ui/Button";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -17,7 +18,7 @@ import { useI18n } from "~/i18n";
 export default function EditShopPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const shopData = createAsync(() => getShop(), { deferStream: true });
+  const shopData = createMemo(() => getShop(), { deferStream: true });
   const updateShopTrigger = useAction(updateShopInfoAction);
   const submitForReviewTrigger = useAction(submitShopForReviewAction);
   const [isSubmitting, setIsSubmitting] = createSignal(false);
@@ -29,11 +30,8 @@ export default function EditShopPage() {
   const [descriptionEn, setDescriptionEn] = createSignal("");
   const [descriptionBn, setDescriptionBn] = createSignal("");
   const [businessHours, setBusinessHours] = createSignal("");
-  const [contactEmail, setContactEmail] = createSignal("");
-  const [contactPhone, setContactPhone] = createSignal("");
 
-  createEffect(() => {
-    const shop = shopData();
+  createEffect(shopData, (shop) => {
     if (!shop) return;
 
     const en = shop.translations?.find((row) => row.locale === "en");
@@ -47,28 +45,28 @@ export default function EditShopPage() {
       setNameBn(bn.name);
       setDescriptionBn(bn.description ?? "");
     }
-    setContactEmail(shop.contact?.businessEmail ?? "");
-    setContactPhone(shop.contact?.phone ?? "");
   });
 
   const handleSubmit = (isMajor: boolean) => {
+    if (isSubmitting()) return;
     setIsMajorChange(isMajor);
     setShowConfirmModal(true);
   };
 
   const confirmSubmit = async () => {
+    if (isSubmitting()) return;
     setIsSubmitting(true);
     try {
       const dto = {
         translations: {
           en: {
             name: nameEn(),
-            description: descriptionEn(),
+            description: descriptionEn().trim() || undefined,
             businessHours: businessHours(),
           },
           bn: {
             name: nameBn(),
-            description: descriptionBn(),
+            description: descriptionBn().trim() || undefined,
           },
         },
       };
@@ -78,6 +76,7 @@ export default function EditShopPage() {
         : await updateShopTrigger(dto);
 
       if (result?.success === true) {
+        await refreshShopMutationCaches();
         navigate("/app/seller/my-shop");
       } else {
         toaster.error(result?.error?.message ?? t("seller.shop.editPage.updateFailed"));
@@ -161,22 +160,6 @@ export default function EditShopPage() {
               />
             </Card>
 
-            <Card title={t("seller.shop.editPage.contactCardTitle")}>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input
-                  label={t("seller.shop.editPage.contactEmailLabel")}
-                  type="email"
-                  value={contactEmail()}
-                  onInput={(e) => setContactEmail(e.currentTarget.value)}
-                />
-                <Input
-                  label={t("seller.shop.editPage.contactPhoneLabel")}
-                  type="tel"
-                  value={contactPhone()}
-                  onInput={(e) => setContactPhone(e.currentTarget.value)}
-                />
-              </div>
-            </Card>
 
             <div class="flex gap-4 pt-6">
               <Button
@@ -202,7 +185,7 @@ export default function EditShopPage() {
 
           <Modal
             isOpen={showConfirmModal()}
-            onClose={() => setShowConfirmModal(false)}
+            onClose={() => { if (!isSubmitting()) setShowConfirmModal(false); }}
             title={isMajorChange()
               ? t("seller.shop.editPage.modalSubmitTitle")
               : t("seller.shop.editPage.modalSaveTitle")}

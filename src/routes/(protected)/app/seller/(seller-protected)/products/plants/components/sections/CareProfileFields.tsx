@@ -34,6 +34,8 @@ export function CareProfileFields(props: {
     if (!props.wateringFrequency) missing.push(props.t("seller.products.newPlant.wateringRequired"));
     if (!props.humidityLevel) missing.push(props.t("seller.products.newPlant.humidityRequired"));
     if (!props.careDifficulty) missing.push(props.t("seller.products.newPlant.careDifficultyRequired"));
+    return missing;
+  }, (missing) => {
     props.onWarningChange(missing.length > 0, missing);
   });
 

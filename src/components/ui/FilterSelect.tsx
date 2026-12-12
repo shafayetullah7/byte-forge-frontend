@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { ChevronDownIcon, CheckIcon } from "~/components/icons";
 import { fieldControlClass, type FieldSize } from "./field-styles";
 
@@ -26,10 +26,11 @@ export function FilterSelect(props: FilterSelectProps) {
   );
 
   const displayLabel = createMemo(() =>
-    selectedOption() ? selectedOption()!.label : (props.placeholder || "Select...")
+    selectedOption()?.label ?? (props.placeholder || "Select...")
   );
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-filter-select]")) {
@@ -41,7 +42,7 @@ export function FilterSelect(props: FilterSelectProps) {
   });
 
   return (
-    <div data-filter-select class={`relative ${props.class || ""}`}>
+    <div data-filter-select class={["relative", props.class || ""]}>
       {/* Trigger */}
       <button
         type="button"
@@ -54,13 +55,13 @@ export function FilterSelect(props: FilterSelectProps) {
       >
         <Show when={selectedOption()?.dotColor}>
           {(color) => (
-            <div class={`w-2 h-2 rounded-full flex-shrink-0 ${color()}`} />
+            <div class={["w-2 h-2 rounded-full flex-shrink-0", color()]} />
           )}
         </Show>
         <span class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
           {displayLabel()}
         </span>
-        <ChevronDownIcon class={`w-4 h-4 text-gray-400 ml-auto flex-shrink-0 transition-transform ${isOpen() ? "rotate-180" : ""}`} />
+        <ChevronDownIcon class={["w-4 h-4 text-gray-400 ml-auto flex-shrink-0 transition-transform", isOpen() ? "rotate-180" : ""]} />
       </button>
 
       {/* Dropdown */}
@@ -69,7 +70,7 @@ export function FilterSelect(props: FilterSelectProps) {
           <div class="p-1.5">
             <For each={props.options}>
               {(option) => {
-                const isSelected = props.value === option.value;
+                const isSelected = () => props.value === option.value;
                 return (
                   <button
                     type="button"
@@ -77,25 +78,21 @@ export function FilterSelect(props: FilterSelectProps) {
                       props.onChange(option.value);
                       setIsOpen(false);
                     }}
-                    class={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-colors ${
-                      isSelected
+                    class={["w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-colors", isSelected()
                         ? "bg-forest-50 dark:bg-forest-900/40"
-                        : "hover:bg-gray-50 dark:hover:bg-forest-700"
-                    }`}
+                        : "hover:bg-gray-50 dark:hover:bg-forest-700"]}
                   >
                     <Show when={option.dotColor}>
                       {(color) => (
-                        <div class={`w-2 h-2 rounded-full flex-shrink-0 ${color()}`} />
+                        <div class={["w-2 h-2 rounded-full flex-shrink-0", color()]} />
                       )}
                     </Show>
                     <span
-                      class={`font-medium flex-1 text-gray-900 dark:text-gray-100 ${
-                        isSelected ? "font-semibold" : ""
-                      }`}
+                      class={["font-medium flex-1 text-gray-900 dark:text-gray-100", isSelected() ? "font-semibold" : ""]}
                     >
                       {option.label}
                     </span>
-                    <Show when={isSelected}>
+                    <Show when={isSelected()}>
                       <CheckIcon class="w-4 h-4 text-forest-600 dark:text-sage-400 flex-shrink-0" />
                     </Show>
                   </button>

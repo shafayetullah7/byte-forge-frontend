@@ -1,6 +1,7 @@
-import { Component } from "solid-js";
+import type { Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
-export const ChevronDownIcon: Component<{ class?: string }> = (props) => (
+export const ChevronDownIcon: Component<{ class?: JSX.IntrinsicElements["svg"]["class"] }> = (props) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     fill="none"

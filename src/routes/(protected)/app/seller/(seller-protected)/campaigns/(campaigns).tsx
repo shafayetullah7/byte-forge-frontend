@@ -1,7 +1,8 @@
-import { A, createAsync, type RouteDefinition } from "@solidjs/router";
+import { type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerCampaigns } from "~/lib/api/endpoints/seller/campaigns.api";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { getShop } from "~/lib/context/shop-context";
 import Button from "~/components/ui/Button";
 import { Select } from "~/components/ui/Select";
@@ -10,7 +11,7 @@ import {
   archiveCampaignAction,
   deleteCampaignAction,
 } from "~/lib/api/endpoints/seller/campaigns.actions";
-import { useAction, useSubmission } from "@solidjs/router";
+import { useAction } from "@solidjs/router";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { toaster } from "~/components/ui/Toast";
 import {
@@ -38,7 +39,7 @@ export default function SellerCampaignsPage() {
     type: "archive" | "delete";
   } | null>(null);
 
-  const campaigns = createAsync(
+  const campaigns = createMemo(
     () =>
       getSellerCampaigns({
         page: page(),
@@ -48,12 +49,11 @@ export default function SellerCampaignsPage() {
     { deferStream: true },
   );
 
-  const shop = createAsync(() => getShop(), { deferStream: true });
+  const shop = createMemo(() => getShop(), { deferStream: true });
 
   const archiveTrigger = useAction(archiveCampaignAction);
   const deleteTrigger = useAction(deleteCampaignAction);
-  const archiveSubmission = useSubmission(archiveCampaignAction);
-  const deleteSubmission = useSubmission(deleteCampaignAction);
+  const [isMutating, setIsMutating] = createSignal(false);
 
   const meta = () => campaigns()?.meta;
   const totalPages = () => meta()?.pages ?? 1;
@@ -67,20 +67,29 @@ export default function SellerCampaignsPage() {
 
   const handleLifecycleConfirm = async () => {
     const pending = pendingAction();
-    if (!pending) return;
-    const result =
-      pending.type === "archive"
-        ? await archiveTrigger(pending.id)
-        : await deleteTrigger(pending.id);
-    if (result?.success) {
-      toaster.success(
+    if (!pending || isMutating()) return;
+    setIsMutating(true);
+    try {
+      const result =
         pending.type === "archive"
-          ? t("seller.campaigns.archived")
-          : t("seller.campaigns.deleted"),
-      );
-      setPendingAction(null);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+          ? await archiveTrigger(pending.id)
+          : await deleteTrigger(pending.id);
+      if (result?.success) {
+        await refreshContentCaches("campaign");
+        if (page() > Math.max(1, totalPages())) setPage(Math.max(1, totalPages()));
+        toaster.success(
+          pending.type === "archive"
+            ? t("seller.campaigns.archived")
+            : t("seller.campaigns.deleted"),
+        );
+        setPendingAction(null);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setIsMutating(false);
     }
   };
 
@@ -98,9 +107,9 @@ export default function SellerCampaignsPage() {
           </h1>
           <p class="text-sm text-gray-500">{t("seller.campaigns.subtitle")}</p>
         </div>
-        <A href="/app/seller/campaigns/new">
+        <a href="/app/seller/campaigns/new">
           <Button>{t("seller.campaigns.create")}</Button>
-        </A>
+        </a>
       </div>
 
       <div class="max-w-xs">
@@ -124,9 +133,9 @@ export default function SellerCampaignsPage() {
             fallback={
               <div class="rounded-xl border border-dashed border-cream-300 dark:border-forest-600 p-8 text-center">
                 <p class="text-gray-600 dark:text-gray-400 mb-4">{t("seller.campaigns.emptyList")}</p>
-                <A href="/app/seller/campaigns/new">
+                <a href="/app/seller/campaigns/new">
                   <Button>{t("seller.campaigns.create")}</Button>
-                </A>
+                </a>
               </div>
             }
           >
@@ -156,29 +165,32 @@ export default function SellerCampaignsPage() {
                           {new Date(item.endDate).toLocaleDateString()}
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
-                          <A
+                          <a
                             href={`/app/seller/campaigns/${item.id}`}
                             class="text-forest-600 hover:underline"
                           >
                             {t("seller.campaigns.edit")}
-                          </A>
+                          </a>
                           <Show when={item.moderationStatus === "APPROVED" && shop()?.slug}>
-                            <A
-                              href={`/shops/${shop()!.slug}/campaigns/${item.slug}`}
-                              class="text-forest-600 hover:underline"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {t("seller.campaigns.viewOnStorefront")}
-                            </A>
+                            {(shopSlug) => (
+                              <a
+                                href={`/shops/${shopSlug()}/campaigns/${item.slug}`}
+                                class="text-forest-600 hover:underline"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {t("seller.campaigns.viewOnStorefront")}
+                              </a>
+                            )}
                           </Show>
                           <Show when={isContentArchivable(item.moderationStatus)}>
                             <button
                               type="button"
                               class="text-gray-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "archive" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "archive" });
+                              }}
                             >
                               {t("seller.campaigns.archive")}
                             </button>
@@ -187,9 +199,10 @@ export default function SellerCampaignsPage() {
                             <button
                               type="button"
                               class="text-terracotta-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "delete" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "delete" });
+                              }}
                             >
                               {t("seller.campaigns.delete")}
                             </button>
@@ -233,7 +246,7 @@ export default function SellerCampaignsPage() {
         {(pending) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!isMutating()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -252,7 +265,7 @@ export default function SellerCampaignsPage() {
                 : t("seller.campaigns.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={isMutating()}
           />
         )}
       </Show>

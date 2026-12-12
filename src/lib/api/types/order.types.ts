@@ -1,3 +1,4 @@
+import type { PaginationMeta } from "./pagination.types";
 export interface OrderPaymentFields {
   paymentMethod: string | null;
   paymentMethodId?: string | null;
@@ -58,12 +59,7 @@ export interface OrderListResponse {
   success: boolean;
   message: string;
   data: OrderGroup[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 export interface OrderFilterParams {

@@ -1,17 +1,8 @@
-import { createEffect, Show } from "solid-js";
-import {
-  A,
-  useParams,
-  useSearchParams,
-  useNavigate,
-  createAsync,
-  useAction,
-  useSubmission,
-  type RouteSectionProps,
-  type RouteDefinition,
-} from "@solidjs/router";
+import { createEffect, Show, createMemo , createSignal } from "solid-js";
+import { useParams, useSearchParams, useNavigate, useAction, type RouteSectionProps, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
-import { HttpStatusCode } from "@solidjs/start";
+import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
+import { httpStatus } from "@solidjs/web";
 import { useI18n } from "~/i18n";
 import { getShopBySlug } from "~/lib/public-shops/public-shop.service";
 import type { PublicShopDetailSection } from "~/lib/types/public/shops.types";
@@ -21,6 +12,7 @@ import { config } from "~/lib/config";
 import HreflangLinks from "~/components/seo/HreflangLinks";
 import { absoluteUrl, formatPageTitle } from "~/lib/seo/meta";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
+import { invalidateShopFollow } from "~/lib/api/endpoints/buyer/shop-follow.api";
 import { toggleShopFollowAction } from "~/lib/api/endpoints/buyer/shop-follow.actions";
 import { toaster } from "~/components/ui/Toast";
 import { useSession, goToLogin } from "~/lib/auth";
@@ -45,27 +37,37 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
   const slug = () => params.slug;
 
-  const shop = createAsync(() => getShopBySlug(slug()), { deferStream: true });
+  const shop = createMemo(() => getShopBySlug(slug()), { deferStream: true });
   const session = useSession();
 
-  const followTrigger = useAction(toggleShopFollowAction);
-  const followSubmission = useSubmission(toggleShopFollowAction);
-
-  createEffect(() => {
-    const result = followSubmission.result;
-    if (!result) return;
-    if (result.success) {
-      toaster.success(
-        result.following ? t("public.shops.detail.followSuccess") : t("public.shops.detail.unfollowSuccess"),
-      );
-    } else if (result.error?.message) {
-      toaster.error(result.error.message);
+  const followTriggerAction = useAction(toggleShopFollowAction);
+  const [followPending, setFollowPending] = createSignal(false);
+  const followTrigger = async (input: { slug: string; follow: boolean }) => {
+    if (followPending()) return;
+    setFollowPending(true);
+    try {
+      const result = await followTriggerAction(input);
+      if (!result) { toaster.error(t("common.error")); return; }
+      if (result.success) {
+        await invalidateShopFollow(input.slug);
+        toaster.success(
+          result.following ? t("public.shops.detail.followSuccess") : t("public.shops.detail.unfollowSuccess"),
+        );
+      } else {
+        if (result.error.statusCode === 401) { goToLogin(`/shops/${input.slug}`); return; }
+        toaster.error(result.error.message || t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setFollowPending(false);
     }
-  });
+  };
+
 
   const handleFollow = () => {
     const current = shop();
-    if (!current || !config.followEnabled) return;
+    if (!current || !config.followEnabled || followPending()) return;
     if (!session()) {
       goToLogin(`/shops/${slug()}`);
       return;
@@ -83,12 +85,11 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
     }
   };
 
-  createEffect(() => {
-    const tab = searchParams.tab;
-    if (!tab || typeof tab !== "string") return;
+  createEffect(() => [searchParams.tab, slug()] as const, ([tab, currentSlug]) => {
+    if (!tab || typeof tab !== "string" || !Object.hasOwn(TAB_TO_SECTION, tab)) return;
     const section = TAB_TO_SECTION[tab];
     if (section === undefined) return;
-    const target = section === "" ? `/shops/${slug()}` : `/shops/${slug()}/${section}`;
+    const target = section === "" ? `/shops/${currentSlug}` : `/shops/${currentSlug}/${section}`;
     navigate(target, { replace: true });
   });
 
@@ -131,9 +132,10 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
 
   return (
     <SafeErrorBoundary
-      fallback={(err, reset) => (
-        <InlineErrorFallback error={err} reset={reset} label="shop detail" />
-      )}
+      fallback={(err, reset) => {
+        httpStatus(500);
+        return <><Meta name="robots" content="noindex, nofollow" /><InlineErrorFallback error={err} reset={reset} label="shop detail" /></>;
+      }}
     >
       <Show
         when={shop() !== undefined && shop()}
@@ -156,17 +158,17 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
             <Link rel="canonical" href={absoluteUrl(`/shops/${slug()}`)} />
             <HreflangLinks path={`/shops/${slug()}`} />
             <Show when={shopData().banner?.url}>
-              <Meta property="og:image" content={cloudinaryUrl(shopData().banner!.url, "og")} />
+              {(url) => <Meta property="og:image" content={cloudinaryUrl(url(), "og")} />}
             </Show>
 
             <div class="min-h-screen bg-cream-50 dark:bg-forest-900 pb-16">
               <div class="max-w-7xl mx-auto px-4 pt-4">
-                <A
+                <a
                   href="/shops"
                   class="inline-flex items-center text-sm text-forest-600 dark:text-cream-200 hover:underline"
                 >
                   ← {t("public.shops.directory.backToShops")}
-                </A>
+                </a>
               </div>
 
               <ShopHero
@@ -174,7 +176,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
                 labels={heroLabels()}
                 followEnabled={config.followEnabled}
                 isFollowing={shopData().isFollowedByViewer ?? false}
-                isFollowPending={followSubmission.pending}
+                isFollowPending={followPending()}
                 onFollow={handleFollow}
                 onShare={handleShare}
               />
@@ -189,7 +191,7 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
       </Show>
 
       <Show when={shop() !== undefined && !shop()}>
-        <HttpStatusCode code={404} />
+        <NotFoundStatus />
         <Meta name="robots" content="noindex, nofollow" />
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center px-4">
           <div class="text-center">
@@ -197,9 +199,9 @@ export default function ShopDetailLayout(props: RouteSectionProps) {
               {t("public.shops.directory.notFound")}
             </h1>
             <p class="text-gray-500 mt-2">{t("public.shops.directory.notFoundDescription")}</p>
-            <A href="/shops" class="inline-block mt-4 text-forest-600 hover:underline">
+            <a href="/shops" class="inline-block mt-4 text-forest-600 hover:underline">
               {t("public.shops.directory.backToShops")}
-            </A>
+            </a>
           </div>
         </div>
       </Show>

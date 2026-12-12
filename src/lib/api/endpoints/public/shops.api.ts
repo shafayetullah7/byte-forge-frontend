@@ -1,5 +1,8 @@
+import type { PaginationMeta } from "../../types/pagination.types";
 import { query, revalidate } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { catalogSlugSchema, validateCatalogRequest } from "~/lib/plants/public-catalog-contract";
+import { shopDirectoryFilterSchema, shopProductsFilterSchema, shopReviewsFilterSchema } from "~/lib/public-shops/storefront-contract";
 import type {
   ApiPaginatedEnvelope,
   ApiPublicShopListItem,
@@ -39,7 +42,7 @@ export const getPublicShops = query(
   async (filter?: PublicShopListFilter) => {
     "use server";
     return fetcher<ApiPaginatedEnvelope<ApiPublicShopListItem>>("/api/v1/shops", {
-      params: buildParams(filter as Record<string, string | number | undefined>),
+      params: buildParams(validateCatalogRequest(shopDirectoryFilterSchema, filter ?? {})),
       unwrapData: false,
     });
   },
@@ -50,7 +53,7 @@ export const getPublicShopBySlug = query(
   async (slug: string) => {
     "use server";
     return fetcher<ApiSuccessEnvelope<ApiPublicShopProfile>>(
-      `/api/v1/shops/${slug}`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}`,
       { unwrapData: false },
     );
   },
@@ -61,9 +64,9 @@ export const getPublicShopProducts = query(
   async (slug: string, filter?: PublicShopProductsFilter) => {
     "use server";
     return fetcher<ApiPaginatedEnvelope<ApiPublicShopProduct>>(
-      `/api/v1/shops/${slug}/products`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/products`,
       {
-        params: buildParams(filter as Record<string, string | number | undefined>),
+        params: buildParams(validateCatalogRequest(shopProductsFilterSchema, filter ?? {})),
         unwrapData: false,
       },
     );
@@ -78,17 +81,17 @@ export const getPublicShopReviews = query(
       ApiSuccessEnvelope<{
         summary: ApiPublicShopReviewSummary;
         reviews: ApiPublicShopReview[];
-        meta: { page: number; limit: number; total: number; pages: number };
+        meta: PaginationMeta;
       }>
-    >(`/api/v1/shops/${slug}/reviews`, {
-      params: buildParams(filter as Record<string, string | number | undefined>),
+    >(`/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/reviews`, {
+      params: buildParams(validateCatalogRequest(shopReviewsFilterSchema, filter ?? {})),
       unwrapData: false,
     });
   },
   "public-shop-reviews",
 );
 
-export const invalidatePublicShops = () => revalidate(getPublicShops.keyFor());
+export const invalidatePublicShops = () => revalidate(getPublicShops.key);
 
 export const invalidatePublicShop = (slug: string) => {
   revalidate(getPublicShopBySlug.keyFor(slug));
@@ -103,7 +106,7 @@ export const listShopCampaigns = query(
   async (slug: string) => {
     "use server";
     return fetcher<ApiSuccessEnvelope<ApiPublicShopCampaign[]>>(
-      `/api/v1/shops/${slug}/campaigns`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/campaigns`,
       { unwrapData: false },
     );
   },
@@ -114,7 +117,7 @@ export const getShopCampaignHighlights = query(
   async (slug: string) => {
     "use server";
     return fetcher<ApiSuccessEnvelope<ApiPublicShopCampaignHighlights>>(
-      `/api/v1/shops/${slug}/campaigns/highlights`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/campaigns/highlights`,
       { unwrapData: false },
     );
   },
@@ -125,7 +128,7 @@ export const getCampaignDetail = query(
   async (slug: string, campaignSlug: string) => {
     "use server";
     return fetcher<ApiSuccessEnvelope<ApiPublicShopCampaign>>(
-      `/api/v1/shops/${slug}/campaigns/${campaignSlug}`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/campaigns/${validateCatalogRequest(catalogSlugSchema, campaignSlug)}`,
       { unwrapData: false },
     );
   },
@@ -136,7 +139,7 @@ export const listShopArticles = query(
   async (slug: string) => {
     "use server";
     return fetcher<ApiSuccessEnvelope<ApiPublicShopArticle[]>>(
-      `/api/v1/shops/${slug}/articles`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/articles`,
       { unwrapData: false },
     );
   },
@@ -147,7 +150,7 @@ export const getArticleDetail = query(
   async (slug: string, articleSlug: string) => {
     "use server";
     return fetcher<ApiSuccessEnvelope<ApiPublicShopArticle>>(
-      `/api/v1/shops/${slug}/articles/${articleSlug}`,
+      `/api/v1/shops/${validateCatalogRequest(catalogSlugSchema, slug)}/articles/${validateCatalogRequest(catalogSlugSchema, articleSlug)}`,
       { unwrapData: false },
     );
   },

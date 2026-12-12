@@ -1,7 +1,8 @@
-import { A, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useAction, type RouteDefinition } from "@solidjs/router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { getSellerArticles } from "~/lib/api/endpoints/seller/articles.api";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
 import { getShop } from "~/lib/context/shop-context";
 import Button from "~/components/ui/Button";
 import { Select } from "~/components/ui/Select";
@@ -37,7 +38,7 @@ export default function SellerArticlesPage() {
     type: "archive" | "delete";
   } | null>(null);
 
-  const articles = createAsync(
+  const articles = createMemo(
     () =>
       getSellerArticles({
         page: page(),
@@ -47,12 +48,11 @@ export default function SellerArticlesPage() {
     { deferStream: true },
   );
 
-  const shop = createAsync(() => getShop(), { deferStream: true });
+  const shop = createMemo(() => getShop(), { deferStream: true });
 
   const archiveTrigger = useAction(archiveArticleAction);
   const deleteTrigger = useAction(deleteArticleAction);
-  const archiveSubmission = useSubmission(archiveArticleAction);
-  const deleteSubmission = useSubmission(deleteArticleAction);
+  const [isMutating, setIsMutating] = createSignal(false);
 
   const meta = () => articles()?.meta;
   const totalPages = () => meta()?.pages ?? 1;
@@ -66,20 +66,29 @@ export default function SellerArticlesPage() {
 
   const handleLifecycleConfirm = async () => {
     const pending = pendingAction();
-    if (!pending) return;
-    const result =
-      pending.type === "archive"
-        ? await archiveTrigger(pending.id)
-        : await deleteTrigger(pending.id);
-    if (result?.success) {
-      toaster.success(
+    if (!pending || isMutating()) return;
+    setIsMutating(true);
+    try {
+      const result =
         pending.type === "archive"
-          ? t("seller.articles.archived")
-          : t("seller.articles.deleted"),
-      );
-      setPendingAction(null);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+          ? await archiveTrigger(pending.id)
+          : await deleteTrigger(pending.id);
+      if (result?.success) {
+        await refreshContentCaches("article");
+        if (page() > Math.max(1, totalPages())) setPage(Math.max(1, totalPages()));
+        toaster.success(
+          pending.type === "archive"
+            ? t("seller.articles.archived")
+            : t("seller.articles.deleted"),
+        );
+        setPendingAction(null);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      setIsMutating(false);
     }
   };
 
@@ -97,9 +106,9 @@ export default function SellerArticlesPage() {
           </h1>
           <p class="text-sm text-gray-500">{t("seller.articles.subtitle")}</p>
         </div>
-        <A href="/app/seller/articles/new">
+        <a href="/app/seller/articles/new">
           <Button>{t("seller.articles.create")}</Button>
-        </A>
+        </a>
       </div>
 
       <div class="max-w-xs">
@@ -123,9 +132,9 @@ export default function SellerArticlesPage() {
             fallback={
               <div class="rounded-xl border border-dashed border-cream-300 dark:border-forest-600 p-8 text-center">
                 <p class="text-gray-600 dark:text-gray-400 mb-4">{t("seller.articles.emptyList")}</p>
-                <A href="/app/seller/articles/new">
+                <a href="/app/seller/articles/new">
                   <Button>{t("seller.articles.create")}</Button>
-                </A>
+                </a>
               </div>
             }
           >
@@ -152,29 +161,32 @@ export default function SellerArticlesPage() {
                           />
                         </td>
                         <td class="px-4 py-3 text-right space-x-3">
-                          <A
+                          <a
                             href={`/app/seller/articles/${item.id}`}
                             class="text-forest-600 hover:underline"
                           >
                             {t("seller.articles.edit")}
-                          </A>
+                          </a>
                           <Show when={item.moderationStatus === "APPROVED" && shop()?.slug}>
-                            <A
-                              href={`/shops/${shop()!.slug}/articles/${item.slug}`}
-                              class="text-forest-600 hover:underline"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {t("seller.articles.viewOnStorefront")}
-                            </A>
+                            {(shopSlug) => (
+                              <a
+                                href={`/shops/${shopSlug()}/articles/${item.slug}`}
+                                class="text-forest-600 hover:underline"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {t("seller.articles.viewOnStorefront")}
+                              </a>
+                            )}
                           </Show>
                           <Show when={isContentArchivable(item.moderationStatus)}>
                             <button
                               type="button"
                               class="text-gray-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "archive" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "archive" });
+                              }}
                             >
                               {t("seller.articles.archive")}
                             </button>
@@ -183,9 +195,10 @@ export default function SellerArticlesPage() {
                             <button
                               type="button"
                               class="text-terracotta-600 hover:underline"
-                              onClick={() =>
-                                setPendingAction({ id: item.id, type: "delete" })
-                              }
+                              disabled={isMutating()}
+                              onClick={() => {
+                                if (!isMutating()) setPendingAction({ id: item.id, type: "delete" });
+                              }}
                             >
                               {t("seller.articles.delete")}
                             </button>
@@ -229,7 +242,7 @@ export default function SellerArticlesPage() {
         {(pending) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!isMutating()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -248,7 +261,7 @@ export default function SellerArticlesPage() {
                 : t("seller.articles.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={isMutating()}
           />
         )}
       </Show>

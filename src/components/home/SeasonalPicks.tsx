@@ -1,3 +1,4 @@
+import { For } from "solid-js";
 import { DropletIcon, SunIcon, ThermometerIcon, LeafIcon } from "~/components/icons";
 import { LinkButton } from "~/components/ui";
 import { useI18n } from "~/i18n";
@@ -77,42 +78,44 @@ export function SeasonalPicks() {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {seasonalPlants.map((plant) => {
-            const colors = colorMap[plant.color];
-            const Icon = plant.icon;
-
-            return (
-              <div class={`flat-card flat-card-hover overflow-hidden group ${colors.bg}`}>
-                <div class="relative h-44 overflow-hidden">
-                  <img
-                    src={plant.image}
-                    alt={plant.name}
-                    class="w-full h-full object-cover group-hover:scale-110 transition-standard duration-500"
-                    loading="lazy"
-                  />
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-                </div>
-
-                <div class="p-6">
-                  <div class="flex items-center gap-2 mb-3">
-                    <div class={`w-8 h-8 rounded-lg ${colors.iconBg} flex items-center justify-center`}>
-                      <Icon class={`w-4 h-4 ${colors.text}`} />
-                    </div>
-                    <span class={`body-small font-semibold ${colors.text}`}>{plant.condition}</span>
+          <For each={seasonalPlants}>
+            {(plant) => {
+              const colors = colorMap[plant.color];
+              const Icon = plant.icon;
+  
+              return (
+                <div class={`flat-card flat-card-hover overflow-hidden group ${colors.bg}`}>
+                  <div class="relative h-44 overflow-hidden">
+                    <img
+                      src={plant.image}
+                      alt={plant.name}
+                      class="w-full h-full object-cover group-hover:scale-110 transition-standard duration-500"
+                      loading="lazy"
+                    />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                   </div>
-
-                  <h3 class="h5 mb-2">{plant.name}</h3>
-                  <p class="body-small text-gray-600 dark:text-gray-400 mb-4">
-                    {plant.description}
-                  </p>
-
-                  <LinkButton href="/plants" variant="outline" size="sm" class="w-full">
-                    {t("landing.seasonal.shop")} →
-                  </LinkButton>
+  
+                  <div class="p-6">
+                    <div class="flex items-center gap-2 mb-3">
+                      <div class={`w-8 h-8 rounded-lg ${colors.iconBg} flex items-center justify-center`}>
+                        <Icon class={`w-4 h-4 ${colors.text}`} />
+                      </div>
+                      <span class={`body-small font-semibold ${colors.text}`}>{plant.condition}</span>
+                    </div>
+  
+                    <h3 class="h5 mb-2">{plant.name}</h3>
+                    <p class="body-small text-gray-600 dark:text-gray-400 mb-4">
+                      {plant.description}
+                    </p>
+  
+                    <LinkButton href="/plants" variant="outline" size="sm" class="w-full">
+                      {t("landing.seasonal.shop")} →
+                    </LinkButton>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            }}
+          </For>
         </div>
       </div>
     </section>

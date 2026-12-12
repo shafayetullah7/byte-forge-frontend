@@ -1,18 +1,23 @@
-import { createSignal, createMemo, createEffect } from "solid-js";
-import { useNavigate, createAsync, useAction, useLocation } from "@solidjs/router";
+import { createSignal, createMemo, createEffect, isPending } from "solid-js";
+import { useNavigate, useAction, useLocation } from "@solidjs/router";
 import { useI18n } from "~/i18n";
-import { useSession, goToLoginFromLocation } from "~/lib/auth";
-import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { useVerifiedSession, goToLoginFromLocation } from "~/lib/auth";
+import { getCart, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { invalidateAllOrders } from "~/lib/api/endpoints/buyer/orders.api";
+import { refreshQueryKeys } from "~/lib/api/refresh-query-keys";
+import { publicCatalogKeys } from "~/lib/plants/public-catalog-cache";
 import { getAddresses } from "~/lib/api/endpoints/buyer/address.api";
 import { calculatePriceBreakdown } from "~/lib/api/endpoints/buyer/checkout.api";
 import { placeOrderAction } from "./actions";
 import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
-import type { Address } from "~/lib/api/types/address.types";
-import type {
-  PriceBreakdownResponse,
-  PaymentMethod,
-  CheckoutPaymentMethodOption,
+import { resolveCheckoutAddressId } from "~/lib/addresses/buyer-address-form";
+import {
+  MAX_ORDER_NOTES_LENGTH,
+  type PaymentMethod,
+  type CheckoutPaymentMethodOption,
 } from "~/lib/api/types/checkout.types";
+import { buildOrderConfirmationPath } from "./utils/confirmation-path";
+import { selectCheckoutCartItems } from "~/lib/cart/cart-contract";
 import { toaster } from "~/components/ui/Toast";
 
 export type CheckoutStep = "address" | "review" | "payment";
@@ -21,14 +26,13 @@ export function useCheckout() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
-  const session = useSession();
+  const session = useVerifiedSession();
   const placeOrderTrigger = useAction(placeOrderAction);
 
-  createEffect(() => {
-    const user = session();
+  createEffect(() => [session(), location.pathname, location.search] as const, ([user, pathname, search]) => {
     if (user === undefined) return;
     if (user === null) {
-      goToLoginFromLocation(location.pathname, location.search);
+      goToLoginFromLocation(pathname, search);
     }
   });
 
@@ -37,10 +41,9 @@ export function useCheckout() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = createSignal<PaymentMethod>("COD");
   const [orderNotes, setOrderNotes] = createSignal("");
   const [isPlacingOrder, setIsPlacingOrder] = createSignal(false);
-  const [itemsInitialized, setItemsInitialized] = createSignal(false);
-  const [addressInitialized, setAddressInitialized] = createSignal(false);
+  let placementInFlight = false;
 
-  const activePaymentMethods = createAsync(
+  const activePaymentMethods = createMemo(
     () => getActivePaymentMethods(),
     { deferStream: true }
   );
@@ -56,45 +59,31 @@ export function useCheckout() {
     }));
   });
 
-  createEffect(() => {
-    const methods = paymentMethods();
+  createEffect(() => [paymentMethods(), selectedPaymentMethod()] as const, ([methods, selected]) => {
     if (methods.length === 0) return;
-    const selected = selectedPaymentMethod();
     if (!methods.some((method) => method.key === selected)) {
       setSelectedPaymentMethod(methods[0].key);
     }
   });
 
-  const cart = createAsync(() => getCart(), { deferStream: true });
+  const cart = createMemo(() => getCart(), { deferStream: true });
   const cartItems = createMemo(() => cart()?.items ?? []);
   const cartLoaded = createMemo(() => cart() !== undefined);
 
-  const [selectedItemIds, setSelectedItemIds] = createSignal<Set<string>>(new Set());
+  const selectedItems = createMemo(() => selectCheckoutCartItems(cartItems(), location.search));
 
-  createEffect(() => {
-    const items = cartItems();
-    if (items.length > 0 && !itemsInitialized()) {
-      setSelectedItemIds(new Set(items.map((item) => item.id)));
-      setItemsInitialized(true);
+  const addresses = createMemo(() => session() ? getAddresses({ type: "shipping" }) : Promise.resolve(undefined), { deferStream: true });
+
+  createEffect(() => [addresses(), selectedAddressId()] as const, ([addrList, selected]) => {
+    if (!addrList) return;
+    const next = resolveCheckoutAddressId(addrList, selected);
+    if (next !== selected) {
+      setSelectedAddressId(next);
+      if (selected !== null) setCurrentStep("address");
     }
   });
 
-  const selectedItems = createMemo(() =>
-    cartItems().filter((item) => selectedItemIds().has(item.id))
-  );
-
-  const addresses = createAsync(() => getAddresses({ type: "shipping" }), { deferStream: true });
-
-  createEffect(() => {
-    const addrList = addresses();
-    if (addrList && addrList.length > 0 && !selectedAddressId() && !addressInitialized()) {
-      const defaultAddr = addrList.find((address: Address) => address.isDefault) ?? addrList[0];
-      setSelectedAddressId(defaultAddr.id);
-      setAddressInitialized(true);
-    }
-  });
-
-  const priceBreakdown = createAsync<PriceBreakdownResponse | undefined>(
+  const priceBreakdown = createMemo(
     () => {
       const addressId = selectedAddressId();
       const items = selectedItems();
@@ -113,22 +102,24 @@ export function useCheckout() {
 
   const canPlaceOrder = createMemo(
     () =>
-      (addresses() ?? []).some(address => address.id === selectedAddressId()) &&
+      Boolean(session()) &&
+      !isPending(addresses) &&
+      (addresses()?.some(address => address.id === selectedAddressId()) ?? false) &&
       selectedItems().length > 0 &&
-      paymentMethods().some(method => method.key === selectedPaymentMethod()) &&
-      !isPlacingOrder()
+      !isPending(priceBreakdown) &&
+      breakdown() !== undefined &&
+      paymentMethods().length > 0 &&
+      paymentMethods().some((method) => method.key === selectedPaymentMethod()) &&
+      orderNotes().trim().length <= MAX_ORDER_NOTES_LENGTH
   );
 
   const handlePlaceOrder = async () => {
     const addressId = selectedAddressId();
     const items = selectedItems();
     const paymentMethod = selectedPaymentMethod();
-    if (!addressId || !canPlaceOrder() || items.length === 0 || isPlacingOrder()) return;
-    if (orderNotes().trim().length > 1000) {
-      toaster.error("Order notes must be 1000 characters or fewer.");
-      return;
-    }
+    if (placementInFlight || !addressId || items.length === 0 || !canPlaceOrder()) return;
 
+    placementInFlight = true;
     setIsPlacingOrder(true);
     try {
       const result = await placeOrderTrigger({
@@ -147,14 +138,16 @@ export function useCheckout() {
         return;
       }
 
-      const firstOrderNumber = result.data.orderGroup.orderNumbers[0] ?? "";
-      navigate(
-        `/checkout/confirmation?order=${firstOrderNumber}&method=${paymentMethod}&groupId=${result.data.orderGroup.orderGroupId}`
-      );
+      await Promise.allSettled([
+        invalidateAllCart(), invalidateAllOrders(result.data.orderGroup.orderGroupId),
+        refreshQueryKeys(publicCatalogKeys()),
+      ]);
+      navigate(buildOrderConfirmationPath(result.data.orderGroup, paymentMethod));
       toaster.success(t("checkout.orderPlaced"));
     } catch (error) {
       toaster.error(error instanceof Error ? error.message : t("checkout.errors.placeOrderFailed"));
     } finally {
+      placementInFlight = false;
       setIsPlacingOrder(false);
     }
   };
@@ -171,10 +164,10 @@ export function useCheckout() {
     breakdown,
     canPlaceOrder,
     handlePlaceOrder,
-    cartItems,
+    cartItems: selectedItems,
     cartLoaded,
     paymentMethods,
-    paymentMethodsLoading: () => activePaymentMethods() === undefined,
+    paymentMethodsLoading: () => isPending(activePaymentMethods),
     orderNotes,
     setOrderNotes,
   };

@@ -1,3 +1,4 @@
+import { For } from "solid-js";
 import {
   ShieldCheckIcon,
   GlobeAltIcon,
@@ -41,7 +42,8 @@ export function WhyChooseByteForge() {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((feature) => {
+          <For each={features}>
+            {(feature) => {
             const Icon = feature.icon;
             const titleKey = `landing.whyChoose.features.${feature.id}.title`;
             const descriptionKey = `landing.whyChoose.features.${feature.id}.description`;
@@ -55,7 +57,8 @@ export function WhyChooseByteForge() {
                 <p class="body-small text-gray-600 dark:text-gray-400">{t(descriptionKey)}</p>
               </div>
             );
-          })}
+            }}
+          </For>
         </div>
       </div>
     </section>

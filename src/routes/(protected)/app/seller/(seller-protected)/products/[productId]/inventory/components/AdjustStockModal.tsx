@@ -1,3 +1,6 @@
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
+import { parseStockInteger, MAX_STOCK_QUANTITY, MAX_INVENTORY_REASON_LENGTH, MAX_INVENTORY_REFERENCE_LENGTH } from "~/lib/inventory/inventory-contract";
+import type { Translator } from "~/i18n";
 import { createSignal, createMemo, Show } from "solid-js";
 import { Modal } from "~/components/ui/Modal";
 import Input from "~/components/ui/Input";
@@ -6,7 +9,7 @@ import Button from "~/components/ui/Button";
 import type { VariantInventoryDetail } from "~/lib/api/types/seller.types";
 
 interface AdjustStockModalProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   isOpen: boolean;
   onClose: () => void;
   variant: VariantInventoryDetail | null;
@@ -21,15 +24,17 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
   const [error, setError] = createSignal("");
 
   const parsedChange = createMemo(() => {
-    const val = parseInt(quantityChange(), 10);
-    return isNaN(val) ? 0 : val;
+    return parseStockInteger(quantityChange());
   });
 
   const isPositive = createMemo(() => parsedChange() > 0);
   const isNegative = createMemo(() => parsedChange() < 0);
   const isZero = createMemo(() => parsedChange() === 0);
 
-  const isFormValid = createMemo(() => !isZero());
+  const isFormValid = createMemo(() => !isZero() && note().trim().length > 0 &&
+    note().trim().length <= MAX_INVENTORY_REASON_LENGTH && reference().trim().length <= MAX_INVENTORY_REFERENCE_LENGTH &&
+    parsedChange() >= -(props.variant?.availableQuantity ?? 0) &&
+    parsedChange() <= MAX_STOCK_QUANTITY - (props.variant?.quantity ?? 0));
 
   const resetForm = () => {
     setQuantityChange("");
@@ -39,6 +44,7 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
   };
 
   const handleClose = () => {
+    if (props.isSubmitting) return;
     resetForm();
     props.onClose();
   };
@@ -56,11 +62,13 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
         note: note().trim(),
       });
 
-      if (result && !result.success) {
+      if (result?.success) {
+        resetForm();
+      } else if (result && !result.success) {
         setError(result.error?.message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
       }
-    } catch (err: any) {
-      setError(err?.message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
+    } catch (err) {
+      setError(normalizeApiError(err, props.t("seller.products.inventoryDetail.adjustModal.failedMessage")).message || props.t("seller.products.inventoryDetail.adjustModal.failedMessage"));
     }
   };
 
@@ -92,13 +100,11 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
           />
 
           <Show when={quantityChange()}>
-            <div class={`p-2 rounded-lg text-sm font-medium ${
-              isPositive()
+            <div class={["p-2 rounded-lg text-sm font-medium", isPositive()
                 ? "bg-forest-50 dark:bg-forest-900/30 text-forest-700 dark:text-forest-400"
                 : isNegative()
                   ? "bg-terracotta-50 dark:bg-terracotta-900/20 text-terracotta-700 dark:text-terracotta-400"
-                  : "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
-            }`}>
+                  : "bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400"]}>
               {isPositive() ? "+" : ""}{parsedChange()} units \u2192 New total: {(props.variant?.quantity ?? 0) + parsedChange()}
             </div>
           </Show>
@@ -109,6 +115,7 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
             placeholder={props.t("seller.products.inventoryDetail.adjustModal.referencePlaceholder")}
             value={reference()}
             onInput={(e) => setReference(e.currentTarget.value)}
+            maxLength={MAX_INVENTORY_REFERENCE_LENGTH}
           />
 
           <Textarea
@@ -116,6 +123,7 @@ export default function AdjustStockModal(props: AdjustStockModalProps) {
             placeholder={props.t("seller.products.inventoryDetail.adjustModal.reasonPlaceholder")}
             value={note()}
             onInput={(e) => setNote(e.currentTarget.value)}
+            maxLength={MAX_INVENTORY_REASON_LENGTH}
             rows={3}
             required
           />

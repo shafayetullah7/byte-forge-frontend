@@ -1,5 +1,4 @@
 import { Show } from "solid-js";
-import { A } from "@solidjs/router";
 import { ShopIcon, LeafIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 import type { HomeCampaignItem } from "~/lib/public-shops/home-campaigns";
@@ -10,7 +9,7 @@ export function CampaignOfferCard(props: { item: HomeCampaignItem }) {
   const item = () => props.item;
 
   return (
-    <A
+    <a
       href={`/shops/${item().shopSlug}/campaigns/${item().campaign.slug}`}
       class="flat-card flat-card-hover overflow-hidden group block focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500"
     >
@@ -62,6 +61,6 @@ export function CampaignOfferCard(props: { item: HomeCampaignItem }) {
           })}
         </p>
       </div>
-    </A>
+    </a>
   );
 }

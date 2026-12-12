@@ -1,4 +1,5 @@
-import { JSX, splitProps, Show, createUniqueId, createMemo } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { Show, createUniqueId, createMemo } from "solid-js";
 import {
   fieldControlClass,
   fieldCounterIdle,
@@ -13,44 +14,45 @@ export interface TextareaProps extends JSX.TextareaHTMLAttributes<HTMLTextAreaEl
   label?: string;
   error?: string;
   size?: FieldSize;
+  maxLength?: number;
+  minLength?: number;
 }
 
 export default function Textarea(props: TextareaProps) {
-  const [local, others] = splitProps(props, [
-    "label",
-    "error",
-    "class",
-    "required",
-    "maxLength",
-    "size",
-  ]);
+  const others = () => {
+    const { label: _label, error: _error, class: _class, required: _required, maxLength: _maxLength, minLength: _minLength, maxlength: _maxlength, minlength: _minlength, size: _size, id: _id, onInput: _onInput, ...attributes } = props;
+    return attributes;
+  };
 
-  const textareaId = createUniqueId();
-  const size = () => local.size ?? "md";
+  const generatedId = createUniqueId();
+  const textareaId = () => props.id ?? generatedId;
+  const maxLength = () => props.maxLength ?? props.maxlength;
+  const minLength = () => props.minLength ?? props.minlength;
+  const size = () => props.size ?? "md";
 
   const charCount = createMemo(() => {
     const val = props.value ?? "";
-    return local.maxLength ? `${String(val).length}/${local.maxLength}` : "";
+    return maxLength() ? `${String(val).length}/${maxLength()}` : "";
   });
 
   const isNearLimit = createMemo(() => {
     const val = props.value ?? "";
-    return local.maxLength ? (Number(local.maxLength) - String(val).length) <= 10 : false;
+    return maxLength() ? (Number(maxLength()) - String(val).length) <= 10 : false;
   });
 
-  const hasCounter = createMemo(() => !!local.maxLength);
+  const hasCounter = createMemo(() => !!maxLength());
 
-  const textareaClass = () =>
-    fieldControlClass({
-      size: size(),
-      error: !!local.error,
-      class: `resize-none ${hasCounter() ? "pr-20" : ""} ${local.class || ""}`.trim(),
-    });
+  const textareaClass = () => [
+    fieldControlClass({ size: size(), error: !!props.error }),
+    "resize-none",
+    hasCounter() && "pr-20",
+    props.class,
+  ];
 
   const handleInput = (e: InputEvent) => {
     const target = e.target as HTMLTextAreaElement;
-    if (local.maxLength) {
-      const max = Number(local.maxLength);
+    if (maxLength()) {
+      const max = Number(maxLength());
       if (target.value.length > max) {
         target.value = target.value.slice(0, max);
       }
@@ -65,40 +67,41 @@ export default function Textarea(props: TextareaProps) {
     }
   };
 
-  const errorId = `${textareaId}-error`;
+  const errorId = () => `${textareaId()}-error`;
 
   return (
     <div class="w-full">
-      <Show when={local.label}>
-        <label for={textareaId} class={fieldLabelClass(size())}>
-          {local.label}
-          <Show when={local.required}>
+      <Show when={props.label}>
+        <label for={textareaId()} class={fieldLabelClass(size())}>
+          {props.label}
+          <Show when={props.required}>
             <span class={fieldRequiredMark}>*</span>
           </Show>
         </label>
       </Show>
       <div class="relative">
         <textarea
-          id={textareaId}
+          id={textareaId()}
           class={textareaClass()}
-          {...others}
+          {...others()}
+          required={props.required}
+          maxlength={maxLength()}
+          minlength={minLength()}
           onInput={onInputHandler}
-          aria-invalid={!!local.error}
-          aria-describedby={local.error ? errorId : undefined}
+          aria-invalid={props.error ? "true" : (props["aria-invalid"] ?? "false")}
+          aria-describedby={props.error ? [props["aria-describedby"], errorId()].filter(Boolean).join(" ") : props["aria-describedby"]}
         />
         <Show when={hasCounter()}>
           <span
-            class={`absolute right-3 bottom-2.5 text-xs select-none pointer-events-none ${
-              isNearLimit() ? fieldCounterWarn : fieldCounterIdle
-            }`}
+            class={["absolute right-3 bottom-2.5 text-xs select-none pointer-events-none", isNearLimit() ? fieldCounterWarn : fieldCounterIdle]}
           >
             {charCount()}
           </span>
         </Show>
       </div>
-      <Show when={local.error}>
-        <p id={errorId} class={fieldError} role="alert">
-          {local.error}
+      <Show when={props.error}>
+        <p id={errorId()} class={fieldError} role="alert">
+          {props.error}
         </p>
       </Show>
     </div>

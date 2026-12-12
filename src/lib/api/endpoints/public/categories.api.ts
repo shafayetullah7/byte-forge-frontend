@@ -1,5 +1,7 @@
 import { query } from "@solidjs/router";
 import { fetcher } from "../../api-client";
+import { z } from "zod";
+import { categoryTreeSchema, parsePublicResponse } from "~/lib/api/public-reference-contract";
 
 export interface CategoryTranslation {
   locale: string;
@@ -22,7 +24,7 @@ export interface CategoryTree {
 export const getCategoryTree = query(
   async () => {
     "use server";
-    return fetcher<CategoryTree[]>("/api/v1/tree-categories/tree");
+    return parsePublicResponse(z.array(categoryTreeSchema), await fetcher<unknown>("/api/v1/tree-categories/tree"), "category tree");
   },
   "public-category-tree"
 );

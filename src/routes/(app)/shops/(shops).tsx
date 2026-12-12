@@ -1,5 +1,6 @@
-import { createSignal, createMemo, createEffect, Show, For, onCleanup } from "solid-js";
-import { createAsync, useSearchParams, type RouteDefinition } from "@solidjs/router";
+import { normalizeShopSearch, validStorefrontPage } from "~/lib/public-shops/storefront-contract";
+import { createSignal, createMemo, createEffect, Show, For, isPending } from "solid-js";
+import { useSearchParams, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { listShops } from "~/lib/public-shops/public-shop.service";
 import type { PublicShopSortOption } from "~/lib/types/public/shops.types";
@@ -36,35 +37,29 @@ export default function ShopsDirectoryPage() {
   const [sort, setSort] = createSignal<PublicShopSortOption>("popular");
   const [page, setPage] = createSignal(1);
 
-  createEffect(() => {
-    const parsed = parseShopsSearchParams(searchParams);
+  createEffect(() => parseShopsSearchParams(searchParams), (parsed) => {
     setSearch(parsed.search);
     setDebouncedSearch(parsed.search);
     setSort(parsed.sort);
     setPage(parsed.page);
   });
 
-  let debounceTimer: ReturnType<typeof setTimeout>;
-  createEffect(() => {
-    const query = search();
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      const trimmed = query.trim();
+  createEffect(search, (query) => {
+    const debounceTimer = setTimeout(() => {
+      const trimmed = normalizeShopSearch(query);
       if (trimmed !== debouncedSearch()) {
         setDebouncedSearch(trimmed);
         setPage(1);
       }
     }, 300);
-    onCleanup(() => clearTimeout(debounceTimer));
+    return () => clearTimeout(debounceTimer);
   });
 
-  createEffect(() => {
-    const state = shopsUrlStateFromPageSignals({
+  createEffect(() => shopsUrlStateFromPageSignals({
       debouncedSearch: debouncedSearch(),
       sort: sort(),
       page: page(),
-    });
-
+    }), (state) => {
     const desired = serializeShopsUrlState(state).toString();
     const current = canonicalShopsQueryString(searchParams);
     if (desired === current) return;
@@ -79,7 +74,11 @@ export default function ShopsDirectoryPage() {
     limit: 9,
   }));
 
-  const shopsResult = createAsync(() => listShops(filterParams()), { deferStream: true });
+  const shopsResult = createMemo(() => listShops(filterParams()), { deferStream: true });
+
+  createEffect(() => isPending(shopsResult) ? undefined : shopsResult()?.meta, (meta) => {
+    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
+  });
 
   const sortOptions = () => [
     { value: "popular", label: t("public.shops.directory.sortPopular") },
@@ -118,7 +117,7 @@ export default function ShopsDirectoryPage() {
           resultsCount={shopsResult()?.meta.total ?? 0}
           searchPlaceholder={t("public.shops.directory.searchPlaceholder")}
           onSearchChange={(v) => {
-            setSearch(v);
+            setSearch(v.slice(0, 255).toWellFormed());
           }}
           onSortChange={(v) => {
             setSort(v as PublicShopSortOption);
@@ -155,23 +154,23 @@ export default function ShopsDirectoryPage() {
                 </For>
               </div>
 
-              <Show when={(shopsResult()?.meta.totalPages ?? 0) > 1}>
+              <Show when={(shopsResult()?.meta.pages ?? 0) > 1}>
                 <div class="flex items-center justify-center gap-3 mt-10">
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page() <= 1}
+                    disabled={isPending(shopsResult) || page() <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
                     {t("common.previous")}
                   </Button>
                   <span class="text-sm text-gray-600 dark:text-gray-400">
-                    {shopsResult()?.meta.page} / {shopsResult()?.meta.totalPages}
+                    {shopsResult()?.meta.page} / {shopsResult()?.meta.pages}
                   </span>
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={page() >= (shopsResult()?.meta.totalPages ?? 1)}
+                    disabled={isPending(shopsResult) || page() >= (shopsResult()?.meta.pages ?? 1)}
                     onClick={() => setPage((p) => p + 1)}
                   >
                     {t("common.next")}

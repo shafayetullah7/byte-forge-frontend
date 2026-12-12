@@ -7,7 +7,7 @@ export const StarRatingIcon: Component<{ rating: number; size?: string }> = (pro
       <For each={[1, 2, 3, 4, 5]}>
         {(star) => (
           <svg
-            class={`${iconSize()} ${star <= props.rating ? "text-amber-400" : "text-gray-300 dark:text-gray-600"}`}
+            class={[iconSize(), star <= props.rating ? "text-amber-400" : "text-gray-300 dark:text-gray-600"]}
             viewBox="0 0 20 20"
             fill="currentColor"
           >

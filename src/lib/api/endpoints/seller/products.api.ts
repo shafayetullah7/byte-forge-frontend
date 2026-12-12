@@ -52,9 +52,7 @@ export const getProductById = query(
 export const getProductSummary = query(
   async (id: string) => {
     "use server";
-    const response = await fetcher<ProductSummary>(`/api/v1/user/seller/products/${id}/summary`);
-    console.log("[ProductSummary API Response]", response);
-    return response;
+    return fetcher<ProductSummary>(`/api/v1/user/seller/products/${id}/summary`);
   },
   "seller-product-summary"
 );

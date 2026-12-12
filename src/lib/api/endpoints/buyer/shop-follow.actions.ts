@@ -1,6 +1,7 @@
 import { action } from "@solidjs/router";
 import { followShop, unfollowShop } from "./shop-follow.api";
-import { ApiError } from "~/lib/api/types";
+import { shopFollowIntentSchema, validateFavoriteRequest } from "~/lib/favorites/favorites-contract";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type ShopFollowMutationResult =
   | { success: true; following: boolean }
@@ -10,21 +11,16 @@ export const toggleShopFollowAction = action(
   async (input: { slug: string; follow: boolean }): Promise<ShopFollowMutationResult> => {
     "use server";
     try {
-      if (input.follow) {
-        await followShop(input.slug);
+      const intent = validateFavoriteRequest(shopFollowIntentSchema, input);
+      if (intent.follow) {
+        await followShop(intent.slug);
       } else {
-        await unfollowShop(input.slug);
+        await unfollowShop(intent.slug);
       }
-      return { success: true, following: input.follow };
+      return { success: true, following: intent.follow };
     } catch (error) {
-      const apiError = error as ApiError;
-      return {
-        success: false,
-        error: {
-          statusCode: apiError.statusCode,
-          message: apiError.response?.message ?? apiError.message,
-        },
-      };
+      const { statusCode, message } = normalizeApiError(error, "Failed to update shop follow");
+      return { success: false, error: { statusCode, message } };
     }
   },
   "toggle-shop-follow",

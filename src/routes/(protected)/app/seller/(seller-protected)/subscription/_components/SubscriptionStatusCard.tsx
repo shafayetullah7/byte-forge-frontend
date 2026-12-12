@@ -34,16 +34,6 @@ export function SubscriptionStatusCard(props: SubscriptionStatusCardProps) {
   const providerLabel = (provider: SubscriptionBillingProvider) =>
     t(`seller.subscription.provider.${provider.toLowerCase() as "none" | "coupon" | "stripe" | "admin" | "wallet"}`);
 
-  const StatusIcon = () => {
-    if (props.subscription.status === "ACTIVE") {
-      return <CheckCircleIcon class="w-8 h-8 text-white" />;
-    }
-    if (props.subscription.status === "EXPIRED") {
-      return <XCircleIcon class="w-8 h-8 text-white" />;
-    }
-    return <ClockIcon class="w-8 h-8 text-white" />;
-  };
-
   const iconBackground = () => {
     if (props.subscription.status === "ACTIVE") {
       return "bg-gradient-to-br from-forest-500 to-forest-600 shadow-lg shadow-forest-500/30";
@@ -57,8 +47,14 @@ export function SubscriptionStatusCard(props: SubscriptionStatusCardProps) {
   return (
     <Card class="overflow-hidden">
       <div class="flex flex-col sm:flex-row sm:items-start gap-6">
-        <div class={`flex-shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center ${iconBackground()}`}>
-          <StatusIcon />
+        <div class={["flex-shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center", iconBackground()]}>
+          <Show when={props.subscription.status === "ACTIVE"} fallback={
+            <Show when={props.subscription.status === "EXPIRED"} fallback={<ClockIcon class="w-8 h-8 text-white" />}>
+              <XCircleIcon class="w-8 h-8 text-white" />
+            </Show>
+          }>
+            <CheckCircleIcon class="w-8 h-8 text-white" />
+          </Show>
         </div>
 
         <div class="flex-1 space-y-4">

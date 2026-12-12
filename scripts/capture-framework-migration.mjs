@@ -5,9 +5,9 @@ import ts from "typescript";
 
 const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .split("\0").filter(path => /^(src\/|scripts\/)/.test(path) && /\.(tsx?|mjs)$/.test(path));
-const packages = new Set(["solid-js", "solid-js/web", "solid-js/store", "@solidjs/start", "@solidjs/router", "@solidjs/meta", "vinxi", "@modular-forms/solid", "@solid-primitives/i18n", "@solidjs/testing-library", "vite-plugin-solid"]);
-const primitives = new Set(["createAsync", "createResource", "createEffect", "createRenderEffect", "createComputed", "createMemo", "createSignal", "createStore", "createMutable", "produce", "reconcile", "unwrap", "on", "onMount", "onCleanup", "batch", "untrack", "splitProps", "mergeProps", "createContext", "useContext", "query", "action", "revalidate", "useAction", "useSubmission", "useSubmissions", "useNavigate", "useSearchParams", "useParams", "getRequestEvent", "createMiddleware", "appendResponseHeader", "createForm"]);
-const jsx = new Set(["Router", "FileRoutes", "A", "Suspense", "ErrorBoundary", "SuspenseList", "Index", "For", "Show", "Dynamic", "Portal", "MetaProvider", "Title", "Meta", "Link", "Form", "Field"]);
+const packages = new Set(["solid-js", "@solidjs/web", "@solidjs/vite-plugin", "@solidjs/diagnostics", "filesystem-routing", "solid-js/web", "solid-js/store", "@solidjs/start", "@solidjs/router", "@solidjs/meta", "vinxi", "@modular-forms/solid", "@solid-primitives/i18n", "@solidjs/testing-library", "vite-plugin-solid"]);
+const primitives = new Set(["createAsync", "createResource", "flush", "createEffect", "createRenderEffect", "createComputed", "createMemo", "createSignal", "createStore", "createMutable", "produce", "reconcile", "unwrap", "on", "onMount", "onCleanup", "batch", "untrack", "splitProps", "mergeProps", "createContext", "useContext", "query", "action", "revalidate", "useAction", "useSubmission", "useSubmissions", "useNavigate", "useSearchParams", "useParams", "getRequestEvent", "createMiddleware", "appendResponseHeader", "createForm"]);
+const jsx = new Set(["Router", "FileRoutes", "A", "Loading", "Errored", "Suspense", "ErrorBoundary", "SuspenseList", "Index", "For", "Show", "Dynamic", "Portal", "MetaProvider", "Title", "Meta", "Link", "Form", "Field"]);
 const sites = {};
 const routeModules = [];
 const relevantImports = {};

@@ -1,51 +1,33 @@
+import type { RefreshResult } from "./oidc-refresh";
 import { getSetCookies } from "./response-cookies";
-import { appendResponseHeader, type HTTPEvent } from "vinxi/http";
+import { isStorefrontResponseCookie } from "./request-cookies";
 
 type SsrRequestEvent = {
-  nativeEvent: {
-    node: {
-      res: {
-        headersSent: boolean;
-        writableEnded: boolean;
-      };
-    };
-  };
+  response?: { committed: boolean; headers: Headers };
 };
 
-const forwarded = new WeakMap<object, WeakSet<Response>>();
-
-export function canForwardCookies(event: unknown): boolean {
-  const res = (event as SsrRequestEvent | undefined)?.nativeEvent?.node?.res;
-  return Boolean(res && !res.headersSent && !res.writableEnded);
+/** Forward API cookies only while the SSR response can still be modified. */
+export async function propagateSetCookies(event: unknown, response: Response): Promise<void> {
+  const target = (event as SsrRequestEvent | undefined)?.response;
+  if (!target || target.committed) return;
+  for (const cookie of getSetCookies(response)) {
+    if (isStorefrontResponseCookie(cookie)) target.headers.append("Set-Cookie", cookie);
+  }
 }
 
-/** Forward API Set-Cookie headers onto the SolidStart SSR response. */
-export async function propagateSetCookies(
-  event: unknown,
-  response: Response,
-): Promise<void> {
-  const setCookies = getSetCookies(response);
-  if (setCookies.length === 0) return;
+/** Cache one refresh attempt for this incoming request, including late 401s.
+ * Weak keys never share credentials across requests or retain completed requests.
+ */
+const requestRefreshes = new WeakMap<object, Promise<RefreshResult>>();
 
-  const ssrEvent = event as SsrRequestEvent;
-  const isResponseFinished =
-    ssrEvent.nativeEvent.node.res.headersSent ||
-    ssrEvent.nativeEvent.node.res.writableEnded;
-
-  if (isResponseFinished) throw new Error("Cannot forward cookies after streaming starts");
-  let seen = forwarded.get(ssrEvent);
-  if (!seen) {
-    seen = new WeakSet();
-    forwarded.set(ssrEvent, seen);
+export function coordinateRequestRefresh(
+  request: object,
+  refresh: () => Promise<RefreshResult>,
+): Promise<RefreshResult> {
+  let pending = requestRefreshes.get(request);
+  if (!pending) {
+    pending = Promise.resolve().then(refresh);
+    requestRefreshes.set(request, pending);
   }
-  if (seen.has(response)) return;
-
-  for (const cookie of setCookies) {
-    appendResponseHeader(
-      ssrEvent.nativeEvent as HTTPEvent,
-      "Set-Cookie",
-      cookie,
-    );
-  }
-  seen.add(response);
+  return pending;
 }

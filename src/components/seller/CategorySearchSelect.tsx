@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { fieldControlClass } from "~/components/ui";
 
 export interface CategoryOption {
@@ -39,8 +39,8 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
     cats.forEach((cat) => {
       if (!cat.parentId) {
         roots.push(cat);
-      } else if (childrenMap.has(cat.parentId)) {
-        childrenMap.get(cat.parentId)!.push(cat);
+      } else {
+        childrenMap.get(cat.parentId)?.push(cat);
       }
     });
 
@@ -84,7 +84,8 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
   });
 
   // Close dropdown on outside click
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-category-dropdown]")) {
@@ -115,7 +116,7 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
           </span>
         </div>
         <svg
-          class={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen() ? "rotate-180" : ""}`}
+          class={["w-4 h-4 text-gray-400 transition-transform flex-shrink-0", isOpen() ? "rotate-180" : ""]}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -150,7 +151,7 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
           <div class="max-h-64 overflow-y-auto">
             <For each={filteredCategories()}>
               {({ cat, depth }) => {
-                const isSelected = props.value === cat.id;
+                const isSelected = () => props.value === cat.id;
                 return (
                   <button
                     type="button"
@@ -159,11 +160,9 @@ export function CategorySearchSelect(props: CategorySearchSelectProps) {
                       setIsOpen(false);
                       setSearchQuery("");
                     }}
-                    class={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors ${
-                      isSelected
+                    class={["w-full flex items-center gap-2 px-3 py-2 text-sm text-left transition-colors", isSelected()
                         ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300 font-medium"
-                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"
-                    }`}
+                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"]}
                     style={{ "padding-left": `${12 + depth * 20}px` }}
                   >
                     {depth === 0 ? (

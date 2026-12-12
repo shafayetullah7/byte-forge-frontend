@@ -1,3 +1,5 @@
+import type { PaginationMeta } from "../pagination.types";
+
 export type SubscriptionStatus = "NONE" | "ACTIVE" | "EXPIRED";
 
 export type SubscriptionBillingProvider =
@@ -55,12 +57,7 @@ export interface SubscriptionInvoiceListResponse {
   success: boolean;
   message: string;
   data: SubscriptionInvoice[];
-  meta: {
-    page: number;
-    limit: number;
-    total: number;
-    pages: number;
-  };
+  meta: PaginationMeta;
 }
 
 export interface SubscriptionCheckoutSession {

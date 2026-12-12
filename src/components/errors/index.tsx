@@ -1,6 +1,12 @@
-import { ErrorBoundary, JSX } from "solid-js";
+import { Errored } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
 type Reset = () => void;
+
+export function normalizeBoundaryError(value: unknown): Error {
+  if (value instanceof Error) return value;
+  return new Error(typeof value === "string" ? value : "An unexpected error occurred");
+}
 
 export interface SafeErrorBoundaryProps {
   fallback: (error: Error, reset: Reset) => JSX.Element;
@@ -12,9 +18,9 @@ export interface SafeErrorBoundaryProps {
  */
 export function SafeErrorBoundary(props: SafeErrorBoundaryProps) {
   return (
-    <ErrorBoundary fallback={props.fallback}>
+    <Errored fallback={(error, reset) => props.fallback(normalizeBoundaryError(error()), reset)}>
       {props.children}
-    </ErrorBoundary>
+    </Errored>
   );
 }
 
@@ -41,16 +47,16 @@ export function InlineErrorFallback(props: {
           stroke-linejoin="round"
           class="text-red-500 flex-shrink-0"
         >
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
         <div class="flex-1">
           <h3 class="text-sm font-semibold text-red-800 dark:text-red-300">
             Failed to load {props.label || "content"}
           </h3>
           <p class="text-sm text-red-600 dark:text-red-400 mt-1">
-            {props.error.message}
+            {import.meta.env.DEV ? props.error.message : "Something went wrong. Please try again."}
           </p>
           <button
             onClick={() => props.reset()}
@@ -83,16 +89,16 @@ export function ErrorDisplay(props: { error: Error; onRetry?: () => void }) {
           stroke-linejoin="round"
           class="text-red-500"
         >
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
         <h2 class="text-lg font-semibold text-red-800 dark:text-red-300">
           Something went wrong
         </h2>
       </div>
       <p class="text-sm text-red-600 dark:text-red-400 mb-4">
-        {props.error.message}
+        {import.meta.env.DEV ? props.error.message : "Something went wrong. Please try again."}
       </p>
       {props.onRetry && (
         <button

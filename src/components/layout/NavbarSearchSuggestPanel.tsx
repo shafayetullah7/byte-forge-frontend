@@ -1,4 +1,5 @@
-import { For, Show, type JSX } from "solid-js";
+import { For, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import { useI18n } from "~/i18n";
 import type { SearchSuggestItem } from "~/lib/api/types/public/search.types";
 import type { NavbarSearchSuggestStatus } from "~/lib/hooks/useNavbarSearchSuggest";
@@ -45,12 +46,10 @@ function SuggestRow(props: {
         type="button"
         role="option"
         id={`${props.item.type}-${props.item.slug}-suggest`}
-        aria-selected={props.active}
-        class={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-standard ${
-          props.active
+        aria-selected={props.active ? "true" : "false"}
+        class={["flex w-full items-center gap-3 px-3 py-2.5 text-left transition-standard", props.active
             ? "bg-forest-50 dark:bg-forest-700/60"
-            : "hover:bg-cream-50 dark:hover:bg-forest-800"
-        }`}
+            : "hover:bg-cream-50 dark:hover:bg-forest-800"]}
         onMouseDown={(e) => e.preventDefault()}
         onMouseEnter={() => props.onHighlight(props.index)}
         onClick={() => props.onPick(props.item)}
@@ -69,12 +68,14 @@ function SuggestRow(props: {
               )
             }
           >
-            <img
-              src={props.item.image!.url}
-              alt=""
-              class="h-full w-full object-cover"
-              loading="lazy"
-            />
+            {(imageUrl) => (
+              <img
+                src={imageUrl()}
+                alt=""
+                class="h-full w-full object-cover"
+                loading="lazy"
+              />
+            )}
           </Show>
         </div>
         <div class="min-w-0 flex-1">
@@ -102,7 +103,7 @@ export function NavbarSearchSuggestPanel(props: NavbarSearchSuggestPanelProps) {
         id={props.id}
         role="listbox"
         aria-label={t("landing.nav.searchSuggestListboxLabel")}
-        class={`overflow-hidden rounded-xl border border-cream-200 bg-white shadow-lg dark:border-forest-700 dark:bg-forest-900 ${props.class ?? ""}`}
+        class={["overflow-hidden rounded-xl border border-cream-200 bg-white shadow-lg dark:border-forest-700 dark:bg-forest-900", props.class ?? ""]}
         style={props.style}
         onMouseDown={(e) => e.preventDefault()}
       >

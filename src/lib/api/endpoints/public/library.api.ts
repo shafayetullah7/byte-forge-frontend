@@ -1,4 +1,7 @@
 import { fetcher } from '../../api-client';
+import { z } from 'zod';
+import { validateCatalogRequest } from '~/lib/plants/public-catalog-contract';
+import { categoryTreeSchema, flatCategorySchema, tagSchema, tagGroupSchema, parsePublicResponse } from '../../public-reference-contract';
 import type { TreeCategory, TreeCategoryNode, CategoryFilter, PublicTagGroup, PublicTag, TagFilter } from '../../types/library.types';
 
 /**
@@ -15,27 +18,27 @@ export const libraryApi = {
      * Get all active categories
      */
     getAll: async (filter?: CategoryFilter): Promise<TreeCategory[]> => {
-      return fetcher<TreeCategory[]>("/api/v1/tree-categories", {
-        params: filter as any,
-      });
+      return parsePublicResponse(z.array(flatCategorySchema), await fetcher<unknown>("/api/v1/tree-categories", {
+        params: filter ? { ...filter } : undefined,
+      }), "categories");
     },
 
     /**
      * Get category tree (hierarchical)
      */
     getTree: async (filter?: CategoryFilter): Promise<TreeCategoryNode[]> => {
-      return fetcher<TreeCategoryNode[]>("/api/v1/tree-categories/tree", {
-        params: filter as any,
-      });
+      return parsePublicResponse(z.array(categoryTreeSchema), await fetcher<unknown>("/api/v1/tree-categories/tree", {
+        params: filter ? { ...filter } : undefined,
+      }), "category tree");
     },
 
     /**
      * Get a single category by ID
      */
     getById: async (id: string, filter?: CategoryFilter): Promise<TreeCategory> => {
-      return fetcher<TreeCategory>(`/api/v1/tree-categories/${id}`, {
-        params: filter as any,
-      });
+      return parsePublicResponse(flatCategorySchema, await fetcher<unknown>(`/api/v1/tree-categories/${validateCatalogRequest(z.string().uuid(), id)}`, {
+        params: filter ? { ...filter } : undefined,
+      }), "category");
     },
   },
 
@@ -47,18 +50,18 @@ export const libraryApi = {
      * Get all active tags grouped by group
      */
     getAll: async (filter?: TagFilter): Promise<PublicTagGroup[]> => {
-      return fetcher<PublicTagGroup[]>("/api/v1/tags", {
-        params: filter as any,
-      });
+      return parsePublicResponse(z.array(tagGroupSchema), await fetcher<unknown>("/api/v1/tags", {
+        params: filter ? { ...filter } : undefined,
+      }), "tag groups");
     },
 
     /**
      * Get a single tag by ID
      */
     getById: async (id: string, filter?: TagFilter): Promise<PublicTag> => {
-      return fetcher<PublicTag>(`/api/v1/tags/${id}`, {
-        params: filter as any,
-      });
+      return parsePublicResponse(tagSchema, await fetcher<unknown>(`/api/v1/tags/${validateCatalogRequest(z.string().uuid(), id)}`, {
+        params: filter ? { ...filter } : undefined,
+      }), "tag");
     },
   },
 };

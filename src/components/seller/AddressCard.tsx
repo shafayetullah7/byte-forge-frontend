@@ -6,7 +6,7 @@ import { MapPinIcon, PencilIcon, HashIcon, CheckIcon } from "~/components/icons"
 
 interface AddressCardProps {
   address: ShopAddress | null;
-  onSave?: (data: any) => Promise<any>;
+  onSave?: (data: UpdateAddressDto) => Promise<unknown>;
   isSaving?: boolean;
   shouldClose?: boolean;
   onClose?: () => void;
@@ -21,8 +21,8 @@ export default function AddressCard(props: AddressCardProps) {
   const hasAddress = () => enTranslation() || bnTranslation();
 
   // Close modal when parent signals (success)
-  createEffect(() => {
-    if (props.shouldClose) {
+  createEffect(() => props.shouldClose, (shouldClose) => {
+    if (shouldClose) {
       setIsModalOpen(false);
       // Notify parent to reset the signal immediately
       if (props.onClose) {
@@ -32,9 +32,8 @@ export default function AddressCard(props: AddressCardProps) {
   });
 
   // Reset shouldClose when modal opens (prevents immediate close on reopen)
-  createEffect(() => {
-    if (isModalOpen() && props.shouldClose) {
-      console.log("AddressCard: Modal opened but shouldClose=true, resetting");
+  createEffect(() => [isModalOpen(), props.shouldClose] as const, ([isOpen, shouldClose]) => {
+    if (isOpen && shouldClose) {
       if (props.onClose) {
         props.onClose();
       }
@@ -48,9 +47,7 @@ export default function AddressCard(props: AddressCardProps) {
 
   const handleSave = async (data: UpdateAddressDto) => {
     if (props.onSave) {
-      const result = await props.onSave(data);
-      console.log("AddressCard handleSave result:", result);
-      return result;
+      return await props.onSave(data);
     }
   };
 
@@ -135,15 +132,17 @@ export default function AddressCard(props: AddressCardProps) {
 
                   {/* Map Link */}
                   <Show when={props.address?.googleMapsLink}>
-                    <a
-                      href={props.address!.googleMapsLink!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="inline-flex items-center gap-2 text-terracotta-600 dark:text-terracotta-400 hover:text-terracotta-700 dark:hover:text-terracotta-300 transition-colors text-sm mt-3"
-                    >
-                      <MapPinIcon class="w-4 h-4" />
-                      {t("seller.shop.myShop.shopAddress.openInGoogleMaps")}
-                    </a>
+                    {(mapsLink) => (
+                      <a
+                        href={mapsLink()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-2 text-terracotta-600 dark:text-terracotta-400 hover:text-terracotta-700 dark:hover:text-terracotta-300 transition-colors text-sm mt-3"
+                      >
+                        <MapPinIcon class="w-4 h-4" />
+                        {t("seller.shop.myShop.shopAddress.openInGoogleMaps")}
+                      </a>
+                    )}
                   </Show>
 
                   {/* GPS Coordinates */}

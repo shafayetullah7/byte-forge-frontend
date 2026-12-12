@@ -1,4 +1,4 @@
-import { For, onMount } from "solid-js";
+import { For, onSettled } from "solid-js";
 import { Textarea } from "~/components/ui";
 
 const CARE_FIELDS = [
@@ -24,7 +24,7 @@ export function CareGuideFields(props: {
   t: (key: string) => string;
   onWarningChange: (hasWarning: boolean, missingFields: string[]) => void;
 }) {
-  onMount(() => {
+  onSettled(() => {
     props.onWarningChange(false, []);
   });
 

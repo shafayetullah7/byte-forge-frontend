@@ -8,23 +8,7 @@ export function formatCurrency(amount: string): string {
   })}`;
 }
 
-export function formatFullDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    timeZone: "UTC",
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-export function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
+export { formatFullDate, formatTime } from "~/lib/utils/date-format";
 
 export function formatShortDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", {
@@ -34,13 +18,7 @@ export function formatShortDate(dateStr: string): string {
   });
 }
 
-export function formatHour(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
+export { formatTime as formatHour } from "~/lib/utils/date-format";
 
 export function buildTimelineFromHistory(
   history: OrderStatusHistoryDetail[],

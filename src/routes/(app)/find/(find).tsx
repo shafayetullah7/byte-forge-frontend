@@ -78,11 +78,9 @@ export default function PlantFinderPage() {
           <For each={[1, 2, 3]}>
             {(n) => (
               <span
-                class={`h-2 w-8 rounded-full ${
-                  n <= step()
+                class={["h-2 w-8 rounded-full", n <= step()
                     ? "bg-forest-600"
-                    : "bg-cream-200 dark:bg-forest-700"
-                }`}
+                    : "bg-cream-200 dark:bg-forest-700"]}
               />
             )}
           </For>
@@ -104,9 +102,9 @@ export default function PlantFinderPage() {
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={answers().placement === id}
+                  aria-checked={answers().placement === id ? "true" : "false"}
                   class={optionButtonClass(answers().placement === id)}
-                  onClick={() => setAnswers((prev) => ({ ...prev, placement: id }))}
+                  onClick={() => { setAnswers((prev) => ({ ...prev, placement: id })); }}
                 >
                   {t(`landing.plantFinder.steps.placement.options.${id}`)}
                 </button>
@@ -122,9 +120,9 @@ export default function PlantFinderPage() {
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={answers().light === id}
+                  aria-checked={answers().light === id ? "true" : "false"}
                   class={optionButtonClass(answers().light === id)}
-                  onClick={() => setAnswers((prev) => ({ ...prev, light: id }))}
+                  onClick={() => { setAnswers((prev) => ({ ...prev, light: id })); }}
                 >
                   {t(`landing.plantFinder.steps.light.options.${id}`)}
                 </button>
@@ -140,9 +138,9 @@ export default function PlantFinderPage() {
                 <button
                   type="button"
                   role="radio"
-                  aria-checked={answers().care === id}
+                  aria-checked={answers().care === id ? "true" : "false"}
                   class={optionButtonClass(answers().care === id)}
-                  onClick={() => setAnswers((prev) => ({ ...prev, care: id }))}
+                  onClick={() => { setAnswers((prev) => ({ ...prev, care: id })); }}
                 >
                   {t(`landing.plantFinder.steps.care.options.${id}`)}
                 </button>

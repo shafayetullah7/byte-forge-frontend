@@ -1,4 +1,9 @@
-export type PaymentMethod = 'COD' | 'CARD' | 'BKASH' | 'NAGAD' | 'SSLCOMMERCE';
+import { z } from "zod";
+
+export const paymentMethodSchema = z.enum(["COD", "CARD", "BKASH", "NAGAD", "SSLCOMMERCE"]);
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+
+export const MAX_ORDER_NOTES_LENGTH = 1000;
 
 export interface CheckoutPaymentMethodOption {
   key: PaymentMethod;
@@ -7,42 +12,43 @@ export interface CheckoutPaymentMethodOption {
   description: string | null;
 }
 
-export interface PriceBreakdown {
-  subtotal: string;
-  shipping: string;
-  tax: string;
-  total: string;
-  shopBreakdowns: ShopPriceBreakdown[];
-}
-
-export interface ShopPriceBreakdown {
-  shopId: string;
-  shopName: string;
-  items: CheckoutCartItem[];
-  itemsSubtotal: string;
-  shippingCost: string;
-}
-
-export interface CheckoutCartItem {
-  id: string;
-  variantId: string;
-  quantity: number;
-  price: string;
-  lineTotal: string;
-  productName: string;
-  productSlug: string;
-  shopId: string;
-  shopName: string;
-  thumbnail: { id: string; url: string } | null;
-  stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock';
-  availableQuantity: number | null;
-  variantTitle?: string;
-  sku?: string;
-}
-
-export interface PriceBreakdownResponse {
-  breakdown: PriceBreakdown;
-}
+const moneySchema = z.string().regex(/^\d+(?:\.\d{1,2})?$/);
+const checkoutCartItemSchema = z.object({
+  id: z.string().min(1),
+  variantId: z.string().min(1),
+  quantity: z.number().int().positive(),
+  price: moneySchema,
+  lineTotal: moneySchema,
+  productName: z.string(),
+  productSlug: z.string(),
+  shopId: z.string(),
+  shopName: z.string(),
+  thumbnail: z.object({ id: z.string(), url: z.string() }).nullable(),
+  stockStatus: z.enum(["in_stock", "low_stock", "out_of_stock"]),
+  availableQuantity: z.number().int().nonnegative().nullable(),
+  variantTitle: z.string().optional(),
+  sku: z.string().optional(),
+});
+const shopPriceBreakdownSchema = z.object({
+  shopId: z.string(),
+  shopName: z.string(),
+  items: z.array(checkoutCartItemSchema),
+  itemsSubtotal: moneySchema,
+  shippingCost: moneySchema,
+});
+export const priceBreakdownResponseSchema = z.object({
+  breakdown: z.object({
+    subtotal: moneySchema,
+    shipping: moneySchema,
+    tax: moneySchema,
+    total: moneySchema,
+    shopBreakdowns: z.array(shopPriceBreakdownSchema),
+  }),
+});
+export type PriceBreakdownResponse = z.infer<typeof priceBreakdownResponseSchema>;
+export type PriceBreakdown = PriceBreakdownResponse["breakdown"];
+export type ShopPriceBreakdown = z.infer<typeof shopPriceBreakdownSchema>;
+export type CheckoutCartItem = z.infer<typeof checkoutCartItemSchema>;
 
 export interface PlaceOrderItem {
   id: string;
@@ -98,20 +104,22 @@ export interface PlaceOrder {
   statusHistory: PlaceOrderStatusHistory[];
 }
 
-export interface PlaceOrderGroup {
-  orderGroupId: string;
-  orderNumbers: string[];
-  totalAmount: string;
-  orders: {
-    orderId: string;
-    orderNumber: string;
-    shopId: string;
-    shopName: string;
-    total: string;
-    itemCount: number;
-  }[];
-}
+/** The command's actual response, including idempotent replay results. */
+export const placeOrderResponseSchema = z.object({
+  orderGroup: z.object({
+    orderGroupId: z.string().min(1),
+    orderNumbers: z.array(z.string().min(1)).min(1),
+    totalAmount: z.string(),
+    orders: z.array(z.object({
+      orderId: z.string().min(1),
+      orderNumber: z.string().min(1),
+      shopId: z.string().min(1),
+      shopName: z.string(),
+      total: z.string(),
+      itemCount: z.number().int().positive(),
+    })).min(1),
+  }),
+});
 
-export interface PlaceOrderResponse {
-  orderGroup: PlaceOrderGroup;
-}
+export type PlaceOrderResponse = z.infer<typeof placeOrderResponseSchema>;
+export type PlaceOrderGroup = PlaceOrderResponse["orderGroup"];

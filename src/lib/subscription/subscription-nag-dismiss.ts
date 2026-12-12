@@ -1,11 +1,17 @@
 export const SUBSCRIPTION_NAG_DISMISSED_KEY = "bf-subscription-nag-dismissed";
 
 export function isSubscriptionNagDismissedForSession(): boolean {
-  if (typeof sessionStorage === "undefined") return false;
-  return sessionStorage.getItem(SUBSCRIPTION_NAG_DISMISSED_KEY) === "1";
+  try {
+    return typeof sessionStorage !== "undefined" && sessionStorage.getItem(SUBSCRIPTION_NAG_DISMISSED_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 export function dismissSubscriptionNagForSession() {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.setItem(SUBSCRIPTION_NAG_DISMISSED_KEY, "1");
+  try {
+    if (typeof sessionStorage !== "undefined") sessionStorage.setItem(SUBSCRIPTION_NAG_DISMISSED_KEY, "1");
+  } catch {
+    // Dismissal is a UX preference; unavailable storage must not block the seller.
+  }
 }

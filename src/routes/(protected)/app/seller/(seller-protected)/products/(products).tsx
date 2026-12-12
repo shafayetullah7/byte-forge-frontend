@@ -1,5 +1,6 @@
-import { createMemo, createSignal, Show, Suspense, ErrorBoundary, createEffect } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
+import { For, createMemo, createSignal, Show, Loading, Errored, onSettled, latest, isPending } from "solid-js";
+
 import { useI18n } from "~/i18n";
 import { getProducts } from "~/lib/api/endpoints/seller/products.api";
 import type { ProductFilter } from "~/lib/api/types/seller.types";
@@ -37,7 +38,8 @@ export default function ProductsPage() {
   const [currentPage, setCurrentPage] = createSignal(1);
   const ITEMS_PER_PAGE = 10;
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-sort-panel]")) {
@@ -60,33 +62,20 @@ export default function ProductsPage() {
     })
   );
 
-  const productsData = createAsync(
+  const productsData = createMemo(
     () => getProducts(filterParams()),
     { deferStream: true }
   );
 
-  const [stableProducts, setStableProducts] = createSignal<{
-    data: any[];
-    meta: { total: number; pages: number };
-  } | undefined>(undefined);
-  const [isRefetching, setIsRefetching] = createSignal(false);
-
-  createEffect(() => {
-    const d = productsData();
-    if (d !== undefined) {
-      setStableProducts(d);
-      setIsRefetching(false);
-    } else if (stableProducts() !== undefined) {
-      setIsRefetching(true);
-    }
-  });
+  const stableProducts = () => latest(productsData);
+  const isRefetching = () => isPending(productsData) && stableProducts() !== undefined;
 
   const products = createMemo(() => stableProducts()?.data ?? []);
   const meta = createMemo(() => stableProducts()?.meta);
   const totalPages = createMemo(() => meta()?.pages ?? 1);
   const totalItems = createMemo(() => meta()?.total ?? 0);
 
-  const statsData = createAsync(
+  const statsData = createMemo(
     () => getProducts({ limit: 100 }),
     { deferStream: true }
   );
@@ -142,7 +131,7 @@ export default function ProductsPage() {
   };
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="mx-auto max-w-[1400px]">
           <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6">
@@ -153,7 +142,7 @@ export default function ProductsPage() {
                   {t("seller.products.error.failedToLoad")}
                 </h3>
                 <p class="text-sm text-red-700 dark:text-red-400 mt-1">
-                  {error?.message || t("seller.products.error.unexpectedError")}
+                  {boundaryErrorMessage(error()) || t("seller.products.error.unexpectedError")}
                 </p>
                 <button
                   onClick={() => window.location.reload()}
@@ -186,7 +175,7 @@ export default function ProductsPage() {
           </div>
         </div>
 
-        <Suspense fallback={<StatsLoading />}>
+        <Loading fallback={<StatsLoading />}>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <OverallStatsCard
               label={t("seller.products.stats.totalProducts")}
@@ -221,21 +210,23 @@ export default function ProductsPage() {
               iconColor="text-terracotta-600 dark:text-terracotta-400"
             />
           </div>
-        </Suspense>
+        </Loading>
 
         <div class="mb-8">
           <h2 class="text-lg font-semibold text-forest-800 dark:text-cream-50 mb-4">
             {t("seller.products.productTypes")}
           </h2>
-          <Suspense fallback={
+          <Loading fallback={
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map(() => (
-                <div class="h-48 bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 animate-pulse" />
-              ))}
+              <For each={Array.from({ length: 4 })} keyed={false}>
+                {() => (
+                  <div class="h-48 bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 animate-pulse" />
+                )}
+              </For>
             </div>
           }>
             <ProductTypeCards typeStats={typeStats()} />
-          </Suspense>
+          </Loading>
         </div>
 
         <FilterBar
@@ -301,6 +292,6 @@ export default function ProductsPage() {
           />
         </Show>
       </div>
-    </ErrorBoundary>
+    </Errored>
   );
 }

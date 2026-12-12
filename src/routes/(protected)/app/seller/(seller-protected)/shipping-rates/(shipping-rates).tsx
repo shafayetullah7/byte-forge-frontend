@@ -1,15 +1,16 @@
-import { createAsync, action, useAction, useSubmission, revalidate } from "@solidjs/router";
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
+import { action, useAction } from "@solidjs/router";
 import {
   createSignal,
   createMemo,
-  createEffect,
   Show,
-  Suspense,
+  Loading,
   For,
 } from "solid-js";
-import { createStore, produce } from "solid-js/store";
+import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
-import { getShippingRates, bulkUpdateShippingRates } from "~/lib/api/endpoints/seller/shipping-rates.api";
+import { getShippingRates, bulkUpdateShippingRates, refreshShippingRateCaches } from "~/lib/api/endpoints/seller/shipping-rates.api";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import { toaster } from "~/components/ui/Toast";
 import {
@@ -24,6 +25,7 @@ import {
 import { StatCard } from "./components/StatCard";
 import { DivisionGroup } from "./components/DivisionGroup";
 import { CurrencyInput } from "./components/CurrencyInput";
+import { averagePositiveBaseCost, buildBulkShippingRates, hasBulkShippingChanges, normalizeShippingCost } from "~/lib/shop/shop-contract";
 import { fieldControlClass } from "~/components/ui";
 
 const updateShippingRatesAction = action(
@@ -32,14 +34,12 @@ const updateShippingRatesAction = action(
     const { rates, successMessage } = input;
     try {
       await bulkUpdateShippingRates({ rates });
-      revalidate(getShippingRates.keyFor());
       return { success: true, message: successMessage };
     } catch (error) {
-      const apiError = error as any;
       return {
         success: false,
         error: {
-          message: apiError.message || "Failed to update shipping rates",
+          message: normalizeApiError(error, "Failed to update shipping rates").message || "Failed to update shipping rates",
         },
       };
     }
@@ -49,21 +49,11 @@ const updateShippingRatesAction = action(
 
 type PendingEntry = { cost?: string; costPerKg?: string };
 
-const normalizeCost = (val: string | undefined): string => {
-  if (val === undefined || val === "" || val.trim() === "") return "0";
-  const num = parseFloat(val);
-  if (isNaN(num) || num < 0) return "0";
-  if (num > 999999.99) return "999999.99";
-  return String(num);
-};
-
-const isEmptyOrZero = (val: string | undefined): boolean => {
-  return val === undefined || val === "" || val.trim() === "" || parseFloat(val) === 0;
-};
+const normalizeCost = normalizeShippingCost;
 
 export default function ShippingRatesPage() {
   const { t } = useI18n();
-  const ratesData = createAsync(() => getShippingRates(), { deferStream: true });
+  const ratesData = createMemo(() => getShippingRates(), { deferStream: true });
   const [searchQuery, setSearchQuery] = createSignal("");
   const [setAllCost, setSetAllCost] = createSignal("");
   const [setAllCostPerKg, setSetAllCostPerKg] = createSignal("");
@@ -73,7 +63,9 @@ export default function ShippingRatesPage() {
   const [pendingCosts, setPendingCosts] = createStore<Record<string, PendingEntry>>({});
 
   const updateRatesAction = useAction(updateShippingRatesAction);
-  const submission = useSubmission(updateShippingRatesAction);
+  const { pending: saving, tryStart, finish } = createMutationGate<{ kind: "all" | "bulk" | "district"; ids: string[] }>();
+  const isSaving = () => saving() !== null;
+  const savingIds = createMemo(() => new Set(saving()?.ids ?? []));
 
   const allDistricts = createMemo(() => ratesData() || []);
 
@@ -103,7 +95,6 @@ export default function ShippingRatesPage() {
     const total = allDistricts().length;
     let configured = 0;
     let freeCount = 0;
-    let costSum = 0;
     for (const item of allDistricts()) {
       const costNum = parseFloat(item.cost);
       const costPerKgNum = parseFloat(item.costPerKg || "0");
@@ -111,78 +102,83 @@ export default function ShippingRatesPage() {
       const hasCostPerKg = !isNaN(costPerKgNum) && costPerKgNum > 0;
       if (hasCost || hasCostPerKg) {
         configured++;
-        if (hasCost) costSum += costNum;
       }
       if (!hasCost && !hasCostPerKg) freeCount++;
     }
-    return { total, configured, freeCount, avg: configured > 0 ? Math.round(costSum / (configured > 0 ? allDistricts().filter((d) => parseFloat(d.cost) > 0).length : 1)) : 0 };
+    return { total, configured, freeCount, avg: averagePositiveBaseCost(allDistricts()) };
   });
 
-  createEffect(() => {
-    const result = submission.result;
-    if (result && result.success === false && result.error) {
-      toaster.error(result.error.message || t("seller.shippingRates.updateFailed"));
+  const runRatesUpdate = async (
+    kind: "all" | "bulk" | "district",
+    input: Parameters<typeof updateRatesAction>[0],
+    onSuccess: () => void,
+  ) => {
+    if (isSaving() || input.rates.length === 0) return;
+    if (!tryStart({ kind, ids: input.rates.map((rate) => rate.districtId) })) return;
+    try {
+      const result = await updateRatesAction(input);
+      if (result?.success === true) {
+        await refreshShippingRateCaches();
+        onSuccess();
+        toaster.success(result.message || t("seller.shippingRates.ratesUpdated"));
+      } else {
+        toaster.error(result?.error?.message || t("seller.shippingRates.updateFailed"));
+      }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("seller.shippingRates.updateFailed"));
+    } finally {
+      finish();
     }
-  });
-
-  createEffect(() => {
-    if (submission.result?.success && !submission.pending) {
-      toaster.success(submission.result.message || t("seller.shippingRates.ratesUpdated"));
-    }
-  });
+  };
 
   const getPending = (districtId: string): PendingEntry => {
     return pendingCosts[districtId] || {};
   };
 
-  const handleSetAll = async () => {
+  const handleSetAll = () => {
+    if (isSaving()) return;
     const cost = setAllCost();
     const costPerKg = setAllCostPerKg();
-    if (isEmptyOrZero(cost) && isEmptyOrZero(costPerKg)) return;
-    const rates = allDistricts().map((item) => ({
-      districtId: item.districtId,
-      cost: normalizeCost(cost || item.cost),
-      costPerKg: normalizeCost(costPerKg),
-    }));
-    await updateRatesAction({ rates, successMessage: t("seller.shippingRates.allUpdated") });
-    setSetAllCost("");
-    setSetAllCostPerKg("");
-    setPendingCosts(produce((prev) => { for (const key of Object.keys(prev)) delete prev[key]; }));
+    if (!hasBulkShippingChanges(cost, costPerKg)) return;
+    const rates = buildBulkShippingRates(allDistricts(), cost, costPerKg);
+    return runRatesUpdate("all", { rates, successMessage: t("seller.shippingRates.allUpdated") }, () => {
+      setSetAllCost("");
+      setSetAllCostPerKg("");
+      setPendingCosts((prev) => { for (const rate of rates) delete prev[rate.districtId]; });
+    });
   };
 
-  const handleBulkUpdate = async () => {
+  const handleBulkUpdate = () => {
+    if (isSaving()) return;
     const cost = bulkCost();
     const costPerKg = bulkCostPerKg();
-    if ((isEmptyOrZero(cost) && isEmptyOrZero(costPerKg)) || selectedIds().size === 0) return;
-    const rates = Array.from(selectedIds()).map((id) => {
-      const district = allDistricts().find((d) => d.districtId === id);
-      return {
-        districtId: id,
-        cost: normalizeCost(isEmptyOrZero(cost) ? district?.cost || "0" : cost),
-        costPerKg: normalizeCost(costPerKg),
-      };
+    if (!hasBulkShippingChanges(cost, costPerKg) || selectedIds().size === 0) return;
+    const rates = buildBulkShippingRates(allDistricts().filter(district => selectedIds().has(district.districtId)), cost, costPerKg);
+    return runRatesUpdate("bulk", { rates, successMessage: t("seller.shippingRates.bulkUpdated", { count: rates.length }) }, () => {
+      setSelectedIds(new Set<string>());
+      setBulkCost("");
+      setBulkCostPerKg("");
+      setPendingCosts((prev) => { for (const rate of rates) delete prev[rate.districtId]; });
     });
-    await updateRatesAction({ rates, successMessage: t("seller.shippingRates.bulkUpdated", { count: rates.length }) });
-    setSelectedIds(new Set<string>());
-    setBulkCost("");
-    setBulkCostPerKg("");
-    setPendingCosts(produce((prev) => { for (const key of Object.keys(prev)) delete prev[key]; }));
   };
 
-  const handleSave = async (districtId: string) => {
+  const handleSave = (districtId: string) => {
+    if (isSaving()) return;
     const pending = getPending(districtId);
     if (pending.cost === undefined && pending.costPerKg === undefined) return;
     const district = allDistricts().find((d) => d.districtId === districtId);
     const cost = pending.cost !== undefined ? normalizeCost(pending.cost) : normalizeCost(district?.cost);
     const costPerKg = pending.costPerKg !== undefined ? normalizeCost(pending.costPerKg) : normalizeCost(district?.costPerKg);
-    await updateRatesAction({
+    return runRatesUpdate("district", {
       rates: [{ districtId, cost, costPerKg }],
       successMessage: t("seller.shippingRates.rateUpdated"),
+    }, () => {
+      setPendingCosts((prev) => { delete prev[districtId]; });
     });
-    setPendingCosts(produce((prev) => { delete prev[districtId]; }));
   };
 
   const handleBlur = (districtId: string) => {
+    if (isSaving()) return;
     const pending = getPending(districtId);
     if (pending.cost === undefined && pending.costPerKg === undefined) return;
     const district = allDistricts().find((d) => d.districtId === districtId);
@@ -193,18 +189,20 @@ export default function ShippingRatesPage() {
     const costChanged = pending.cost !== undefined && normalizedPendingCost !== normalizedDistrictCost;
     const costPerKgChanged = pending.costPerKg !== undefined && normalizedPendingCostPerKg !== normalizedDistrictCostPerKg;
     if (!costChanged && !costPerKgChanged) {
-      setPendingCosts(produce((prev) => { delete prev[districtId]; }));
+      setPendingCosts((prev) => { delete prev[districtId]; });
       return;
     }
     handleSave(districtId);
   };
 
   const handleCostChange = (districtId: string, val: string) => {
-    setPendingCosts(districtId, (prev) => ({ ...prev, cost: val }));
+    if (isSaving()) return;
+    setPendingCosts((draft) => { draft[districtId] = { ...draft[districtId], cost: val }; });
   };
 
   const handleCostPerKgChange = (districtId: string, val: string) => {
-    setPendingCosts(districtId, (prev) => ({ ...prev, costPerKg: val }));
+    if (isSaving()) return;
+    setPendingCosts((draft) => { draft[districtId] = { ...draft[districtId], costPerKg: val }; });
   };
 
   return (
@@ -231,27 +229,27 @@ export default function ShippingRatesPage() {
             </div>
           </div>
 
-          <Suspense fallback={
+          <Loading fallback={
             <div class="space-y-4">
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {Array.from({ length: 4 }).map(() => (
-                  <div class="h-20 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
-                ))}
+                <For each={Array.from({ length: 4 })} keyed={false}>
+                  {() => (
+                    <div class="h-20 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
+                  )}
+                </For>
               </div>
               <div class="h-24 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
               <div class="h-20 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
               <div class="space-y-4">
-                {Array.from({ length: 3 }).map(() => (
-                  <div class="h-48 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
-                ))}
+                <For each={Array.from({ length: 3 })} keyed={false}>
+                  {() => (
+                    <div class="h-48 bg-white dark:bg-forest-800 rounded-2xl animate-pulse" />
+                  )}
+                </For>
               </div>
             </div>
           }>
-            {(() => {
-              const districts = ratesData();
-              if (!districts) return null;
-
-              return (
+            <Show when={ratesData()}>
                 <>
                   <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <StatCard icon={GlobeAltIcon} label={t("seller.shippingRates.totalDistricts")} value={stats().total} color="forest" />
@@ -271,6 +269,7 @@ export default function ShippingRatesPage() {
                             <CurrencyInput
                               placeholder={t("seller.shippingRates.placeholder")}
                               value={setAllCost()}
+                              disabled={isSaving()}
                               onInput={(e) => setSetAllCost(e.currentTarget.value)}
                             />
                           </div>
@@ -278,15 +277,16 @@ export default function ShippingRatesPage() {
                             <CurrencyInput
                               placeholder={t("seller.shippingRates.costPerKg")}
                               value={setAllCostPerKg()}
+                              disabled={isSaving()}
                               onInput={(e) => setSetAllCostPerKg(e.currentTarget.value)}
                             />
                           </div>
                           <button
                             onClick={handleSetAll}
-                            disabled={isEmptyOrZero(setAllCost()) && isEmptyOrZero(setAllCostPerKg()) || submission.pending}
+                            disabled={!hasBulkShippingChanges(setAllCost(), setAllCostPerKg()) || isSaving()}
                             class="px-5 py-2.5 rounded-xl bg-terracotta-600 hover:bg-terracotta-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors flex items-center gap-2 whitespace-nowrap"
                           >
-                            {submission.pending && (!isEmptyOrZero(setAllCost()) || !isEmptyOrZero(setAllCostPerKg())) ? (
+                            {saving()?.kind === "all" ? (
                               <SpinnerIcon class="animate-spin h-4 w-4" />
                             ) : null}
                             {t("seller.shippingRates.applyAll")}
@@ -326,7 +326,8 @@ export default function ShippingRatesPage() {
                             districts={group.districts}
                             pendingCosts={pendingCosts}
                             selectedIds={selectedIds}
-                            isSaving={submission.pending || false}
+                            isSaving={isSaving()}
+                            savingIds={savingIds()}
                             onToggleSelect={(id) =>
                               setSelectedIds((prev) => {
                                 const next = new Set(prev);
@@ -356,6 +357,7 @@ export default function ShippingRatesPage() {
                             <CurrencyInput
                               placeholder={t("seller.shippingRates.bulkPlaceholder")}
                               value={bulkCost()}
+                              disabled={isSaving()}
                               onInput={(e) => setBulkCost(e.currentTarget.value)}
                             />
                           </div>
@@ -363,21 +365,23 @@ export default function ShippingRatesPage() {
                             <CurrencyInput
                               placeholder={t("seller.shippingRates.costPerKg")}
                               value={bulkCostPerKg()}
+                              disabled={isSaving()}
                               onInput={(e) => setBulkCostPerKg(e.currentTarget.value)}
                             />
                           </div>
                           <button
                             onClick={handleBulkUpdate}
-                            disabled={isEmptyOrZero(bulkCost()) && isEmptyOrZero(bulkCostPerKg()) || submission.pending}
+                            disabled={!hasBulkShippingChanges(bulkCost(), bulkCostPerKg()) || isSaving()}
                             class="px-5 py-2 rounded-lg bg-forest-600 hover:bg-forest-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors whitespace-nowrap flex items-center gap-2"
                           >
-                            {submission.pending ? (
+                            {saving()?.kind === "bulk" ? (
                               <SpinnerIcon class="animate-spin h-4 w-4" />
                             ) : null}
                             {t("seller.shippingRates.applySelected", { count: selectedIds().size })}
                           </button>
                           <button
-                            onClick={() => { setSelectedIds(new Set<string>()); setBulkCost(""); setBulkCostPerKg(""); }}
+                            disabled={isSaving()}
+                            onClick={() => { if (!isSaving()) { setSelectedIds(new Set<string>()); setBulkCost(""); setBulkCostPerKg(""); } }}
                             class="px-4 py-2 rounded-lg border border-gray-300 dark:border-forest-600 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-forest-700 text-sm font-medium transition-colors whitespace-nowrap"
                           >
                             {t("seller.shippingRates.clear")}
@@ -387,9 +391,8 @@ export default function ShippingRatesPage() {
                     </div>
                   </Show>
                 </>
-              );
-            })()}
-          </Suspense>
+            </Show>
+          </Loading>
         </div>
       </div>
     </SafeErrorBoundary>

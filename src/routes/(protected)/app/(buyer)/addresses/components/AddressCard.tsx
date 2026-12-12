@@ -1,11 +1,12 @@
 import { Component } from "solid-js";
-import { A } from "@solidjs/router";
+
 import { useI18n } from "~/i18n";
 import { MapPinIcon, BankIcon, PencilIcon, TrashIcon, CheckIcon } from "~/components/icons";
 import type { Address } from "~/lib/api/types/address.types";
 
 export interface AddressCardProps {
     address: Address;
+    isMutating?: boolean;
     onDelete: (id: string) => void;
     onSetDefault: (id: string) => void;
 }
@@ -30,11 +31,9 @@ const AddressCard: Component<AddressCardProps> = (props) => {
                         </div>
                     )}
                     <span
-                        class={`px-3 py-1 text-xs font-semibold rounded-full ${
-                            isShipping()
+                        class={["px-3 py-1 text-xs font-semibold rounded-full", isShipping()
                                 ? "bg-forest-100 dark:bg-forest-900/40 text-forest-800 dark:text-forest-300"
-                                : "bg-sage-100 dark:bg-sage-900/40 text-sage-800 dark:text-sage-300"
-                        }`}
+                                : "bg-sage-100 dark:bg-sage-900/40 text-sage-800 dark:text-sage-300"]}
                     >
                         {isShipping()
                             ? t("buyer.addresses.types.shipping")
@@ -82,26 +81,28 @@ const AddressCard: Component<AddressCardProps> = (props) => {
 
             {/* Actions */}
             <div class="flex items-center gap-2 pt-4 border-t border-gray-100 dark:border-gray-700">
-                <A
+                <a
                     href={`/app/addresses/${props.address.id}/edit`}
                     class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                 >
                     <PencilIcon class="w-4 h-4" />
                     {t("common.edit")}
-                </A>
+                </a>
 
                 {!props.address.isDefault && (
                     <button
+                        disabled={props.isMutating}
                         onClick={() => props.onSetDefault(props.address.id)}
-                        class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {t("buyer.addresses.setDefault")}
                     </button>
                 )}
 
                 <button
+                    disabled={props.isMutating}
                     onClick={() => props.onDelete(props.address.id)}
-                    class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors ml-auto"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     <TrashIcon class="w-4 h-4" />
                     {t("common.delete")}

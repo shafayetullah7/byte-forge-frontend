@@ -1,11 +1,10 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
 import type {
   PublicShopCampaign,
   PublicShopCampaignHighlights,
 } from "~/lib/types/public/shops.types";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 const STATUS_STYLES: Record<string, string> = {
@@ -66,7 +65,7 @@ export const ShopCampaignHistory: Component<{
         <For each={props.campaigns}>
           {(campaign) => (
             <article class="rounded-2xl border border-cream-200 dark:border-forest-700 bg-white dark:bg-forest-800 overflow-hidden">
-              <A href={`/shops/${props.shopSlug}/campaigns/${campaign.slug}`} class="block">
+              <a href={`/shops/${props.shopSlug}/campaigns/${campaign.slug}`} class="block">
                 <div class="h-32 overflow-hidden">
                   <img src={cloudinaryUrl(campaign.bannerUrl, "card")} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
                 </div>
@@ -94,7 +93,7 @@ export const ShopCampaignHistory: Component<{
                     </p>
                   </Show>
                 </div>
-              </A>
+              </a>
             </article>
           )}
         </For>

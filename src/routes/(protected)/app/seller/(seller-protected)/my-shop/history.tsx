@@ -1,5 +1,4 @@
-import { createAsync } from "@solidjs/router";
-import { For, Suspense } from "solid-js";
+import { For, Loading , createMemo } from "solid-js";
 import Card from "~/components/ui/Card";
 import Badge from "~/components/ui/Badge";
 import { sellerShopApi } from "~/lib/api/endpoints/seller/shop-detail.api";
@@ -43,7 +42,7 @@ const statusColors: Record<string, "default" | "forest" | "sage" | "terracotta" 
 
 export default function VerificationHistoryPage() {
   const { t, locale } = useI18n();
-  const shopData = createAsync(() => sellerShopApi.getMyShop(), { deferStream: true });
+  const shopData = createMemo(() => sellerShopApi.getMyShop(), { deferStream: true });
   const history = mockHistory;
 
   const actionLabel = (action: string) => {
@@ -78,7 +77,7 @@ export default function VerificationHistoryPage() {
             </p>
           </div>
 
-          <Suspense fallback={<div class="h-96 bg-cream-100 dark:bg-forest-800 animate-pulse rounded-2xl" />}>
+          <Loading fallback={<div class="h-96 bg-cream-100 dark:bg-forest-800 animate-pulse rounded-2xl" />}>
             <div class="space-y-6">
               <Card title={t("seller.shop.historyPage.currentStatusTitle")}>
                 <div class="flex items-center justify-between">
@@ -104,13 +103,11 @@ export default function VerificationHistoryPage() {
                       <div class="flex gap-4">
                         <div class="flex flex-col items-center">
                           <div
-                            class={`w-3 h-3 rounded-full ${
-                              item.newStatus === "APPROVED" || item.newStatus === "ACTIVE"
+                            class={["w-3 h-3 rounded-full", item.newStatus === "APPROVED" || item.newStatus === "ACTIVE"
                                 ? "bg-green-500"
                                 : item.newStatus === "REJECTED" || item.newStatus === "SUSPENDED"
                                   ? "bg-red-500"
-                                  : "bg-yellow-500"
-                            }`}
+                                  : "bg-yellow-500"]}
                           />
                           {index() < history.length - 1 && (
                             <div class="w-px h-full bg-gray-200 dark:bg-forest-700 mt-2" />
@@ -155,7 +152,7 @@ export default function VerificationHistoryPage() {
                 </div>
               )}
             </div>
-          </Suspense>
+          </Loading>
         </div>
       </div>
     </SafeErrorBoundary>

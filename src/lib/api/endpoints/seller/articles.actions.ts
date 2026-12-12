@@ -7,21 +7,15 @@ import {
   updateSellerArticle,
 } from "./articles.api";
 import type { CreateArticlePayload, UpdateArticlePayload } from "../../types/seller/articles.types";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type ArticleMutationResult =
   | { success: true; id?: string }
   | { success: false; error: { message: string; statusCode?: number } };
 
 function mutationError(error: unknown): ArticleMutationResult {
-  const apiError = error as ApiError;
-  return {
-    success: false,
-    error: {
-      statusCode: apiError.statusCode,
-      message: apiError.response?.message ?? apiError.message,
-    },
-  };
+  const { statusCode, message } = normalizeApiError(error, "Article operation failed");
+  return { success: false, error: { statusCode, message } };
 }
 
 export const createArticleAction = action(

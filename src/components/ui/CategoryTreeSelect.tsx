@@ -1,4 +1,5 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { buildCategoryTree, flattenCategoryTree } from "~/lib/plants/catalog-reference-data";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { ChevronDownIcon, CheckIcon, FolderIcon } from "~/components/icons";
 import type { CategoryTree } from "~/lib/api/endpoints/public/categories.api";
 import {
@@ -22,43 +23,6 @@ export interface CategoryTreeSelectProps {
   size?: FieldSize;
 }
 
-interface FlatNode {
-  id: string;
-  name: string;
-  level: number;
-}
-
-function buildTree(flat: CategoryTree[]): CategoryTree[] {
-  const map = new Map<string, CategoryTree>();
-  const roots: CategoryTree[] = [];
-
-  for (const item of flat) {
-    map.set(item.id, { ...item, children: item.children ?? [] });
-  }
-  for (const item of flat) {
-    const node = map.get(item.id)!;
-    if (item.parentId && map.has(item.parentId)) {
-      const parent = map.get(item.parentId)!;
-      if (!parent.children) parent.children = [];
-      parent.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  return roots;
-}
-
-function flattenTree(nodes: CategoryTree[], level = 0): FlatNode[] {
-  let result: FlatNode[] = [];
-  for (const node of nodes) {
-    result.push({ id: node.id, name: node.name, level });
-    if (node.children && node.children.length > 0) {
-      result = [...result, ...flattenTree(node.children, level + 1)];
-    }
-  }
-  return result;
-}
-
 function getIconColor(level: number): string {
   if (level === 0) return "text-forest-600 dark:text-forest-400";
   if (level === 1) return "text-amber-500 dark:text-amber-400";
@@ -73,8 +37,8 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
     const cats = props.categories;
     if (!cats || cats.length === 0) return [];
     const hasNestedChildren = cats.some((c) => c.children && c.children.length > 0);
-    const tree = hasNestedChildren ? cats : buildTree(cats);
-    return flattenTree(tree);
+    const tree = hasNestedChildren ? cats : buildCategoryTree(cats);
+    return flattenCategoryTree(tree).map(({ id, name, level }) => ({ id, name, level }));
   });
 
   const filteredNodes = createMemo(() => {
@@ -88,10 +52,11 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
   );
 
   const displayLabel = createMemo(() =>
-    selectedNode() ? selectedNode()!.name : (props.placeholder || "Select a category")
+    selectedNode()?.name ?? (props.placeholder || "Select a category")
   );
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-category-tree-select]")) setIsOpen(false);
@@ -103,7 +68,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
   const size = () => props.size ?? "md";
 
   return (
-    <div data-category-tree-select class={`w-full relative ${props.class || ""}`}>
+    <div data-category-tree-select class={["w-full relative", props.class || ""]}>
       <Show when={props.label}>
         <label class={fieldLabelClass(size())}>
           {props.label}
@@ -124,18 +89,14 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
         })}
       >
         <span
-          class={`text-sm truncate ${
-            selectedNode()
+          class={["text-sm truncate", selectedNode()
               ? "text-gray-900 dark:text-gray-100 font-medium"
-              : "text-gray-400 dark:text-gray-500"
-          }`}
+              : "text-gray-400 dark:text-gray-500"]}
         >
           {displayLabel()}
         </span>
         <ChevronDownIcon
-          class={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${
-            isOpen() ? "rotate-180" : ""
-          }`}
+          class={["w-4 h-4 text-gray-400 flex-shrink-0 transition-transform", isOpen() ? "rotate-180" : ""]}
         />
       </button>
 
@@ -168,7 +129,7 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
                 >
                   <For each={filteredNodes()}>
                     {(node) => {
-                      const isSelected = props.value === node.id;
+                      const isSelected = () => props.value === node.id;
                       return (
                         <button
                           type="button"
@@ -177,16 +138,14 @@ export function CategoryTreeSelect(props: CategoryTreeSelectProps) {
                             setIsOpen(false);
                             setSearchQuery("");
                           }}
-                          class={`w-full flex items-center gap-2 py-2 text-sm text-left transition-colors ${
-                            isSelected
+                          class={["w-full flex items-center gap-2 py-2 text-sm text-left transition-colors", isSelected()
                               ? "bg-forest-50 dark:bg-forest-900/40 text-forest-800 dark:text-forest-200"
-                              : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-forest-700"
-                          }`}
+                              : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-forest-700"]}
                         >
                           <div style={{ width: `${node.level * 16}px` }} class="flex-shrink-0" />
-                          <FolderIcon class={`w-3.5 h-3.5 flex-shrink-0 ${getIconColor(node.level)}`} />
+                          <FolderIcon class={["w-3.5 h-3.5 flex-shrink-0", getIconColor(node.level)]} />
                           <span class="flex-1 truncate">{node.name}</span>
-                          <Show when={isSelected}>
+                          <Show when={isSelected()}>
                             <CheckIcon class="w-4 h-4 text-forest-600 dark:text-forest-400 flex-shrink-0" />
                           </Show>
                         </button>

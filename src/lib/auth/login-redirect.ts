@@ -1,15 +1,6 @@
-import { redirect } from "@solidjs/router";
-import { getRequestEvent } from "solid-js/web";
+import { redirect, getRequestEvent } from "@solidjs/web";
 import { config } from "~/lib/config";
-import { appendReturnToQuery, parseReturnToParam } from "./return-to";
-
-const BLOCKED_RETURN_PATHS = ["/login"] as const;
-
-function isBlockedReturnPath(pathname: string): boolean {
-  return BLOCKED_RETURN_PATHS.some(
-    (blocked) => pathname === blocked || pathname.startsWith(`${blocked}/`),
-  );
-}
+import { appendReturnToQuery, parseReturnToParam, isBlockedReturnPath } from "./return-to";
 
 /**
  * OIDC login start URL (API-owned). Top-level GET only — use with `<a href>` or

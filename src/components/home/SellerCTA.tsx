@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+import { For } from "solid-js";
 import { ShopIcon, TrendingUpIcon, CheckIcon } from "~/components/icons";
 import { LinkButton } from "~/components/ui";
 import { config } from "~/lib/config";
@@ -37,14 +37,16 @@ export function SellerCTA() {
             </p>
 
             <div class="space-y-4 mb-10">
-              {benefitKeys.map((key) => (
-                <div class="flex items-start gap-3">
-                  <div class="w-6 h-6 rounded-full bg-sage-100 dark:bg-sage-800 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <CheckIcon class="w-4 h-4 text-sage-600 dark:text-sage-400" />
+              <For each={benefitKeys}>
+                {(key) => (
+                  <div class="flex items-start gap-3">
+                    <div class="w-6 h-6 rounded-full bg-sage-100 dark:bg-sage-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <CheckIcon class="w-4 h-4 text-sage-600 dark:text-sage-400" />
+                    </div>
+                    <span class="body-base text-gray-700 dark:text-gray-300">{t(key)}</span>
                   </div>
-                  <span class="body-base text-gray-700 dark:text-gray-300">{t(key)}</span>
-                </div>
-              ))}
+                )}
+              </For>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-4">
@@ -52,12 +54,12 @@ export function SellerCTA() {
                 <ShopIcon class="w-5 h-5 mr-2" />
                 {t("landing.sellerCTA.startSelling")}
               </LinkButton>
-              <A
+              <a
                 href="/help"
                 class="inline-flex items-center justify-center px-8 py-3.5 border-2 border-forest-600 dark:border-forest-400 text-forest-700 dark:text-forest-300 rounded-12 font-semibold body-base hover:bg-forest-50 dark:hover:bg-forest-800/50 transition-standard"
               >
                 {t("landing.sellerCTA.learnMore")}
-              </A>
+              </a>
             </div>
           </div>
 
@@ -90,9 +92,11 @@ export function SellerCTA() {
               </div>
 
               <div class="absolute top-6 right-6 grid grid-cols-3 gap-2 opacity-20">
-                {Array.from({ length: 9 }).map(() => (
-                  <div class="w-2 h-2 rounded-full bg-white" />
-                ))}
+                <For each={Array.from({ length: 9 })} keyed={false}>
+                  {() => (
+                    <div class="w-2 h-2 rounded-full bg-white" />
+                  )}
+                </For>
               </div>
             </div>
           </div>

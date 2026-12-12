@@ -169,7 +169,7 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 .dark body {
   background-color: var(--color-forest-950);

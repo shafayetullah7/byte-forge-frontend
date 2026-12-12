@@ -1,5 +1,4 @@
-import { Show, For } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Show, For, createMemo } from "solid-js";
 import { LinkButton } from "~/components/ui";
 import { useI18n } from "~/i18n";
 import {
@@ -8,11 +7,11 @@ import {
   homeSectionAttrs,
 } from "~/lib/analytics/home-analytics";
 import { listFeaturedPlants } from "~/lib/public-plants/public-plant.service";
-import { PlantCard } from "~/routes/(app)/plants/plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 
 export function FeaturedListings() {
   const { t } = useI18n();
-  const plants = createAsync(() => listFeaturedPlants(), { deferStream: true });
+  const plants = createMemo(() => listFeaturedPlants(), { deferStream: true });
 
   const headingId = "featured-listings-heading";
 

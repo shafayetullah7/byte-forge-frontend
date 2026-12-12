@@ -1,6 +1,5 @@
-import { Show } from "solid-js";
-import { A } from "@solidjs/router";
-import { createAsync } from "@solidjs/router";
+import { Show, createMemo } from "solid-js";
+
 import { useI18n } from "~/i18n";
 import { getSellerSubscription } from "~/lib/api/endpoints/seller/subscription.api";
 import { getShopStatus } from "~/lib/context/shop-context";
@@ -9,8 +8,8 @@ import { SELLER_SUBSCRIPTION_PATH } from "~/lib/subscription/subscription-gate-u
 
 export function SubscriptionDashboardBanner() {
   const { t } = useI18n();
-  const shopStatus = createAsync(() => getShopStatus(), { deferStream: true });
-  const subscription = createAsync(() => getSellerSubscription(), { deferStream: true });
+  const shopStatus = createMemo(() => getShopStatus(), { deferStream: true });
+  const subscription = createMemo(() => getSellerSubscription(), { deferStream: true });
 
   const shouldShow = () => {
     const shop = shopStatus();
@@ -31,12 +30,12 @@ export function SubscriptionDashboardBanner() {
             {t("seller.subscription.dashboardBanner.body")}
           </p>
         </div>
-        <A
+        <a
           href={SELLER_SUBSCRIPTION_PATH}
           class="inline-flex items-center justify-center rounded-lg bg-forest-700 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800 transition-standard"
         >
           {t("seller.subscription.dashboardBanner.cta")}
-        </A>
+        </a>
       </div>
     </Show>
   );

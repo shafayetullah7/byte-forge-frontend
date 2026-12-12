@@ -1,16 +1,14 @@
 export const STRIPE_CHECKOUT_PENDING_KEY = "bf-stripe-checkout-pending";
 
+// Storage can be blocked by browser privacy settings; this is only a UX hint.
 export function markStripeCheckoutPending() {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.setItem(STRIPE_CHECKOUT_PENDING_KEY, "1");
+  try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem(STRIPE_CHECKOUT_PENDING_KEY, "1"); } catch { /* storage unavailable */ }
 }
 
 export function clearStripeCheckoutPending() {
-  if (typeof sessionStorage === "undefined") return;
-  sessionStorage.removeItem(STRIPE_CHECKOUT_PENDING_KEY);
+  try { if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(STRIPE_CHECKOUT_PENDING_KEY); } catch { /* storage unavailable */ }
 }
 
 export function isStripeCheckoutPending(): boolean {
-  if (typeof sessionStorage === "undefined") return false;
-  return sessionStorage.getItem(STRIPE_CHECKOUT_PENDING_KEY) === "1";
+  try { return typeof sessionStorage !== "undefined" && sessionStorage.getItem(STRIPE_CHECKOUT_PENDING_KEY) === "1"; } catch { return false; }
 }

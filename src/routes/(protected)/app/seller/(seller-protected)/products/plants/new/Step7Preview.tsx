@@ -1,7 +1,8 @@
+import type { JSX } from "@solidjs/web";
 import { Show, For } from "solid-js";
 import type { SelectOption } from "~/components/ui/Select";
 import { labelFromOptions } from "~/lib/utils/select-options";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import type { VariantStore } from "./Step4Variants";
 import type { CareGuideSection } from "~/lib/types/plant-form";
 import type { Translator } from "~/i18n";
@@ -13,7 +14,7 @@ interface TagInfo {
 
 interface PreviewSectionProps {
   title: string;
-  children: any;
+  children: JSX.Element;
 }
 
 function PreviewSection(props: PreviewSectionProps) {
@@ -31,7 +32,7 @@ function PreviewSection(props: PreviewSectionProps) {
   );
 }
 
-function PreviewRow(props: { label: string; value?: string | null; children?: any }) {
+function PreviewRow(props: { label: string; value?: string | null; children?: JSX.Element }) {
   return (
     <div class="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-2 border-b border-cream-100 dark:border-forest-700/50 last:border-b-0">
       <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 sm:w-40 sm:flex-shrink-0">
@@ -163,15 +164,17 @@ export function Step7Preview(props: {
 
       {/* Thumbnail */}
       <Show when={props.thumbnailPreview}>
+        {(thumbnail) => (
         <div class="flex justify-center">
           <div class="w-48 h-48 rounded-xl overflow-hidden border-2 border-cream-200 dark:border-forest-600 shadow-sm">
             <img
-              src={props.thumbnailPreview!}
+              src={thumbnail()}
               alt={props.t("seller.products.newPlant.thumbnailAltPreview")}
               class="w-full h-full object-cover"
             />
           </div>
         </div>
+        )}
       </Show>
 
       {/* Product Identity */}

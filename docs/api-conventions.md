@@ -22,15 +22,18 @@
 
 ## Read vs Write
 - Reads:
-  - `query(...)` + `createAsync(...)`
+  - `query(...)` + Solid 2 async `createMemo(...)`
 - Writes:
   - `action(...)` + `useAction/useSubmission`
-- Do not perform state-changing requests in read queries.
+- Do not perform state-changing requests in read queries. Read-only POST quotes are permitted when the backend contract requires them.
+- Refresh dependent query families on the client after a confirmed mutation. Use the base `.key` for all parameter variants and `.keyFor(...)` for an exact entry. Use `refreshQueryKeys` for grouped refreshes; a read failure must not recast an acknowledged write as failed.
+- Discard the client query cache after acknowledged local logout; federated logout performs a full document navigation. Do not claim cross-tab isolation without integration tests.
 
 ## Response Handling
 - Respect `unwrapData` behavior where endpoints return envelope + meta.
 - Map API error responses through `ApiError`.
-- Keep endpoint signatures typed and stable.
+- Keep endpoint signatures typed and stable. Parse untrusted responses with endpoint-specific Zod schemas for critical data; use the shared `normalizeApiError` for action failures, preserving redirect control flow.
+- Verify backend behavior against `byte-forge-backend/dev`, not historical feature branches.
 
 ## Auth and 401 Handling
 - Honor `strict` behavior and optional auth error hooks from fetcher options.

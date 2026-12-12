@@ -1,5 +1,7 @@
-import { Show, Suspense, type Component } from "solid-js";
-import { createAsync } from "@solidjs/router";
+import { Show, Loading, type Component, createMemo, createSignal, createEffect, isPending } from "solid-js";
+
+import { useI18n } from "~/i18n";
+import { validStorefrontPage } from "~/lib/public-shops/storefront-contract";
 import { getShopReviews } from "~/lib/public-shops/public-shop.service";
 import { ShopReviewsPreview } from "./ShopReviewsPreview";
 
@@ -20,17 +22,32 @@ const ShopReviewsTabContent: Component<{
     verifiedPurchase: string;
   };
 }> = (props) => {
-  const reviews = createAsync(() => getShopReviews(props.slug));
+  const { t } = useI18n();
+  const [page, setPage] = createSignal(1);
+  createEffect(() => props.slug, () => { setPage(1); });
+  const reviews = createMemo(() => getShopReviews(props.slug, { page: page(), limit: 10 }));
+  createEffect(() => isPending(reviews) ? undefined : reviews()?.meta, (meta) => {
+    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
+  });
 
   return (
     <Show when={reviews()}>
       {(data) => (
+        <div class="space-y-6">
         <ShopReviewsPreview
           summary={data().summary}
           reviews={data().reviews}
           showAll
           labels={props.labels}
         />
+        <Show when={data().meta.pages > 1}>
+          <nav class="flex items-center justify-center gap-4" aria-label={props.labels.reviews}>
+            <button type="button" class="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={isPending(reviews) || page() <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>{t("common.previous")}</button>
+            <span>{page()} / {data().meta.pages}</span>
+            <button type="button" class="rounded-lg border px-3 py-2 disabled:opacity-50" disabled={isPending(reviews) || page() >= data().meta.pages} onClick={() => setPage(p => p + 1)}>{t("common.next")}</button>
+          </nav>
+        </Show>
+        </div>
       )}
     </Show>
   );
@@ -43,7 +60,7 @@ export const ShopReviewsTab: Component<{
     verifiedPurchase: string;
   };
 }> = (props) => (
-  <Suspense fallback={<ReviewsTabLoading />}>
+  <Loading fallback={<ReviewsTabLoading />}>
     <ShopReviewsTabContent slug={props.slug} labels={props.labels} />
-  </Suspense>
+  </Loading>
 );

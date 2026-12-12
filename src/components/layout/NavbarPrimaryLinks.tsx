@@ -1,4 +1,4 @@
-import { A } from "@solidjs/router";
+import { useLocation } from "@solidjs/router";
 import { For, Show, createMemo } from "solid-js";
 import { useI18n } from "~/i18n";
 import { config } from "~/lib/config";
@@ -18,6 +18,12 @@ export interface NavbarPrimaryLinksProps {
 
 export function NavbarPrimaryLinks(props: NavbarPrimaryLinksProps) {
   const { t } = useI18n();
+  const location = useLocation();
+  const active = (href: string, end = false) => {
+    const path = location.pathname.replace(/\/+$/, "") || "/";
+    const target = href.replace(/\/+$/, "") || "/";
+    return path === target || (!end && target !== "/" && path.startsWith(target + "/"));
+  };
   const isDesktop = () => props.variant === "desktop";
 
   const primaryLinks = createMemo(() =>
@@ -27,15 +33,14 @@ export function NavbarPrimaryLinks(props: NavbarPrimaryLinksProps) {
   );
 
   const mobileLink = (link: { href: string; end?: boolean }, labelKey: string) => (
-    <A
+    <a
       href={link.href}
-      class={NAV_MOBILE_LINK_CLASS}
-      activeClass={NAV_MOBILE_ACTIVE_CLASS}
-      onClick={props.onLinkClick}
-      end={link.end}
+      class={[NAV_MOBILE_LINK_CLASS, active(link.href, link.end) ? NAV_MOBILE_ACTIVE_CLASS : ""]}
+      aria-current={active(link.href, link.end) ? "page" : undefined}
+      onClick={() => props.onLinkClick?.()}
     >
       {t(labelKey)}
-    </A>
+    </a>
   );
 
   return (
@@ -47,16 +52,14 @@ export function NavbarPrimaryLinks(props: NavbarPrimaryLinksProps) {
       </Show>
       <For each={primaryLinks()}>
         {(link) => (
-          <A
+          <a
             href={link.href}
-            class={isDesktop() ? NAV_DESKTOP_LINK_CLASS : NAV_MOBILE_LINK_CLASS}
-            activeClass={
-              isDesktop() ? NAV_DESKTOP_ACTIVE_CLASS : NAV_MOBILE_ACTIVE_CLASS
-            }
-            onClick={isDesktop() ? undefined : props.onLinkClick}
+            class={[isDesktop() ? NAV_DESKTOP_LINK_CLASS : NAV_MOBILE_LINK_CLASS, active(link.href) ? (isDesktop() ? NAV_DESKTOP_ACTIVE_CLASS : NAV_MOBILE_ACTIVE_CLASS) : ""]}
+            aria-current={active(link.href) ? "page" : undefined}
+            onClick={() => { if (!isDesktop()) props.onLinkClick?.(); }}
           >
             {t(link.labelKey)}
-          </A>
+          </a>
         )}
       </For>
     </>

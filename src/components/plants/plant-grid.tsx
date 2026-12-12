@@ -3,7 +3,7 @@ import { useI18n } from "~/i18n";
 import type { PublicPlantListItem } from "~/lib/api/types/public/plants.types";
 import { LeafIcon } from "~/components/icons";
 import { Button } from "~/components/ui";
-import { PlantCard } from "../../routes/(app)/plants/plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 
 export function PlantGrid(props: {
   plants: () => PublicPlantListItem[];
@@ -63,8 +63,8 @@ function EmptyState(props: { loading?: boolean; filters?: boolean; onClearFilter
             ? t("public.plants.grid.noPlantsFilters")
             : t("public.plants.grid.noPlantsEmpty")}
       </p>
-      <Show when={props.filters}>
-        <Button onClick={props.onClearFilters!} variant="secondary">
+      <Show when={props.filters && props.onClearFilters}>
+        <Button onClick={() => props.onClearFilters?.()} variant="secondary">
           {t("public.plants.grid.clearAllFilters")}
         </Button>
       </Show>

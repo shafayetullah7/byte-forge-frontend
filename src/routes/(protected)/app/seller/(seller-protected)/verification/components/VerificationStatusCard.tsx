@@ -84,7 +84,7 @@ export function VerificationStatusCard(props: VerificationStatusCardProps) {
     return (
         <Card>
             {/* No Verification Record Yet */}
-            <Show when={props.status !== null} fallback={
+            <Show when={props.status} fallback={
                 <div class="text-center py-6">
                     <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center shadow-lg shadow-sage-500/30">
                         <ShieldCheckIcon class="w-8 h-8 text-white" />
@@ -130,50 +130,54 @@ export function VerificationStatusCard(props: VerificationStatusCardProps) {
                     )}
                 </div>
             }>
-                {/* Has verification record - show status */}
+                {(status) => (
                 <div class="space-y-4">
                     {/* Status Header */}
                     <div class="flex items-start gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
                         {/* Status Icon */}
-                        <div class={`w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 ${getIconBackground(props.status!)}`}>
-                            {getStatusIcon(props.status!)}
+                        <div class={["w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0", getIconBackground(status())]}>
+                            {getStatusIcon(status())}
                         </div>
 
                         {/* Status Info */}
                         <div class="flex-1 pt-1">
                             <div class="flex items-center gap-2 mb-2">
                                 <h3 class="text-xl font-bold text-gray-900 dark:text-gray-100">
-                                    {getStatusLabel(props.status!)}
+                                    {getStatusLabel(status())}
                                 </h3>
-                                <Badge variant={statusColors[props.status!]}>
+                                <Badge variant={statusColors[status()]}>
                                     {props.status}
                                 </Badge>
                             </div>
 
                             {/* Submitted Date */}
                             <Show when={props.createdAt}>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                                    <CalendarIcon class="w-4 h-4" />
-                                    Submitted: {props.createdAt!.toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'long',
-                                        day: 'numeric',
-                                    })}
-                                </p>
+                              {(createdAt) => (
+                                  <p class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                                      <CalendarIcon class="w-4 h-4" />
+                                      Submitted: {createdAt().toLocaleDateString('en-US', {
+                                          year: 'numeric',
+                                          month: 'long',
+                                          day: 'numeric',
+                                      })}
+                                  </p>
+                              )}
                             </Show>
 
                             {/* Updated Date */}
-                            <Show when={props.updatedAt && props.updatedAt !== props.createdAt}>
-                                <p class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                                    <ArrowPathIcon class="w-4 h-4" />
-                                    Last updated: {props.updatedAt!.toLocaleDateString('en-US', {
-                                        year: 'numeric',
-                                        month: 'long',
-                                        day: 'numeric',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                    })}
-                                </p>
+                            <Show when={props.updatedAt !== props.createdAt && props.updatedAt}>
+                              {(updatedAt) => (
+                                  <p class="text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
+                                      <ArrowPathIcon class="w-4 h-4" />
+                                      Last updated: {updatedAt().toLocaleDateString('en-US', {
+                                          year: 'numeric',
+                                          month: 'long',
+                                          day: 'numeric',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                      })}
+                                  </p>
+                              )}
                             </Show>
                         </div>
                     </div>
@@ -215,80 +219,86 @@ export function VerificationStatusCard(props: VerificationStatusCardProps) {
                             <div class="space-y-2">
                                 {/* Trade License Document */}
                                 <Show when={props.tradeLicenseDocument}>
-                                    <div class="flex items-center gap-3 p-3 bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-700 rounded-lg">
-                                        <div class="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-xl shadow-sm">
-                                            {getFileIcon(props.tradeLicenseDocument!.mimeType)}
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                                                {props.tradeLicenseDocument!.fileName || t('seller.verification.tradeLicense')}
-                                            </p>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                {formatFileSize(props.tradeLicenseDocument!.size)}
-                                            </p>
-                                        </div>
-                                        <a
-                                            href={props.tradeLicenseDocument!.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="p-2 text-sage-500 hover:text-sage-600 dark:hover:text-sage-400 transition-colors"
-                                            title={t('common.viewDocument')}
-                                        >
-                                            <EyeIcon class="w-5 h-5" />
-                                        </a>
-                                    </div>
+                                  {(document) => (
+                                      <div class="flex items-center gap-3 p-3 bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-700 rounded-lg">
+                                          <div class="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-xl shadow-sm">
+                                              {getFileIcon(document().mimeType)}
+                                          </div>
+                                          <div class="flex-1 min-w-0">
+                                              <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                  {document().fileName || t('seller.verification.tradeLicense')}
+                                              </p>
+                                              <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                  {formatFileSize(document().size)}
+                                              </p>
+                                          </div>
+                                          <a
+                                              href={document().url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              class="p-2 text-sage-500 hover:text-sage-600 dark:hover:text-sage-400 transition-colors"
+                                              title={t('common.viewDocument')}
+                                          >
+                                              <EyeIcon class="w-5 h-5" />
+                                          </a>
+                                      </div>
+                                  )}
                                 </Show>
 
                                 {/* TIN Document */}
                                 <Show when={props.tinDocument}>
-                                    <div class="flex items-center gap-3 p-3 bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-700 rounded-lg">
-                                        <div class="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-xl shadow-sm">
-                                            {getFileIcon(props.tinDocument!.mimeType)}
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                                                {props.tinDocument!.fileName || t('seller.verification.tinCertificate')}
-                                            </p>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                {formatFileSize(props.tinDocument!.size)}
-                                            </p>
-                                        </div>
-                                        <a
-                                            href={props.tinDocument!.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="p-2 text-sage-500 hover:text-sage-600 dark:hover:text-sage-400 transition-colors"
-                                            title={t('common.viewDocument')}
-                                        >
-                                            <EyeIcon class="w-5 h-5" />
-                                        </a>
-                                    </div>
+                                  {(document) => (
+                                      <div class="flex items-center gap-3 p-3 bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-700 rounded-lg">
+                                          <div class="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-xl shadow-sm">
+                                              {getFileIcon(document().mimeType)}
+                                          </div>
+                                          <div class="flex-1 min-w-0">
+                                              <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                  {document().fileName || t('seller.verification.tinCertificate')}
+                                              </p>
+                                              <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                  {formatFileSize(document().size)}
+                                              </p>
+                                          </div>
+                                          <a
+                                              href={document().url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              class="p-2 text-sage-500 hover:text-sage-600 dark:hover:text-sage-400 transition-colors"
+                                              title={t('common.viewDocument')}
+                                          >
+                                              <EyeIcon class="w-5 h-5" />
+                                          </a>
+                                      </div>
+                                  )}
                                 </Show>
 
                                 {/* Utility Bill Document */}
                                 <Show when={props.utilityBillDocument}>
-                                    <div class="flex items-center gap-3 p-3 bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-700 rounded-lg">
-                                        <div class="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-xl shadow-sm">
-                                            {getFileIcon(props.utilityBillDocument!.mimeType)}
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                                                {props.utilityBillDocument!.fileName || t('seller.verification.utilityBill')}
-                                            </p>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                                {formatFileSize(props.utilityBillDocument!.size)}
-                                            </p>
-                                        </div>
-                                        <a
-                                            href={props.utilityBillDocument!.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            class="p-2 text-sage-500 hover:text-sage-600 dark:hover:text-sage-400 transition-colors"
-                                            title={t('common.viewDocument')}
-                                        >
-                                            <EyeIcon class="w-5 h-5" />
-                                        </a>
-                                    </div>
+                                  {(document) => (
+                                      <div class="flex items-center gap-3 p-3 bg-cream-50 dark:bg-cream-900/20 border border-cream-200 dark:border-cream-700 rounded-lg">
+                                          <div class="w-10 h-10 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center text-xl shadow-sm">
+                                              {getFileIcon(document().mimeType)}
+                                          </div>
+                                          <div class="flex-1 min-w-0">
+                                              <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                  {document().fileName || t('seller.verification.utilityBill')}
+                                              </p>
+                                              <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                  {formatFileSize(document().size)}
+                                              </p>
+                                          </div>
+                                          <a
+                                              href={document().url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              class="p-2 text-sage-500 hover:text-sage-600 dark:hover:text-sage-400 transition-colors"
+                                              title={t('common.viewDocument')}
+                                          >
+                                              <EyeIcon class="w-5 h-5" />
+                                          </a>
+                                      </div>
+                                  )}
                                 </Show>
                             </div>
                         </div>
@@ -313,25 +323,27 @@ export function VerificationStatusCard(props: VerificationStatusCardProps) {
 
                     {/* Verified Date */}
                     <Show when={props.status === 'APPROVED' && props.verifiedAt}>
-                        <div class="p-4 bg-forest-50 dark:bg-forest-900/20 border-2 border-forest-200 dark:border-forest-800 rounded-lg">
-                            <div class="flex items-center gap-3">
-                                <CheckBadgeIcon class="w-5 h-5 text-forest-600 dark:text-forest-400" />
-                                <div>
-                                    <p class="text-sm font-semibold text-forest-800 dark:text-forest-400">
-                                        {t('seller.verification.verifiedOn')}
-                                    </p>
-                                    <p class="text-sm text-forest-700 dark:text-forest-300">
-                                        {props.verifiedAt!.toLocaleDateString('en-US', {
-                                            year: 'numeric',
-                                            month: 'long',
-                                            day: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                        })}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
+                      {(verifiedAt) => (
+                          <div class="p-4 bg-forest-50 dark:bg-forest-900/20 border-2 border-forest-200 dark:border-forest-800 rounded-lg">
+                              <div class="flex items-center gap-3">
+                                  <CheckBadgeIcon class="w-5 h-5 text-forest-600 dark:text-forest-400" />
+                                  <div>
+                                      <p class="text-sm font-semibold text-forest-800 dark:text-forest-400">
+                                          {t('seller.verification.verifiedOn')}
+                                      </p>
+                                      <p class="text-sm text-forest-700 dark:text-forest-300">
+                                          {verifiedAt().toLocaleDateString('en-US', {
+                                              year: 'numeric',
+                                              month: 'long',
+                                              day: 'numeric',
+                                              hour: '2-digit',
+                                              minute: '2-digit',
+                                          })}
+                                      </p>
+                                  </div>
+                              </div>
+                          </div>
+                      )}
                     </Show>
 
                     {/* Status Messages */}
@@ -375,6 +387,7 @@ export function VerificationStatusCard(props: VerificationStatusCardProps) {
                         </div>
                     </Show>
                 </div>
+                )}
             </Show>
         </Card>
     );

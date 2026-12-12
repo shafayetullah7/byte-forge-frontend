@@ -1,5 +1,6 @@
-import { useNavigate, createAsync, useAction } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
+import { useNavigate, useAction } from "@solidjs/router";
+import { createSignal, Show , createMemo } from "solid-js";
 import Button from "~/components/ui/Button";
 import Card from "~/components/ui/Card";
 import Input from "~/components/ui/Input";
@@ -14,13 +15,14 @@ const DELETE_CONFIRM = "DELETE";
 export default function DeleteShopPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const shopData = createAsync(() => getShop(), { deferStream: true });
+  const shopData = createMemo(() => getShop(), { deferStream: true });
   const deleteShopTrigger = useAction(deleteShopAction);
   const [isDeleting, setIsDeleting] = createSignal(false);
   const [confirmText, setConfirmText] = createSignal("");
-  const [hasPendingOrders] = createSignal(false);
+  const hasPendingOrders = false; // Pending-order eligibility is enforced by the deletion endpoint.
 
   const handleDelete = async () => {
+    if (isDeleting()) return;
     if (confirmText() !== DELETE_CONFIRM) {
       toaster.error(t("seller.shop.deletePage.confirmTypeMismatch"));
       return;
@@ -30,6 +32,7 @@ export default function DeleteShopPage() {
     try {
       const result = await deleteShopTrigger();
       if (result?.success === true) {
+        await refreshShopMutationCaches();
         navigate("/app/seller");
       } else {
         toaster.error(result?.error?.message ?? t("seller.shop.deletePage.deleteFailed"));
@@ -66,7 +69,7 @@ export default function DeleteShopPage() {
                 </ul>
               </div>
 
-              <Show when={hasPendingOrders()}>
+              <Show when={hasPendingOrders}>
                 <div class="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <h3 class="font-semibold text-amber-800 dark:text-amber-400 mb-2">
                     {t("seller.shop.deletePage.cannotDeleteTitle")}
@@ -111,7 +114,7 @@ export default function DeleteShopPage() {
                   variant="secondary"
                   onClick={handleDelete}
                   loading={isDeleting()}
-                  disabled={confirmText() !== DELETE_CONFIRM || hasPendingOrders()}
+                  disabled={isDeleting() || confirmText() !== DELETE_CONFIRM || hasPendingOrders}
                 >
                   {t("seller.shop.deletePage.deleteButton")}
                 </Button>

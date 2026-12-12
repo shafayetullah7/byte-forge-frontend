@@ -1,3 +1,4 @@
+import { For } from "solid-js";
 import { StarIcon } from "~/components/icons";
 import { useI18n } from "~/i18n";
 
@@ -45,13 +46,16 @@ export function Testimonials() {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {testimonials.map((testimonial) => (
+          <For each={testimonials}>
+            {(testimonial) => (
             <div class="flat-card flat-card-hover p-8 flex flex-col">
               {/* Stars */}
               <div class="flex gap-1 mb-6">
-                {Array.from({ length: testimonial.rating }).map(() => (
+                <For each={Array.from({ length: testimonial.rating })} keyed={false}>
+                  {() => (
                   <StarIcon class="w-5 h-5 text-amber-400 fill-amber-400" />
-                ))}
+                  )}
+                </For>
               </div>
 
               {/* Quote */}
@@ -70,7 +74,8 @@ export function Testimonials() {
                 </div>
               </div>
             </div>
-          ))}
+            )}
+          </For>
         </div>
       </div>
     </section>

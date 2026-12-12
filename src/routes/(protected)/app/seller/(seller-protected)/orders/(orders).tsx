@@ -1,6 +1,6 @@
-import { createMemo, Show, Suspense } from "solid-js";
-import { createAsync } from "@solidjs/router";
-import { ErrorBoundary } from "solid-js";
+import { createMemo, Show, Loading } from "solid-js";
+
+import { Errored } from "solid-js";
 import { FilterSelect, fieldControlClass } from "~/components/ui";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { MagnifyingGlassIcon } from "~/components/icons";
@@ -17,12 +17,16 @@ export default function SellerOrdersRoute() {
   const { t } = useI18n();
   const filters = useSellerOrderFilters();
 
-  const shop = createAsync(() => getShop(), { deferStream: true });
+  const shop = createMemo(() => getShop(), { deferStream: true });
+  const shopNotActive = () => {
+    const status = shop()?.status;
+    return Boolean(status && status !== "ACTIVE");
+  };
 
-  const ordersResponse = createAsync(() => getSellerOrders(filters.filterParams()), {
+  const ordersResponse = createMemo(() => getSellerOrders(filters.filterParams()), {
     deferStream: true,
   });
-  const stats = createAsync(() => getSellerOrderStats(), { deferStream: true });
+  const stats = createMemo(() => getSellerOrderStats(), { deferStream: true });
 
   const orders = createMemo(() => ordersResponse()?.data ?? []);
   const meta = createMemo(() => ordersResponse()?.meta);
@@ -52,14 +56,14 @@ export default function SellerOrdersRoute() {
   };
 
   return (
-    <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="orders" />}>
+    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="orders" />}>
       <div class="space-y-6">
         <div>
           <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{t("seller.orders.title")}</h1>
           <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{t("seller.orders.subtitle")}</p>
         </div>
 
-        <Show when={shop()?.status && shop()!.status !== "ACTIVE"}>
+        <Show when={shopNotActive()}>
           <div class="rounded-xl border border-cream-300 dark:border-cream-700 bg-cream-50 dark:bg-cream-900/20 px-4 py-3 text-sm text-cream-800 dark:text-cream-200">
             {t("seller.orders.shopNotActiveBanner")}
           </div>
@@ -116,9 +120,9 @@ export default function SellerOrdersRoute() {
             />
           </div>
 
-          <Suspense fallback={<div class="p-8 text-center text-sm text-gray-500">{t("seller.orders.loading")}</div>}>
+          <Loading fallback={<div class="p-8 text-center text-sm text-gray-500">{t("seller.orders.loading")}</div>}>
             <SellerOrdersTable orders={orders()} getOrderHref={getOrderHref} />
-          </Suspense>
+          </Loading>
 
           <div class="px-5 py-4 border-t border-gray-200 dark:border-forest-700 text-sm text-gray-500">
             {t("seller.orders.resultsCount", {
@@ -138,6 +142,6 @@ export default function SellerOrdersRoute() {
           />
         </Show>
       </div>
-    </ErrorBoundary>
+    </Errored>
   );
 }

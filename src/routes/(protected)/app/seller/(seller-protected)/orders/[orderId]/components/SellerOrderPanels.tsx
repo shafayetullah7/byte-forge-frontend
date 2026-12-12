@@ -67,6 +67,7 @@ export function SellerOrderCancelPanel(props: {
           <Textarea
             size="sm"
             placeholder={t("seller.orders.detail.cancelReasonPlaceholder")}
+            maxLength={1000}
             value={props.reason}
             onInput={(e) => props.onReasonChange(e.currentTarget.value)}
             class="min-h-20"
@@ -75,7 +76,7 @@ export function SellerOrderCancelPanel(props: {
           <Button
             variant="outline"
             loading={props.pending}
-            disabled={props.pending || action().disabled || !props.reason.trim()}
+            disabled={props.pending || action().disabled || !props.reason.trim() || props.reason.length > 1000}
             title={action().disabled ? action().disabledReason ?? undefined : undefined}
             onClick={props.onSubmit}
           >

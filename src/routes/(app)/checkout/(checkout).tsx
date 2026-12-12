@@ -1,5 +1,6 @@
-import { ErrorBoundary, Suspense, Show, Switch, Match, createEffect } from "solid-js";
-import { useNavigate, A, createAsync } from "@solidjs/router";
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
+import { Errored, Loading, Show, Switch, Match, createEffect } from "solid-js";
+import { useNavigate } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
@@ -15,6 +16,10 @@ import PaymentStepContent from "./components/PaymentStepContent";
 import PriceBreakdownSidebar from "./components/PriceBreakdownSidebar";
 import { useCheckout } from "./useCheckout";
 
+export const route = {
+  load: () => requireAuth(),
+};
+
 function LoadingFallback() {
   const { t } = useI18n();
   return (
@@ -29,28 +34,15 @@ function LoadingFallback() {
   );
 }
 
-export default function CheckoutPage() {
-  const user = createAsync(() => requireAuth(), { deferStream: true });
-  return (
-    <Suspense fallback={<LoadingFallback />}>
-      <Show when={user()}>
-        <CheckoutPageContent />
-      </Show>
-    </Suspense>
-  );
-}
-
-function CheckoutPageContent() {
+function CheckoutContent() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const checkout = useCheckout();
 
   // Redirect to cart if cart is empty (e.g., after order placement + refresh)
   let hasRedirected = false;
-  createEffect(() => {
+  createEffect(() => [checkout.cartItems(), checkout.cartLoaded()] as const, ([items, isLoaded]) => {
     if (hasRedirected) return;
-    const items = checkout.cartItems();
-    const isLoaded = checkout.cartLoaded();
     if (isLoaded && items.length === 0) {
       hasRedirected = true;
       navigate("/cart", { replace: true });
@@ -58,54 +50,25 @@ function CheckoutPageContent() {
   });
 
   return (
-    <ErrorBoundary
-      fallback={(error) => {
-        if (error instanceof Response) throw error;
-        if (error instanceof ApiError && error.statusCode === 401) {
-          return <RedirectToLogin />;
-        }
-        return (
-          <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
-            <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full">
-              <div class="flex items-center gap-3 mb-4">
-                <ExclamationCircleIcon class="w-8 h-8 text-red-600 dark:text-red-400" />
-                <h2 class="text-lg font-semibold text-red-900 dark:text-red-300">
-                  {t("checkout.loadError")}
-                </h2>
-              </div>
-              <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-                {error.message}
-              </p>
-              <button
-                onClick={() => window.location.reload()}
-                class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors"
-              >
-                {t("common.retry")}
-              </button>
-            </div>
-          </div>
-        );
-      }}
-    >
-      <Suspense fallback={<LoadingFallback />}>
+      <Loading fallback={<LoadingFallback />}>
         <Show when={checkout.cartLoaded() && checkout.cartItems().length > 0}>
           <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
               {/* Breadcrumb */}
               <nav class="flex items-center gap-2 text-sm mb-6">
-                <A
+                <a
                   href="/"
                   class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
                 >
                   {t("common.home")}
-                </A>
+                </a>
                 <span class="text-gray-300 dark:text-gray-600">/</span>
-                <A
+                <a
                   href="/cart"
                   class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
                 >
                   {t("common.cart")}
-                </A>
+                </a>
                 <span class="text-gray-300 dark:text-gray-600">/</span>
                 <span class="text-forest-800 dark:text-cream-50 font-medium">
                   {t("checkout.title")}
@@ -180,7 +143,45 @@ function CheckoutPageContent() {
             </div>
           </div>
         </Show>
-      </Suspense>
-    </ErrorBoundary>
+
+      </Loading>
+  );
+}
+
+export default function CheckoutPage() {
+  const { t } = useI18n();
+  return (
+    <Errored
+      fallback={(readError) => {
+        const error = readError();
+        if (error instanceof Response) throw error;
+        if (error instanceof ApiError && error.statusCode === 401) {
+          return <RedirectToLogin />;
+        }
+        return (
+          <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
+            <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full">
+              <div class="flex items-center gap-3 mb-4">
+                <ExclamationCircleIcon class="w-8 h-8 text-red-600 dark:text-red-400" />
+                <h2 class="text-lg font-semibold text-red-900 dark:text-red-300">
+                  {t("checkout.loadError")}
+                </h2>
+              </div>
+              <p class="text-sm text-red-700 dark:text-red-400 mb-4">
+                {boundaryErrorMessage(error)}
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors"
+              >
+                {t("common.retry")}
+              </button>
+            </div>
+          </div>
+        );
+      }}
+    >
+      <CheckoutContent />
+    </Errored>
   );
 }

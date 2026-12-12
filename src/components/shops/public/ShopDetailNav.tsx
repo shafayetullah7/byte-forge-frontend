@@ -1,6 +1,6 @@
 import { For } from "solid-js";
 import type { Component } from "solid-js";
-import { A, useLocation } from "@solidjs/router";
+import { useLocation, useNavigate } from "@solidjs/router";
 import type { PublicShopDetailSection } from "~/lib/types/public/shops.types";
 
 export const ShopDetailNav: Component<{
@@ -8,6 +8,7 @@ export const ShopDetailNav: Component<{
   sections: Array<{ path: PublicShopDetailSection; label: string }>;
 }> = (props) => {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isActiveSection = (path: PublicShopDetailSection) => {
     const base = `/shops/${props.slug}`;
@@ -31,18 +32,20 @@ export const ShopDetailNav: Component<{
             {(section) => {
               const isActive = () => isActiveSection(section.path);
               return (
-                <A
+                <a
                   href={hrefFor(section.path)}
-                  noScroll
+                  onClick={(event) => {
+                    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    navigate(hrefFor(section.path), { scroll: false });
+                  }}
                   aria-current={isActive() ? "page" : undefined}
-                  class={`shrink-0 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-inset ${
-                    isActive()
+                  class={["shrink-0 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-inset", isActive()
                       ? "border-forest-600 text-forest-700 dark:border-forest-400 dark:text-forest-300"
-                      : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-cream-300"
-                  }`}
+                      : "border-transparent text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:border-cream-300"]}
                 >
                   {section.label}
-                </A>
+                </a>
               );
             }}
           </For>

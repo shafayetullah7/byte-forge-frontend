@@ -1,4 +1,5 @@
-import { Show, type JSX } from "solid-js";
+import { Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { PlantSectionId } from "~/lib/plants/plant-section-edit";
 import type { usePlantSectionEdit } from "~/lib/plants/usePlantSectionEdit";
 import { EditableSectionCard } from "~/routes/(protected)/app/seller/(seller-protected)/products/components/shared/EditableSectionCard";

@@ -1,5 +1,7 @@
-import { createAsync, A, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
-import { Suspense, createMemo, createEffect, createSignal } from "solid-js";
+import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
+import { useAction, type RouteDefinition } from "@solidjs/router";
+import { Loading, Show, createMemo, createSignal } from "solid-js";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import ShopHeader from "~/components/seller/ShopHeader";
 import ShopStatusCard from "~/components/seller/ShopStatusCard";
@@ -11,7 +13,7 @@ import ShopBrandingModal from "~/components/seller/ShopBrandingModal";
 import ShopInfoEditModal from "~/components/seller/ShopInfoEditModal";
 import { useI18n } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
-import { getShop, getShopStatus } from "~/lib/context/shop-context";
+import { getShop } from "~/lib/context/shop-context";
 import { type UpdateAddressDto, type UpdateContactDto, type UpdateShopInfoDto } from "~/lib/api/endpoints/seller/shop-detail.api";
 import { ShopIcon, PlusIcon, BoltIcon, PackageIcon, EyeIcon, CheckCircleIcon } from "~/components/icons";
 import {
@@ -19,6 +21,7 @@ import {
   updateBrandingAction,
   updateContactAction,
   updateShopInfoAction,
+  type ShopMutationResult,
 } from "./shop.actions";
 
 export const route = {
@@ -29,15 +32,12 @@ export default function MyShopPage() {
   const { t, locale } = useI18n();
   const [shouldCloseModal, setShouldCloseModal] = createSignal(false);
   const addressTrigger = useAction(updateAddressAction);
-  const addressSubmission = useSubmission(updateAddressAction);
   const contactTrigger = useAction(updateContactAction);
-  const contactSubmission = useSubmission(updateContactAction);
   const brandingTrigger = useAction(updateBrandingAction);
-  const brandingSubmission = useSubmission(updateBrandingAction);
   const shopInfoTrigger = useAction(updateShopInfoAction);
-  const shopInfoSubmission = useSubmission(updateShopInfoAction);
-  const shopData = createAsync(() => getShop(), { deferStream: true });
-  createAsync(() => getShopStatus(), { deferStream: true });
+  const { pending, tryStart, finish } = createMutationGate<"address" | "contact" | "branding" | "shopInfo">();
+  const shopData = createMemo(() => getShop(), { deferStream: true });
+
 
   // Reset close signal when modal is manually closed
   const handleModalClose = () => {
@@ -69,9 +69,9 @@ export default function MyShopPage() {
   };
 
   // Helper to handle address update errors
-  const handleAddressError = (errorData: any) => {
+  const handleAddressError = (errorData: Extract<ShopMutationResult, { success: false }>["error"]) => {
     if (errorData.validationErrors && errorData.validationErrors.length > 0) {
-      const fieldErrors = errorData.validationErrors.map((err: any) => {
+      const fieldErrors = errorData.validationErrors.map((err) => {
         const fieldName = mapFieldToLabel(err.field);
         return `${fieldName}: ${err.message}`;
       }).join('\n');
@@ -83,16 +83,46 @@ export default function MyShopPage() {
     }
   };
 
-  // Handle address update error (only once, not duplicated)
-  createEffect(() => {
-    if (addressSubmission.result?.success === false && addressSubmission.result?.error) {
-      handleAddressError(addressSubmission.result.error);
-    }
-  });
+  const [shouldCloseContactModal, setShouldCloseContactModal] = createSignal(false);
+  const [isContactModalOpen, setIsContactModalOpen] = createSignal(false);
+  const [shouldCloseBrandingModal, setShouldCloseBrandingModal] = createSignal(false);
+  const [isBrandingModalOpen, setIsBrandingModalOpen] = createSignal(false);
+  const [shouldCloseInfoModal, setShouldCloseInfoModal] = createSignal(false);
+  const [isInfoModalOpen, setIsInfoModalOpen] = createSignal(false);
 
-  // Handle address save
-  const handleSaveAddress = async (data: UpdateAddressDto) => {
-    // Clean up empty strings to undefined for optional fields
+  const runMutation = async (
+    kind: "address" | "contact" | "branding" | "shopInfo",
+    mutate: () => Promise<ShopMutationResult | undefined>,
+    onSuccess: () => void,
+    onError: (error: Extract<ShopMutationResult, { success: false }>["error"]) => void,
+    failureMessage: string,
+  ) => {
+    if (pending()) return;
+    if (!tryStart(kind)) return;
+    try {
+      const result = await mutate();
+      if (result?.success === true) {
+        await refreshShopMutationCaches();
+        onSuccess();
+      } else if (result?.success === false) {
+        onError(result.error);
+      } else {
+        onError({ message: failureMessage });
+      }
+      return result;
+    } catch (error) {
+      const result: ShopMutationResult = {
+        success: false,
+        error: { message: error instanceof Error ? error.message : failureMessage },
+      };
+      onError(result.error);
+      return result;
+    } finally {
+      finish();
+    }
+  };
+
+  const handleSaveAddress = (data: UpdateAddressDto) => {
     const cleanedData: UpdateAddressDto = {
       postalCode: data.postalCode?.trim() || undefined,
       latitude: data.latitude?.trim() || undefined,
@@ -100,115 +130,69 @@ export default function MyShopPage() {
       googleMapsLink: data.googleMapsLink?.trim() || undefined,
       translations: data.translations,
     };
-    
-    // Trigger the server action and await it
-    const result = await addressTrigger(cleanedData);
-    
-    // Return result so AddressEditModal knows if it succeeded
-    return result;
+    return runMutation(
+      "address",
+      () => addressTrigger(cleanedData),
+      () => setShouldCloseModal(true),
+      handleAddressError,
+      t("seller.shop.myShop.addressUpdateFailed"),
+    );
   };
 
-  // Contact modal state
-  const [shouldCloseContactModal, setShouldCloseContactModal] = createSignal(false);
-  const [isContactModalOpen, setIsContactModalOpen] = createSignal(false);
-
-  // Handle contact save
-  const handleSaveContact = async (data: UpdateContactDto) => {
-    // Clean up empty strings to undefined for optional fields
+  const handleSaveContact = (data: UpdateContactDto) => {
     const cleanedData: UpdateContactDto = {};
     (Object.keys(data) as Array<keyof UpdateContactDto>).forEach((key) => {
       const value = data[key];
-      if (value && typeof value === 'string') {
+      if (value && typeof value === "string") {
         cleanedData[key] = value.trim() || undefined;
       }
     });
-    
-    const result = await contactTrigger(cleanedData);
-    return result;
+    return runMutation(
+      "contact",
+      () => contactTrigger(cleanedData),
+      () => {
+        toaster.success(t("seller.shop.myShop.contactAndSocial.saveSuccess"));
+        setShouldCloseContactModal(true);
+      },
+      (error) => toaster.error(error.message || t("seller.shop.myShop.contactAndSocial.saveFailed")),
+      t("seller.shop.myShop.contactAndSocial.saveFailed"),
+    );
   };
 
-  // Handle contact error (only once, not duplicated)
-  createEffect(() => {
-    if (contactSubmission.result?.success === false && contactSubmission.result?.error) {
-      toaster.error(contactSubmission.result.error.message || t("seller.shop.myShop.contactAndSocial.saveFailed"));
-    }
-  });
-
-  // Handle contact success
-  createEffect(() => {
-    if (contactSubmission.result?.success === true && !contactSubmission.pending) {
-      toaster.success(t("seller.shop.myShop.contactAndSocial.saveSuccess"));
-      setShouldCloseContactModal(true);
-    }
-  });
-
-  // Handle contact modal close
   const handleContactModalClose = () => {
     setIsContactModalOpen(false);
     setShouldCloseContactModal(false);
   };
 
-  // Branding modal state
-  const [shouldCloseBrandingModal, setShouldCloseBrandingModal] = createSignal(false);
-  const [isBrandingModalOpen, setIsBrandingModalOpen] = createSignal(false);
+  const handleSaveBranding = (logoId: string | undefined, bannerId: string | undefined) =>
+    runMutation(
+      "branding",
+      () => brandingTrigger({ logoId, bannerId }),
+      () => {
+        toaster.success(t("seller.shop.myShop.branding.saveSuccess"));
+        setShouldCloseBrandingModal(true);
+      },
+      (error) => toaster.error(error.message || t("seller.shop.myShop.branding.saveFailed")),
+      t("seller.shop.myShop.branding.saveFailed"),
+    );
 
-  // Handle branding save (receives media IDs from modal)
-  const handleSaveBranding = async (logoId: string | undefined, bannerId: string | undefined) => {
-    const brandingData = {
-      logoId,
-      bannerId,
-    };
-    const result = await brandingTrigger(brandingData);
-    return result;
-  };
-
-  // Handle branding error
-  createEffect(() => {
-    if (brandingSubmission.result?.success === false && brandingSubmission.result?.error) {
-      toaster.error(brandingSubmission.result.error.message || t("seller.shop.myShop.branding.saveFailed"));
-    }
-  });
-
-  // Handle branding success
-  createEffect(() => {
-    if (brandingSubmission.result?.success === true && !brandingSubmission.pending) {
-      toaster.success(t("seller.shop.myShop.branding.saveSuccess"));
-      setShouldCloseBrandingModal(true);
-    }
-  });
-
-  // Handle branding modal close
   const handleBrandingModalClose = () => {
     setIsBrandingModalOpen(false);
     setShouldCloseBrandingModal(false);
   };
 
-  // Shop info modal state
-  const [shouldCloseInfoModal, setShouldCloseInfoModal] = createSignal(false);
-  const [isInfoModalOpen, setIsInfoModalOpen] = createSignal(false);
+  const handleSaveInfo = (data: UpdateShopInfoDto) =>
+    runMutation(
+      "shopInfo",
+      () => shopInfoTrigger(data),
+      () => {
+        toaster.success(t("seller.shop.myShop.shopInfo.saveSuccess"));
+        setShouldCloseInfoModal(true);
+      },
+      (error) => toaster.error(error.message || t("seller.shop.myShop.shopInfo.saveFailed")),
+      t("seller.shop.myShop.shopInfo.saveFailed"),
+    );
 
-  // Handle shop info save
-  const handleSaveInfo = async (data: UpdateShopInfoDto) => {
-    const result = await shopInfoTrigger(data);
-    return result;
-  };
-
-  // Handle shop info error
-  createEffect(() => {
-    if (shopInfoSubmission.result?.success === false && shopInfoSubmission.result?.error) {
-      toaster.error(shopInfoSubmission.result.error.message || t("seller.shop.myShop.shopInfo.saveFailed"));
-    }
-  });
-
-  // Handle shop info success
-  createEffect(() => {
-    if (shopInfoSubmission.result?.success === true && !shopInfoSubmission.pending) {
-      toaster.success(t("seller.shop.myShop.shopInfo.saveSuccess"));
-      setShouldCloseInfoModal(true);
-    }
-  });
-
-  // Handle shop info modal close
   const handleInfoModalClose = () => {
     setIsInfoModalOpen(false);
     setShouldCloseInfoModal(false);
@@ -278,7 +262,7 @@ export default function MyShopPage() {
             </div>
           </div>
 
-          <Suspense fallback={
+          <Loading fallback={
             <div class="space-y-8">
               <div class="h-72 bg-white/50 dark:bg-forest-900/50 backdrop-blur-sm rounded-2xl animate-pulse" />
               <div class="h-32 bg-white/50 dark:bg-forest-900/50 backdrop-blur-sm rounded-2xl animate-pulse" />
@@ -288,12 +272,7 @@ export default function MyShopPage() {
               </div>
             </div>
           }>
-            {(() => {
-              const shop = shopData();
-
-              if (!shop) {
-                return (
-                  <div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
+            <Show when={shopData()} fallback={<div class="bg-white dark:bg-forest-800 rounded-2xl p-12 text-center shadow-xl border border-gray-200 dark:border-gray-700">
                     <div class="flex flex-col items-center justify-center py-8">
                       <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center shadow-lg shadow-terracotta-500/30">
                         <ShopIcon class="w-11 h-11 text-white" />
@@ -304,57 +283,54 @@ export default function MyShopPage() {
                       <p class="text-gray-600 dark:text-gray-400 mb-8 max-w-md mx-auto leading-relaxed">
                         {t("seller.shop.myShop.noShopYet.description")}
                       </p>
-                      <A href="/app/seller/setup-shop">
+                      <a href="/app/seller/setup-shop">
                         <button class="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-terracotta-500 to-terracotta-600 hover:from-terracotta-600 hover:to-terracotta-700 text-white rounded-xl font-semibold text-lg shadow-lg hover:shadow-xl transition-all">
                           <PlusIcon class="w-5 h-5" />
                           {t("seller.shop.myShop.noShopYet.createButton")}
                         </button>
-                      </A>
+                      </a>
                     </div>
-                  </div>
-                );
-              }
-
-              const enTranslation = shop.translations?.find(t => t.locale === "en");
-              const bnTranslation = shop.translations?.find(t => t.locale === "bn");
-
-              return (
-                <div class="space-y-8">
+                  </div>}>
+              {(shop) => {
+                const enTranslation = () => shop().translations?.find(t => t.locale === "en");
+                const bnTranslation = () => shop().translations?.find(t => t.locale === "bn");
+                return (
+                  <div class="space-y-8">
                   {/* Header with Logo & Banner */}
                   <ShopHeader
-                    logo={shop.logo}
-                    banner={shop.banner}
-                    slug={shop.slug}
+                    logo={shop().logo}
+                    banner={shop().banner}
+                    slug={shop().slug}
                     onEdit={() => setIsBrandingModalOpen(true)}
                   />
 
                   {/* Status Card */}
                   <ShopStatusCard
-                    shopName={enTranslation?.name ?? ""}
-                    bengaliName={bnTranslation?.name ?? ""}
-                    status={shop.status}
-                    slug={shop.slug}
+                    shopName={enTranslation()?.name ?? ""}
+                    bengaliName={bnTranslation()?.name ?? ""}
+                    status={shop().status}
+                    slug={shop().slug}
                     statusConfig={statusConfig()}
                   />
 
                   {/* Shop Information - Bilingual */}
                   <BilingualInfoCard
                     enData={{
-                      name: enTranslation?.name,
-                      description: enTranslation?.description,
-                      businessHours: enTranslation?.businessHours,
+                      name: enTranslation()?.name,
+                      description: enTranslation()?.description,
+                      businessHours: enTranslation()?.businessHours,
                     }}
                     bnData={{
-                      name: bnTranslation?.name,
-                      description: bnTranslation?.description,
-                      businessHours: bnTranslation?.businessHours,
+                      name: bnTranslation()?.name,
+                      description: bnTranslation()?.description,
+                      businessHours: bnTranslation()?.businessHours,
                     }}
                     onEdit={() => setIsInfoModalOpen(true)}
                   />
 
                   {/* Contact Information */}
                   <ContactInfoCard 
-                    contact={shop.contact} 
+                    contact={shop().contact} 
                     onEdit={() => setIsContactModalOpen(true)}
                   />
 
@@ -363,8 +339,8 @@ export default function MyShopPage() {
                     isOpen={isContactModalOpen()}
                     onClose={handleContactModalClose}
                     onSave={handleSaveContact}
-                    contact={shop.contact}
-                    isSaving={contactSubmission.pending}
+                    contact={shop().contact}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseContactModal()}
                   />
 
@@ -373,8 +349,8 @@ export default function MyShopPage() {
                     isOpen={isBrandingModalOpen()}
                     onClose={handleBrandingModalClose}
                     onSave={handleSaveBranding}
-                    shop={shop}
-                    isSaving={brandingSubmission.pending}
+                    shop={shop()}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseBrandingModal()}
                   />
 
@@ -383,16 +359,16 @@ export default function MyShopPage() {
                     isOpen={isInfoModalOpen()}
                     onClose={handleInfoModalClose}
                     onSave={handleSaveInfo}
-                    shop={shop}
-                    isSaving={shopInfoSubmission.pending}
+                    shop={shop()}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseInfoModal()}
                   />
 
                   {/* Address */}
                   <AddressCard 
-                    address={shop.address}
+                    address={shop().address}
                     onSave={handleSaveAddress}
-                    isSaving={addressSubmission.pending}
+                    isSaving={pending() !== null}
                     shouldClose={shouldCloseModal()}
                     onClose={handleModalClose}
                   />
@@ -406,16 +382,16 @@ export default function MyShopPage() {
                         </div>
                         <div>
                           <h3 class="font-bold text-gray-900 dark:text-gray-100">
-                            {t("seller.shop.myShop.quickActions.verificationStatus")}
+                            {t("seller.shop().myShop.quickActions.verificationStatus")}
                           </h3>
                           <p class="text-sm text-gray-500 dark:text-gray-400">
                             {t("seller.verification.subtitle")}
                           </p>
                         </div>
                       </div>
-                      <A href="/app/seller/verification" class="px-4 py-2 bg-sage-500 hover:bg-sage-600 text-white rounded-lg font-medium transition-colors">
+                      <a href="/app/seller/verification" class="px-4 py-2 bg-sage-500 hover:bg-sage-600 text-white rounded-lg font-medium transition-colors">
                         {t("common.view")}
-                      </A>
+                      </a>
                     </div>
                   </div>
 
@@ -428,42 +404,42 @@ export default function MyShopPage() {
                          </div>
                          <div>
                            <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">
-                             {t("seller.shop.myShop.quickActions.title")}
+                             {t("seller.shop().myShop.quickActions.title")}
                            </h3>
                            <p class="text-sm text-gray-500 dark:text-gray-400">
-                             {t("seller.shop.myShop.quickActions.subtitle")}
+                             {t("seller.shop().myShop.quickActions.subtitle")}
                            </p>
                          </div>
                        </div>
                      </div>
                      
                       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {shop.status === "ACTIVE" && (
-                           <A href="/app/seller/products">
+                          {shop().status === "ACTIVE" && (
+                           <a href="/app/seller/products">
                              <button class="w-full p-4 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-terracotta-500 dark:hover:border-terracotta-500 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 transition-all group text-left">
                                <div class="flex items-center gap-3">
                                  <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-terracotta-500 to-terracotta-600 flex items-center justify-center flex-shrink-0">
                                    <PackageIcon class="w-4 h-4 text-white" />
                                  </div>
-                                 <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop.myShop.quickActions.manageProducts")}</span>
+                                 <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop().myShop.quickActions.manageProducts")}</span>
                                </div>
                              </button>
-                           </A>
+                           </a>
                          )}
 
-                         {shop.status === "APPROVED" && (
+                         {shop().status === "APPROVED" && (
                            <div class="w-full p-4 rounded-xl border-2 border-sage-500 bg-sage-50 dark:bg-sage-900/20 text-left">
                            <div class="flex items-center gap-3">
                              <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center flex-shrink-0">
                                <CheckCircleIcon class="w-4 h-4 text-white" />
                              </div>
-                             <span class="font-semibold text-sage-700 dark:text-sage-400">{t("seller.shop.myShop.quickActions.shopApproved")}</span>
+                             <span class="font-semibold text-sage-700 dark:text-sage-400">{t("seller.shop().myShop.quickActions.shopApproved")}</span>
                            </div>
                          </div>
                          )}
 
-                         <A
-                           href={shop.slug ? `/shops/${shop.slug}` : "/"}
+                         <a
+                           href={shop().slug ? `/shops/${shop().slug}` : "/"}
                            target="_blank"
                            rel="noopener noreferrer"
                          >
@@ -472,16 +448,17 @@ export default function MyShopPage() {
                                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center flex-shrink-0">
                                  <EyeIcon class="w-4 h-4 text-white" />
                                </div>
-                               <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop.myShop.quickActions.viewPublicPage")}</span>
+                               <span class="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-terracotta-600 dark:group-hover:text-terracotta-400 transition-colors">{t("seller.shop().myShop.quickActions.viewPublicPage")}</span>
                              </div>
                            </button>
-                         </A>
+                         </a>
                        </div>
                      </div>
                 </div>
-              );
-            })()}
-          </Suspense>
+                );
+              }}
+            </Show>
+          </Loading>
         </div>
       </div>
     </SafeErrorBoundary>

@@ -1,9 +1,9 @@
 import { For, Show } from "solid-js";
-import { A } from "@solidjs/router";
 import type { Component } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import type { PublicShopListItem } from "~/lib/types/public/shops.types";
 import { VerifiedBadge, ActiveStatusBadge } from "./ReputationBadge";
-import { formatPrice } from "~/routes/(app)/plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 
 export const ShopDiscoveryCard: Component<{
@@ -29,13 +29,15 @@ export const ShopDiscoveryCard: Component<{
             </div>
           }
         >
-          <img
-            src={cloudinaryUrl(props.shop.banner!.url, "card")}
-            alt=""
-            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            decoding="async"
-          />
+          {(bannerUrl) => (
+            <img
+              src={cloudinaryUrl(bannerUrl(), "card")}
+              alt=""
+              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              loading="lazy"
+              decoding="async"
+            />
+          )}
         </Show>
         <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
           <Show when={props.shop.isVerified}>
@@ -44,13 +46,15 @@ export const ShopDiscoveryCard: Component<{
           <ActiveStatusBadge label={props.activeLabel} />
         </div>
         <Show when={props.shop.logo?.url}>
-          <div class="absolute -bottom-6 left-4 w-14 h-14 rounded-xl border-2 border-white dark:border-forest-800 bg-white dark:bg-forest-800 overflow-hidden shadow-md">
-            <img src={cloudinaryUrl(props.shop.logo!.url, "logo-sm")} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
-          </div>
+          {(logoUrl) => (
+            <div class="absolute -bottom-6 left-4 w-14 h-14 rounded-xl border-2 border-white dark:border-forest-800 bg-white dark:bg-forest-800 overflow-hidden shadow-md">
+              <img src={cloudinaryUrl(logoUrl(), "logo-sm")} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
+            </div>
+          )}
         </Show>
       </div>
 
-      <div class={`flex-1 flex flex-col p-4 ${props.shop.logo?.url ? "pt-8" : "pt-4"}`}>
+      <div class={["flex-1 flex flex-col p-4", props.shop.logo?.url ? "pt-8" : "pt-4"]}>
         <div class="flex items-start justify-between gap-2 mb-1">
           <h3 class="text-lg font-bold text-forest-800 dark:text-cream-50 line-clamp-1">
             {props.shop.name}
@@ -79,9 +83,7 @@ export const ShopDiscoveryCard: Component<{
 
         <Show when={!props.compact}>
           <div
-            class={`grid gap-2 text-center text-xs mb-3 py-2 border-y border-cream-100 dark:border-forest-700 ${
-              m().followerCount > 0 ? "grid-cols-3" : "grid-cols-2"
-            }`}
+            class={["grid gap-2 text-center text-xs mb-3 py-2 border-y border-cream-100 dark:border-forest-700", m().followerCount > 0 ? "grid-cols-3" : "grid-cols-2"]}
           >
             <div>
               <p class="font-bold text-forest-800 dark:text-cream-50">{m().totalProducts}</p>
@@ -121,9 +123,9 @@ export const ShopDiscoveryCard: Component<{
 
 export const ShopDiscoveryCardLink: Component<{
   shop: PublicShopListItem;
-  children: import("solid-js").JSX.Element;
+  children: JSX.Element;
 }> = (props) => (
-  <A href={`/shops/${props.shop.slug}`} class="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded-2xl">
+  <a href={`/shops/${props.shop.slug}`} class="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 rounded-2xl">
     {props.children}
-  </A>
+  </a>
 );

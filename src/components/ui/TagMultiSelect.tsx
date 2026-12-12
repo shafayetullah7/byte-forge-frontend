@@ -1,13 +1,9 @@
-import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
+import { createSignal, createMemo, For, Show, onSettled } from "solid-js";
 import { HashtagIcon, ChevronDownIcon, CheckIcon } from "~/components/icons";
 import { fieldControlClass, type FieldSize } from "./field-styles";
 
-export interface TagGroupOption {
-  id: string;
-  slug: string;
-  name: string;
-  tags: { id: string; slug: string; name: string }[];
-}
+import type { TagGroupOption } from "~/lib/plants/catalog-reference-data";
+export type { TagGroupOption } from "~/lib/plants/catalog-reference-data";
 
 export interface TagMultiSelectProps {
   selectedTags: string[];
@@ -40,7 +36,8 @@ export function TagMultiSelect(props: TagMultiSelectProps) {
       .filter((group) => group.tags.length > 0);
   });
 
-  createEffect(() => {
+  onSettled(() => {
+    if (typeof document === "undefined") return;
     const handler = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target.closest("[data-tag-multiselect]")) {
@@ -52,7 +49,7 @@ export function TagMultiSelect(props: TagMultiSelectProps) {
   });
 
   return (
-    <div data-tag-multiselect class={`relative ${props.class || ""}`}>
+    <div data-tag-multiselect class={["relative", props.class || ""]}>
       {/* Trigger Button */}
       <button
         type="button"
@@ -71,7 +68,7 @@ export function TagMultiSelect(props: TagMultiSelectProps) {
               : (props.placeholder || "Select tags")}
           </span>
         </div>
-        <ChevronDownIcon class={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${isOpen() ? "rotate-180" : ""}`} />
+        <ChevronDownIcon class={["w-4 h-4 text-gray-400 transition-transform flex-shrink-0", isOpen() ? "rotate-180" : ""]} />
       </button>
 
       {/* Selected Tags Pills */}
@@ -79,9 +76,9 @@ export function TagMultiSelect(props: TagMultiSelectProps) {
         <div class="flex flex-wrap gap-1.5 mt-2">
           <For each={props.groups.flatMap((g) => g.tags)}>
             {(tag) => {
-              const isSelected = props.selectedTags.includes(tag.id);
+              const isSelected = () => props.selectedTags.includes(tag.id);
               return (
-                <Show when={isSelected}>
+                <Show when={isSelected()}>
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-cream-200 text-cream-800 dark:bg-cream-900/40 dark:text-cream-300">
                     {tag.name}
                   </span>
@@ -119,25 +116,21 @@ export function TagMultiSelect(props: TagMultiSelectProps) {
                   <div class="p-2">
                     <For each={group.tags}>
                       {(tag) => {
-                        const isSelected = props.selectedTags.includes(tag.id);
+                        const isSelected = () => props.selectedTags.includes(tag.id);
                         return (
                           <button
                             type="button"
                             onClick={() => props.onToggle(tag.id)}
-                            class={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors ${
-                              isSelected
+                            class={["w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors", isSelected()
                                 ? "bg-forest-100 text-forest-800 dark:bg-forest-900/40 dark:text-forest-300"
-                                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"
-                            }`}
+                                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-forest-700"]}
                           >
                             <div
-                              class={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                                isSelected
+                              class={["w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors", isSelected()
                                   ? "bg-forest-500 border-forest-500"
-                                  : "border-gray-300 dark:border-gray-600"
-                              }`}
+                                  : "border-gray-300 dark:border-gray-600"]}
                             >
-                              <Show when={isSelected}><CheckIcon class="w-3 h-3 text-white" /></Show>
+                              <Show when={isSelected()}><CheckIcon class="w-3 h-3 text-white" /></Show>
                             </div>
                             {tag.name}
                           </button>

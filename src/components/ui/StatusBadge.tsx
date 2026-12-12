@@ -1,4 +1,4 @@
-import { Component, mergeProps } from "solid-js";
+import { type Component } from "solid-js";
 import { useI18n } from "~/i18n";
 
 export type StatusType =
@@ -16,8 +16,7 @@ interface StatusBadgeProps {
     class?: string;
 }
 
-export const StatusBadge: Component<StatusBadgeProps> = (inputProps) => {
-    const props = mergeProps({ class: "" }, inputProps);
+export const StatusBadge: Component<StatusBadgeProps> = (props) => {
     const { t } = useI18n();
 
     const getStatusStyles = (status: StatusType) => {
@@ -61,10 +60,9 @@ export const StatusBadge: Component<StatusBadgeProps> = (inputProps) => {
 
     return (
         <span
-            class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusStyles(props.status)} ${props.class}`}
+            class={["inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border", getStatusStyles(props.status), props.class ?? ""]}
         >
-            <span class={`w-1.5 h-1.5 rounded-full mr-1.5 ${getStatusStyles(props.status).replace('bg-', 'bg-current opacity-50 ')
-                }`}></span>
+            <span class={["w-1.5 h-1.5 rounded-full mr-1.5", getStatusStyles(props.status).replace('bg-', 'bg-current opacity-50 ')]} />
             {getLabel()}
         </span>
     );

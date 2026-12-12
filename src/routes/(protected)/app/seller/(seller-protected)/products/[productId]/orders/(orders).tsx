@@ -1,6 +1,6 @@
-import { createSignal, createMemo, For, Show, Suspense } from "solid-js";
-import { ErrorBoundary } from "solid-js";
-import { useParams, createAsync, A } from "@solidjs/router";
+import { createSignal, createMemo, For, Show, Loading } from "solid-js";
+import { Errored } from "solid-js";
+import { useParams } from "@solidjs/router";
 import { SectionErrorFallback } from "~/components/seller/SectionErrorFallback";
 import { MagnifyingGlassIcon } from "~/components/icons";
 import { FilterSelect, fieldControlClass } from "~/components/ui";
@@ -21,7 +21,7 @@ export default function ProductOrdersRoute() {
   const [orderSearchQuery, setOrderSearchQuery] = createSignal("");
   const [orderStatusFilter, setOrderStatusFilter] = createSignal("");
 
-  const ordersResponse = createAsync(
+  const ordersResponse = createMemo(
     () =>
       getSellerOrders({
         search: orderSearchQuery() || undefined,
@@ -40,7 +40,7 @@ export default function ProductOrdersRoute() {
   const orderRows = createMemo(() => flattenProductOrderRows(productOrders(), productId()));
 
   return (
-    <ErrorBoundary fallback={(error) => <SectionErrorFallback error={error} title="orders" />}>
+    <Errored fallback={(error) => <SectionErrorFallback error={error()} title="orders" />}>
       <div class="bg-white dark:bg-forest-800 rounded-xl border border-cream-200 dark:border-forest-700 shadow-sm">
         <div class="px-6 py-4 border-b border-cream-200 dark:border-forest-700">
           <div class="flex flex-col sm:flex-row gap-3">
@@ -69,7 +69,7 @@ export default function ProductOrdersRoute() {
           </div>
         </div>
 
-        <Suspense fallback={<div class="p-8 text-center text-sm text-gray-500">{t("seller.orders.loading")}</div>}>
+        <Loading fallback={<div class="p-8 text-center text-sm text-gray-500">{t("seller.orders.loading")}</div>}>
           <div class="overflow-x-auto">
             <table class="w-full">
               <thead>
@@ -98,7 +98,7 @@ export default function ProductOrdersRoute() {
                     {(row) => (
                       <tr>
                         <td colspan={COLUMN_COUNT} class="p-0 border-b border-cream-100 dark:border-forest-700/50">
-                          <A
+                          <a
                             href={buildSellerOrderHref(row.orderId)}
                             class="grid grid-cols-7 gap-3 px-4 py-3 hover:bg-cream-50 dark:hover:bg-forest-900/30 transition-colors no-underline text-inherit"
                             aria-label={t("seller.orders.viewOrder", { orderNumber: row.orderNumber })}
@@ -115,7 +115,7 @@ export default function ProductOrdersRoute() {
                               <OrderStatusBadge status={row.status} paymentMethodKey={row.paymentMethodKey} />
                             </div>
                             <span class="text-sm text-gray-500 dark:text-gray-400 self-center">{formatDate(row.createdAt)}</span>
-                          </A>
+                          </a>
                         </td>
                       </tr>
                     )}
@@ -124,7 +124,7 @@ export default function ProductOrdersRoute() {
               </tbody>
             </table>
           </div>
-        </Suspense>
+        </Loading>
 
         <div class="px-6 py-4 border-t border-cream-200 dark:border-forest-700">
           <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -135,6 +135,6 @@ export default function ProductOrdersRoute() {
           </p>
         </div>
       </div>
-    </ErrorBoundary>
+    </Errored>
   );
 }

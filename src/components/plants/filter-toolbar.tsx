@@ -1,8 +1,9 @@
+import { MAX_CATALOG_SEARCH_LENGTH } from "~/lib/plants/public-catalog-contract";
 import { For, Show } from "solid-js";
 import { useI18n } from "~/i18n";
 import { MagnifyingGlassIcon, FilterIcon, XIcon, ChevronDownIcon } from "~/components/icons";
 import { fieldControlClass } from "~/components/ui";
-import { SORT_OPTIONS } from "../../routes/(app)/plants/constants";
+import { SORT_OPTIONS } from "~/lib/plants/plant-display";
 
 export function FilterToolbar(props: {
   searchQuery: () => string;
@@ -26,6 +27,7 @@ export function FilterToolbar(props: {
             <MagnifyingGlassIcon class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <input
               type="text"
+              maxlength={MAX_CATALOG_SEARCH_LENGTH}
               placeholder={t("public.plants.toolbar.searchPlaceholder")}
               value={props.searchQuery()}
               onInput={(e) => props.setSearchQuery(e.currentTarget.value)}
@@ -43,11 +45,9 @@ export function FilterToolbar(props: {
 
           <button
             onClick={() => props.setSidebarOpen(!props.sidebarOpen())}
-            class={`lg:hidden inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border-2 transition-standard text-sm font-medium ${
-              props.sidebarOpen()
+            class={["lg:hidden inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border-2 transition-standard text-sm font-medium", props.sidebarOpen()
                 ? "border-forest-500 bg-forest-50 text-forest-700 dark:border-forest-400 dark:bg-forest-900/50 dark:text-forest-300"
-                : "border-cream-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:border-forest-300 dark:hover:border-forest-600"
-            }`}
+                : "border-cream-200 dark:border-forest-700 text-gray-700 dark:text-gray-300 hover:border-forest-300 dark:hover:border-forest-600"]}
           >
             <FilterIcon class="w-4 h-4" />
             {t("public.plants.toolbar.filters")}
@@ -71,7 +71,7 @@ export function FilterToolbar(props: {
               })}
             >
               <For each={SORT_OPTIONS}>
-                {(opt) => <option value={opt.value}>{t(opt.labelKey as any)}</option>}
+                {(opt) => <option value={opt.value}>{t(opt.labelKey)}</option>}
               </For>
             </select>
             <ChevronDownIcon class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />

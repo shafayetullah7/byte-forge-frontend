@@ -1,23 +1,25 @@
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
 import {
   For,
   Show,
   createSignal,
   createMemo,
-  ErrorBoundary,
-  Suspense,
+  Errored,
+  Loading,
 } from "solid-js";
-import { createAsync, A, useAction } from "@solidjs/router";
+import { useAction } from "@solidjs/router";
 import { useI18n, type Translator } from "~/i18n";
 import { toaster } from "~/components/ui/Toast";
-import { getCart } from "~/lib/api/endpoints/buyer/cart.api";
+import { getCart, invalidateAllCart } from "~/lib/api/endpoints/buyer/cart.api";
 import {
   removeCartItemAction,
   updateCartItemAction,
 } from "~/lib/cart/cart.actions";
 import type { CartItem } from "~/lib/api/types/cart.types";
-import { formatPrice } from "../plants/constants";
+import { formatPrice } from "~/lib/plants/plant-display";
 import { cloudinaryUrl } from "~/lib/media/cloudinary-url";
 import { getStockStatusLabel } from "./cart.helpers";
+import { cartQuantityLimit } from "~/lib/cart/cart-contract";
 import {
   ExclamationCircleIcon,
   SpinnerIcon,
@@ -42,7 +44,7 @@ function LoadingFallback() {
 
 export default function CartPage() {
   const { t } = useI18n();
-  const cart = createAsync(() => getCart(), { deferStream: true });
+  const cart = createMemo(() => getCart(), { deferStream: true });
   const updateCartTrigger = useAction(updateCartItemAction);
   const removeCartTrigger = useAction(removeCartItemAction);
   const items = createMemo(() => cart()?.items ?? []);
@@ -67,16 +69,23 @@ export default function CartPage() {
   const deselectAll = () => setSelectedIds(new Set<string>());
 
   const allSelected = createMemo(
-    () => items().length > 0 && selectedIds().size === items().length
+    () => items().length > 0 && selectedItems().length === items().length
   );
 
   const updateQuantity = async (id: string, qty: number) => {
+    const item = items().find((entry) => entry.id === id);
+    if (!item || !Number.isInteger(qty) || qty < 1 || qty === item.quantity ||
+      (qty > item.quantity && qty > cartQuantityLimit(item.maxQuantity))) return;
     setUpdatingId(id);
     try {
       const result = await updateCartTrigger({ itemId: id, quantity: qty });
-      if (result?.success === false) {
-        toaster.error(result.error?.message ?? t("common.error"));
+      if (result?.success === true) {
+        await invalidateAllCart();
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
       }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
       setUpdatingId(null);
     }
@@ -86,16 +95,20 @@ export default function CartPage() {
     setRemovingId(id);
     try {
       const result = await removeCartTrigger({ itemId: id });
-      if (result?.success === false) {
-        toaster.error(result.error?.message ?? t("common.error"));
+      if (result?.success === true) {
+        await invalidateAllCart();
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
       }
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
     } finally {
       setRemovingId(null);
     }
   };
 
   return (
-    <ErrorBoundary
+    <Errored
       fallback={(error) => (
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900 flex items-center justify-center p-6">
           <div class="bg-white dark:bg-forest-800 rounded-2xl border border-red-200 dark:border-red-800 p-8 max-w-md w-full">
@@ -106,7 +119,7 @@ export default function CartPage() {
               </h2>
             </div>
             <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-              {error.message}
+              {boundaryErrorMessage(error())}
             </p>
             <button
               onClick={() => window.location.reload()}
@@ -118,7 +131,7 @@ export default function CartPage() {
         </div>
       )}
     >
-      <Suspense fallback={<LoadingFallback />}>
+      <Loading fallback={<LoadingFallback />}>
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <CartBreadcrumb />
@@ -149,9 +162,9 @@ export default function CartPage() {
                     >
                       {allSelected() ? t("cart.deselectAll") : t("cart.selectAll")}
                     </button>
-                    <Show when={selectedIds().size > 0 && !allSelected()}>
+                    <Show when={selectedItems().length > 0 && !allSelected()}>
                       <span class="text-sm text-gray-500 dark:text-gray-400">
-                        {selectedIds().size} selected
+                        {selectedItems().length} selected
                       </span>
                     </Show>
                   </div>
@@ -167,7 +180,7 @@ export default function CartPage() {
                             class="mt-1 w-5 h-5 rounded border-cream-300 dark:border-forest-600 text-forest-600 dark:text-forest-500 accent-forest-600 dark:accent-forest-500 focus:ring-2 focus:ring-forest-500/30 focus:ring-offset-1 cursor-pointer flex-shrink-0"
                           />
 
-                          <A
+                          <a
                             href={`/plants/${item.productSlug}`}
                             class="w-20 h-20 flex-shrink-0 bg-cream-100 dark:bg-forest-900/50 rounded-lg overflow-hidden"
                           >
@@ -187,14 +200,14 @@ export default function CartPage() {
                                 />
                               )}
                             </Show>
-                          </A>
+                          </a>
 
                           <div class="flex-1 min-w-0">
                             <div class="flex items-start justify-between gap-3 mb-1">
                               <div>
-                                <A href={`/plants/${item.productSlug}`} class="font-semibold text-sm text-forest-800 dark:text-cream-50 hover:text-forest-600 dark:hover:text-forest-300 transition-colors block">
+                                <a href={`/plants/${item.productSlug}`} class="font-semibold text-sm text-forest-800 dark:text-cream-50 hover:text-forest-600 dark:hover:text-forest-300 transition-colors block">
                                   {item.productName}
-                                </A>
+                                </a>
                                 <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
                                   {item.variantTitle || item.sku || "Standard"}
                                 </p>
@@ -234,20 +247,18 @@ export default function CartPage() {
             </Show>
           </div>
         </div>
-      </Suspense>
-    </ErrorBoundary>
+      </Loading>
+    </Errored>
   );
 }
 
 function StockBadge(props: { item: CartItem; t: Translator }) {
   const info = () => getStockStatusLabel(props.item.stockStatus, props.item.availableQuantity, props.t);
   return (
-    <span class={`inline-flex items-center gap-1.5 text-xs font-medium ${info().color}`}>
-      <span class={`w-1.5 h-1.5 rounded-full ${
-        props.item.stockStatus === "in_stock" ? "bg-forest-500"
+    <span class={["inline-flex items-center gap-1.5 text-xs font-medium", info().color]}>
+      <span class={["w-1.5 h-1.5 rounded-full", props.item.stockStatus === "in_stock" ? "bg-forest-500"
           : props.item.stockStatus === "low_stock" ? "bg-cream-500"
-          : "bg-terracotta-500"
-      }`} />
+          : "bg-terracotta-500"]} />
       {info().label}
     </span>
   );
@@ -266,8 +277,8 @@ function QuantityControls(props: { item: CartItem; onUpdate: (id: string, qty: n
         {props.item.quantity}
       </span>
       <button
-        onClick={() => props.onUpdate(props.item.id, Math.min(props.item.maxQuantity || 999, props.item.quantity + 1))}
-        disabled={props.item.quantity >= (props.item.maxQuantity || 999) || props.updating === props.item.id}
+        onClick={() => props.onUpdate(props.item.id, Math.min(cartQuantityLimit(props.item.maxQuantity), props.item.quantity + 1))}
+        disabled={props.item.quantity >= (cartQuantityLimit(props.item.maxQuantity)) || props.updating === props.item.id}
         class="px-2.5 py-1 text-xs text-gray-500 dark:text-gray-400 hover:bg-cream-50 dark:hover:bg-forest-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         aria-label="Increase quantity"
       >+</button>

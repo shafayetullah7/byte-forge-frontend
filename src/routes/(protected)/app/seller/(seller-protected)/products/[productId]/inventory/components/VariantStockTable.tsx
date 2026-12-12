@@ -1,3 +1,4 @@
+import type { Translator } from "~/i18n";
 import { For, Show } from "solid-js";
 import Badge from "~/components/ui/Badge";
 import {
@@ -9,7 +10,7 @@ import type { VariantInventoryDetail } from "~/lib/api/types/seller.types";
 import { formatPrice, getInventoryLabel } from "../../helpers";
 
 interface VariantStockTableProps {
-  t: (key: string, ...args: any[]) => string;
+  t: Translator;
   variants: VariantInventoryDetail[];
   onRestock: (variant: VariantInventoryDetail) => void;
   onAdjust: (variant: VariantInventoryDetail) => void;
@@ -87,13 +88,11 @@ export default function VariantStockTable(props: VariantStockTableProps) {
 
                   {/* Available */}
                   <td class="px-4 py-3">
-                    <span class={`font-semibold ${
-                      variant.availableQuantity === 0
+                    <span class={["font-semibold", variant.availableQuantity === 0
                         ? "text-terracotta-600 dark:text-terracotta-400"
                         : variant.availableQuantity <= variant.lowStockThreshold
                           ? "text-cream-600 dark:text-cream-400"
-                          : "text-forest-600 dark:text-forest-400"
-                    }`}>
+                          : "text-forest-600 dark:text-forest-400"]}>
                       {variant.availableQuantity}
                     </span>
                   </td>
@@ -103,7 +102,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                     <div class="flex items-center gap-2">
                       <div class="w-16 h-1.5 bg-cream-100 dark:bg-forest-700 rounded-full overflow-hidden">
                         <div
-                          class={`h-full rounded-full ${getStockBarColor(variant.status)}`}
+                          class={["h-full rounded-full", getStockBarColor(variant.status)]}
                           style={{ width: `${stockPct}%` }}
                         />
                       </div>
@@ -125,6 +124,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                     <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={() => props.onRestock(variant)}
+                        disabled={!variant.trackInventory}
                         class="p-1.5 rounded-lg text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 hover:bg-forest-50 dark:hover:bg-forest-700 transition-colors"
                         title={props.t("seller.products.inventoryDetail.restock")}
                       >
@@ -132,6 +132,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                       </button>
                       <button
                         onClick={() => props.onAdjust(variant)}
+                        disabled={!variant.trackInventory}
                         class="p-1.5 rounded-lg text-gray-400 hover:text-cream-600 dark:hover:text-cream-400 hover:bg-cream-50 dark:hover:bg-cream-900/30 transition-colors"
                         title={props.t("seller.products.inventoryDetail.adjustStock")}
                       >
@@ -139,6 +140,7 @@ export default function VariantStockTable(props: VariantStockTableProps) {
                       </button>
                       <button
                         onClick={() => props.onDamaged(variant)}
+                        disabled={!variant.trackInventory || variant.availableQuantity <= 0}
                         class="p-1.5 rounded-lg text-gray-400 hover:text-terracotta-600 dark:hover:text-terracotta-400 hover:bg-terracotta-50 dark:hover:bg-terracotta-900/20 transition-colors"
                         title={props.t("seller.products.inventoryDetail.markDamaged")}
                       >

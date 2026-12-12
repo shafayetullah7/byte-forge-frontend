@@ -1,5 +1,8 @@
+import { draftTranslations } from "~/lib/seller/content-contract";
+import { refreshContentCaches } from "~/lib/seller/content-cache";
+import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { createSignal, Show, createEffect, createMemo } from "solid-js";
-import { A, useNavigate, useParams, createAsync, useAction, useSubmission, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, useParams, useAction, type RouteDefinition } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import Input from "~/components/ui/Input";
 import Textarea from "~/components/ui/Textarea";
@@ -50,12 +53,12 @@ export default function SellerArticleEditorPage() {
   const navigate = useNavigate();
   const isNew = () => params.id === "new";
 
-  const articleQuery = createAsync(
+  const articleQuery = createMemo(
     () => (isNew() ? Promise.resolve(null) : getSellerArticle(params.id)),
     { deferStream: true },
   );
 
-  const shopQuery = createAsync(() => getShop(), { deferStream: true });
+  const shopQuery = createMemo(() => getShop(), { deferStream: true });
 
   const [category, setCategory] = createSignal("");
   const [readMinutes, setReadMinutes] = createSignal("5");
@@ -66,12 +69,13 @@ export default function SellerArticleEditorPage() {
 
   const coverUpload = useImageUpload({
     folder: "articles",
+    deleteReplacedMedia: false,
+    deleteFromServer: false,
     onSuccess: (id) => setCoverImageId(id),
     onClear: () => setCoverImageId(null),
   });
 
-  createEffect(() => {
-    const data = articleQuery()?.data;
+  createEffect(() => articleQuery()?.data, (data) => {
     if (!data) return;
     setCategory(data.category ?? "");
     setReadMinutes(String(data.readMinutes ?? 5));
@@ -79,6 +83,8 @@ export default function SellerArticleEditorPage() {
     if (data.coverImage) {
       setCoverImageId(data.coverImage.id);
       coverUpload.seed(data.coverImage.id, data.coverImage.url);
+    } else {
+      coverUpload.clear();
     }
   });
 
@@ -87,19 +93,43 @@ export default function SellerArticleEditorPage() {
   const submitTrigger = useAction(submitArticleAction);
   const archiveTrigger = useAction(archiveArticleAction);
   const deleteTrigger = useAction(deleteArticleAction);
-  const createSubmission = useSubmission(createArticleAction);
-  const updateSubmission = useSubmission(updateArticleAction);
-  const submitSubmission = useSubmission(submitArticleAction);
-  const archiveSubmission = useSubmission(archiveArticleAction);
-  const deleteSubmission = useSubmission(deleteArticleAction);
-  const saveSubmission = () => (isNew() ? createSubmission : updateSubmission);
+  const { pending: mutation, tryStart, finish } = createMutationGate<"save" | "submit" | "archive" | "delete">();
+  const busy = () => mutation() !== null;
+
+  const runMutation = async (
+    kind: "save" | "submit" | "archive" | "delete",
+    execute: () => Promise<void>,
+  ) => {
+    if (busy()) return;
+    if (!tryStart(kind)) return;
+    try {
+      await execute();
+    } catch (error) {
+      toaster.error(error instanceof Error ? error.message : t("common.error"));
+    } finally {
+      finish();
+    }
+  };
 
   const moderationStatus = () => articleQuery()?.data?.moderationStatus;
-  const editable = () => isNew() || (moderationStatus() ? isContentEditable(moderationStatus()!) : false);
-  const canSubmit = () => moderationStatus() && isContentSubmittable(moderationStatus()!);
-  const canArchive = () => moderationStatus() && isContentArchivable(moderationStatus()!);
-  const canDelete = () => moderationStatus() && isContentDeletable(moderationStatus()!);
-  const fieldsDisabled = () => !editable();
+  const editable = () => {
+    const status = moderationStatus();
+    return isNew() || (status != null && isContentEditable(status));
+  };
+  const canSubmit = () => {
+    const status = moderationStatus();
+    return (status != null && isContentSubmittable(status));
+  };
+  const canArchive = () => {
+    const status = moderationStatus();
+    return (status != null && isContentArchivable(status));
+  };
+  const canDelete = () => {
+    const status = moderationStatus();
+    return (status != null && isContentDeletable(status));
+  };
+  const mediaPending = () => coverUpload.isUploading() || coverUpload.isDeleting();
+  const fieldsDisabled = () => !editable() || busy() || mediaPending();
   const storefrontUrl = () => {
     const shop = shopQuery();
     const data = articleQuery()?.data;
@@ -131,30 +161,36 @@ export default function SellerArticleEditorPage() {
 
   const buildPayload = () => ({
     category: category() || null,
-    readMinutes: Number(readMinutes()) || 5,
+    readMinutes: readMinutes().trim() ? Number(readMinutes()) : null,
     coverImageId: coverImageId(),
-    translations: translations(),
+    translations: draftTranslations(translations()),
   });
 
-  const handleSave = async () => {
+  const handleSave = () => {
+    if (busy() || mediaPending() || !editable()) return;
     const draftErrors = validateArticleDraft(formState(), validationMessages());
     setErrors(draftErrors);
     if (Object.keys(draftErrors).length > 0) return;
 
     const payload = buildPayload();
-    const result = isNew()
-      ? await createTrigger(payload)
-      : await updateTrigger({ id: params.id, payload });
-    if (result?.success) {
-      toaster.success(t("seller.articles.saved"));
-      if (isNew() && result.id) navigate(`/app/seller/articles/${result.id}`);
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
-    }
+    const creating = isNew();
+    const id = params.id;
+    return runMutation("save", async () => {
+      const result = creating
+        ? await createTrigger(payload)
+        : await updateTrigger({ id, payload });
+      if (result?.success) {
+        await refreshContentCaches("article");
+        toaster.success(t("seller.articles.saved"));
+        if (creating && result.id) navigate(`/app/seller/articles/${result.id}`);
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    });
   };
 
-  const handleSubmit = async () => {
-    if (isNew()) return;
+  const handleSubmit = () => {
+    if (busy() || mediaPending() || isNew() || !canSubmit()) return;
     const submitErrors = validateArticleSubmit(formState(), validationMessages());
     setErrors(submitErrors);
     if (Object.keys(submitErrors).length > 0) {
@@ -162,31 +198,43 @@ export default function SellerArticleEditorPage() {
       return;
     }
 
-    const saveResult = await updateTrigger({ id: params.id, payload: buildPayload() });
-    if (!saveResult?.success) {
-      toaster.error(saveResult?.error?.message ?? t("common.error"));
-      return;
-    }
+    const id = params.id;
+    const payload = buildPayload();
+    return runMutation("submit", async () => {
+      const saveResult = await updateTrigger({ id, payload });
+      if (!saveResult?.success) {
+        toaster.error(saveResult?.error?.message ?? t("common.error"));
+        return;
+      }
 
-    const result = await submitTrigger(params.id);
-    if (result?.success) toaster.success(t("seller.articles.submitted"));
-    else toaster.error(result?.error?.message ?? t("common.error"));
+      const result = await submitTrigger(id);
+      await refreshContentCaches("article");
+      if (result?.success) toaster.success(t("seller.articles.submitted"));
+      else toaster.error(result?.error?.message ?? t("common.error"));
+    });
   };
 
-  const handleLifecycleConfirm = async () => {
+  const handleLifecycleConfirm = () => {
     const action = pendingAction();
-    if (!action || isNew()) return;
-    const result =
-      action === "archive"
-        ? await archiveTrigger(params.id)
-        : await deleteTrigger(params.id);
-    if (result?.success) {
-      toaster.success(action === "archive" ? t("seller.articles.archived") : t("seller.articles.deleted"));
+    if (busy() || mediaPending() || !action || isNew()) return;
+    if (action === "archive" ? !canArchive() : !canDelete()) {
       setPendingAction(null);
-      if (action === "delete") navigate("/app/seller/articles");
-    } else {
-      toaster.error(result?.error?.message ?? t("common.error"));
+      return;
     }
+    const id = params.id;
+    return runMutation(action, async () => {
+      const result = action === "archive"
+        ? await archiveTrigger(id)
+        : await deleteTrigger(id);
+      if (result?.success) {
+        await refreshContentCaches("article");
+        toaster.success(action === "archive" ? t("seller.articles.archived") : t("seller.articles.deleted"));
+        setPendingAction(null);
+        if (action === "delete") navigate("/app/seller/articles");
+      } else {
+        toaster.error(result?.error?.message ?? t("common.error"));
+      }
+    });
   };
 
   const submitReady = createMemo(() => isArticleSubmitReady(formState()));
@@ -379,7 +427,7 @@ export default function SellerArticleEditorPage() {
         </Show>
         <div class="flex flex-wrap gap-3">
           <Show when={editable()}>
-            <Button onClick={handleSave} disabled={saveSubmission().pending}>
+            <Button onClick={handleSave} disabled={busy()} loading={mutation() === "save"}>
               {t("seller.articles.save")}
             </Button>
           </Show>
@@ -387,25 +435,26 @@ export default function SellerArticleEditorPage() {
             <Button
               variant="outline"
               onClick={handleSubmit}
-              disabled={submitSubmission.pending || !submitReady()}
+              disabled={busy() || !submitReady()}
+              loading={mutation() === "submit"}
             >
               {t("seller.articles.submit")}
             </Button>
           </Show>
           <Show when={storefrontUrl()}>
             {(url) => (
-              <A href={url()}>
+              <a href={url()}>
                 <Button variant="outline" type="button">
                   {t("seller.articles.viewOnStorefront")}
                 </Button>
-              </A>
+              </a>
             )}
           </Show>
           <Show when={canArchive()}>
             <Button
               variant="outline"
               onClick={() => setPendingAction("archive")}
-              disabled={archiveSubmission.pending}
+              disabled={busy()}
             >
               {t("seller.articles.archive")}
             </Button>
@@ -414,7 +463,7 @@ export default function SellerArticleEditorPage() {
             <Button
               variant="destructive"
               onClick={() => setPendingAction("delete")}
-              disabled={deleteSubmission.pending}
+              disabled={busy()}
             >
               {t("seller.articles.delete")}
             </Button>
@@ -426,7 +475,7 @@ export default function SellerArticleEditorPage() {
         {(action) => (
           <ConfirmDialog
             isOpen={true}
-            onClose={() => setPendingAction(null)}
+            onClose={() => { if (!busy()) setPendingAction(null); }}
             onConfirm={handleLifecycleConfirm}
             closeOnConfirm={false}
             title={
@@ -443,7 +492,7 @@ export default function SellerArticleEditorPage() {
               action() === "archive" ? t("seller.articles.archive") : t("seller.articles.delete")
             }
             variant="danger"
-            loading={archiveSubmission.pending || deleteSubmission.pending}
+            loading={mutation() === "archive" || mutation() === "delete"}
           />
         )}
       </Show>

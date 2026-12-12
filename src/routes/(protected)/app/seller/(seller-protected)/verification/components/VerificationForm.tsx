@@ -1,5 +1,5 @@
-import { createSignal, Show, createMemo } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { Show, createMemo, createSignal } from 'solid-js';
+import { createStore } from 'solid-js';
 import { DocumentUploader } from './DocumentUploader';
 import Input from '~/components/ui/Input';
 import Button from '~/components/ui/Button';
@@ -23,6 +23,8 @@ export interface VerificationFormProps {
 
 export function VerificationForm(props: VerificationFormProps) {
     const { t } = useI18n();
+    const [pendingUploads, setPendingUploads] = createSignal(0);
+    const onBusyChange = (busy: boolean) => setPendingUploads(value => Math.max(0, value + (busy ? 1 : -1)));
 
     // Form state using createStore - the SolidJS standard for complex state
     const [formState, setFormState] = createStore<VerificationFormData>({
@@ -32,8 +34,6 @@ export function VerificationForm(props: VerificationFormProps) {
         tinDocumentId: props.initialData?.tinDocumentId || null,
         utilityBillDocumentId: props.initialData?.utilityBillDocumentId || null,
     });
-
-    const [errors, setErrors] = createSignal<Record<string, string>>({});
 
     // Memo for tracking if form has changes - SolidJS standard pattern
     const hasChangesMemo = createMemo(() => {
@@ -62,60 +62,49 @@ export function VerificationForm(props: VerificationFormProps) {
         return hasDocumentChanges || hasNumberChanges;
     });
 
-    // Reactive validation - updates when form fields change
-    const isFormValid = createMemo(() => {
-        try {
-            const currentErrors: Record<string, string> = {};
-            const hasChanges = hasChangesMemo();
-            const tlNumber = formState.tradeLicenseNumber?.trim() || '';
-            const tlDocId = formState.tradeLicenseDocumentId || null;
-            const tinNumber = formState.tinNumber?.trim() || '';
+    // Derive validation errors without writing reactive state during computation.
+    const errors = createMemo(() => {
+        const currentErrors: Record<string, string> = {};
+        const hasChanges = hasChangesMemo();
+        const tlNumber = formState.tradeLicenseNumber?.trim() || '';
+        const tlDocId = formState.tradeLicenseDocumentId || null;
+        const tinNumber = formState.tinNumber?.trim() || '';
 
-            // For resubmission, be more lenient - allow submission if any document has changed
-            if (props.isResubmission) {
-                // Resubmission: At least one document must have changed
-                if (!hasChanges) {
-                    currentErrors.form = t('seller.verification.noChangesDetected');
-                }
-                // Don't require all fields for resubmission if changes have been made
-            } else {
-                // First-time submission: Require all fields
-                // Required field: Trade License Number
-                if (!tlNumber) {
-                    currentErrors.tradeLicenseNumber = t('seller.verification.tradeLicenseNumber') + ' ' + t('common.required');
-                }
-
-                // Required field: Trade License Document
-                if (!tlDocId) {
-                    currentErrors.tradeLicenseDocument = t('seller.verification.tradeLicenseDocument') + ' ' + t('common.required');
-                }
+        // For resubmission, be more lenient - allow submission if any document has changed
+        if (props.isResubmission) {
+            // Resubmission: At least one document must have changed
+            if (!hasChanges) {
+                currentErrors.form = t('seller.verification.noChangesDetected');
+            }
+            // Don't require all fields for resubmission if changes have been made
+        } else {
+            // First-time submission: Require all fields
+            // Required field: Trade License Number
+            if (!tlNumber) {
+                currentErrors.tradeLicenseNumber = t('seller.verification.tradeLicenseNumber') + ' ' + t('common.required');
             }
 
-            // Validation: TIN Number format (if provided) - should be 10 digits for Bangladesh
-            // Only validate TIN format on first-time submission, not resubmission
-            if (!props.isResubmission && tinNumber && !/^\d{10}$/.test(tinNumber)) {
-                currentErrors.tinNumber = t('seller.verification.tinNumber') + ' must be 10 digits';
+            // Required field: Trade License Document
+            if (!tlDocId) {
+                currentErrors.tradeLicenseDocument = t('seller.verification.tradeLicenseDocument') + ' ' + t('common.required');
             }
-
-            // Update errors signal for display
-            setErrors(currentErrors);
-
-            return Object.keys(currentErrors).length === 0;
-        } catch (error) {
-            console.error('[Validation] error:', error);
-            return false;
         }
+
+        // Validation: TIN Number format (if provided) - should be 10 digits for Bangladesh
+        // Only validate TIN format on first-time submission, not resubmission
+        if (!props.isResubmission && tinNumber && !/^\d{10}$/.test(tinNumber)) {
+            currentErrors.tinNumber = t('seller.verification.tinNumber') + ' must be 10 digits';
+        }
+
+        return currentErrors;
     });
 
-    const validate = (): boolean => {
-        // Validation is now reactive, just return current validity
-        return isFormValid();
-    };
+    const isFormValid = createMemo(() => Object.keys(errors()).length === 0);
 
     const handleSubmit = (e: Event) => {
         e.preventDefault();
 
-        if (!validate()) {
+        if (props.isLoading || pendingUploads() > 0 || !isFormValid()) {
             return;
         }
 
@@ -161,7 +150,7 @@ export function VerificationForm(props: VerificationFormProps) {
                 <Input
                     label={t('seller.verification.tradeLicenseNumber')}
                     value={formState.tradeLicenseNumber}
-                    onInput={(e) => setFormState('tradeLicenseNumber', e.currentTarget.value)}
+                    onInput={(e) => setFormState((draft) => { draft['tradeLicenseNumber'] = e.currentTarget.value; })}
                     placeholder={t('seller.verification.tradeLicenseNumberDesc')}
                     error={errors().tradeLicenseNumber}
                     required
@@ -169,10 +158,12 @@ export function VerificationForm(props: VerificationFormProps) {
 
                 <DocumentUploader
                     label={t('seller.verification.tradeLicenseDocument')}
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    isLoading={props.isLoading}
+                    onBusyChange={onBusyChange}
                     uploadedMediaId={formState.tradeLicenseDocumentId || undefined}
-                    onMediaChange={(id) => setFormState('tradeLicenseDocumentId', id || null)}
-                    description="PDF or Image (JPG, PNG), max 10MB"
+                    onMediaChange={(id) => setFormState((draft) => { draft['tradeLicenseDocumentId'] = id || null; })}
+                    description="PDF or Image (JPG, PNG), max 3 MiB"
                     required
                 />
                 <Show when={errors().tradeLicenseDocument}>
@@ -197,16 +188,18 @@ export function VerificationForm(props: VerificationFormProps) {
                 <Input
                     label={t('seller.verification.tinNumber')}
                     value={formState.tinNumber}
-                    onInput={(e) => setFormState('tinNumber', e.currentTarget.value)}
+                    onInput={(e) => setFormState((draft) => { draft['tinNumber'] = e.currentTarget.value; })}
                     placeholder={t('seller.verification.optional')}
                 />
 
                 <DocumentUploader
                     label={t('seller.verification.tinDocument')}
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    isLoading={props.isLoading}
+                    onBusyChange={onBusyChange}
                     uploadedMediaId={formState.tinDocumentId || undefined}
-                    onMediaChange={(id) => setFormState('tinDocumentId', id || null)}
-                    description="TIN Certificate - PDF or Image, max 10MB"
+                    onMediaChange={(id) => setFormState((draft) => { draft['tinDocumentId'] = id || null; })}
+                    description="TIN Certificate - PDF or Image, max 3 MiB"
                 />
             </div>
 
@@ -226,10 +219,12 @@ export function VerificationForm(props: VerificationFormProps) {
 
                 <DocumentUploader
                     label={t('seller.verification.utilityBillDocument')}
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                    isLoading={props.isLoading}
+                    onBusyChange={onBusyChange}
                     uploadedMediaId={formState.utilityBillDocumentId || undefined}
-                    onMediaChange={(id) => setFormState('utilityBillDocumentId', id || null)}
-                    description="Electricity/Water/Gas bill - PDF or Image, max 10MB"
+                    onMediaChange={(id) => setFormState((draft) => { draft['utilityBillDocumentId'] = id || null; })}
+                    description="Electricity/Water/Gas bill - PDF or Image, max 3 MiB"
                 />
             </div>
 
@@ -270,7 +265,7 @@ export function VerificationForm(props: VerificationFormProps) {
                     type="submit"
                     variant="primary"
                     loading={props.isLoading}
-                    disabled={!isFormValid() || props.isLoading}
+                    disabled={!isFormValid() || props.isLoading || pendingUploads() > 0}
                     class="flex-1 sm:flex-none"
                 >
                     {props.isLoading ? t('seller.verification.submitting') : (props.isResubmission === true ? t('seller.verification.resubmit') : t('seller.verification.submitVerificationBtn'))}
@@ -280,7 +275,7 @@ export function VerificationForm(props: VerificationFormProps) {
                         type="button"
                         variant="outline"
                         onClick={props.onCancel}
-                        disabled={props.isLoading}
+                        disabled={props.isLoading || pendingUploads() > 0}
                         class="flex-1 sm:flex-none"
                     >
                         {t('common.cancel')}

@@ -1,5 +1,6 @@
 import { fetcher } from "../../api-client";
 import { ApiError } from "../../types";
+import { shopVerificationRequestSchema, validateShopRequest } from "~/lib/shop/shop-contract";
 import type {
   VerificationStatus,
   UpdateVerificationRequest,
@@ -18,7 +19,7 @@ export const sellerVerificationApi = {
       return await fetcher<VerificationStatus>(
         "/api/v1/user/seller/shops/my-shop/verification"
       );
-    } catch (error: any) {
+    } catch (error) {
       if (error instanceof ApiError && error.statusCode === 404) {
         return null;
       }
@@ -34,7 +35,7 @@ export const sellerVerificationApi = {
       "/api/v1/user/seller/shops/my-shop/verification",
       {
         method: "PATCH",
-        body: JSON.stringify(data),
+        body: JSON.stringify(validateShopRequest(shopVerificationRequestSchema, data)),
       }
     );
   },

@@ -5,9 +5,7 @@ import {
   type UpdateContactDto,
   type UpdateShopInfoDto,
 } from "~/lib/api/endpoints/seller/shop-detail.api";
-import { invalidatePublicShop, invalidatePublicShops } from "~/lib/api/endpoints/public/shops.api";
-import { getShop, refetchShop, refetchShopStatus } from "~/lib/context/shop-context";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
 export type ShopMutationResult =
   | { success: true }
@@ -20,24 +18,9 @@ export type ShopMutationResult =
       };
     };
 
-async function invalidatePublicShopCaches() {
-  const shop = await getShop();
-  if (shop?.slug) {
-    invalidatePublicShop(shop.slug);
-    invalidatePublicShops();
-  }
-}
-
 function shopMutationError(error: unknown): ShopMutationResult {
-  const apiError = error as ApiError;
-  return {
-    success: false,
-    error: {
-      statusCode: apiError.statusCode,
-      message: apiError.response?.message ?? apiError.message,
-      validationErrors: apiError.response?.validationErrors,
-    },
-  };
+  const { statusCode, message, validationErrors } = normalizeApiError(error, "Shop operation failed");
+  return { success: false, error: { statusCode, message, validationErrors } };
 }
 
 async function runShopMutation(
@@ -45,9 +28,6 @@ async function runShopMutation(
 ): Promise<ShopMutationResult> {
   try {
     await mutation();
-    refetchShop();
-    refetchShopStatus();
-    await invalidatePublicShopCaches();
     return { success: true };
   } catch (error) {
     return shopMutationError(error);
@@ -73,30 +53,7 @@ export const updateContactAction = action(
 export const updateBrandingAction = action(
   async (data: { logoId?: string; bannerId?: string }): Promise<ShopMutationResult> => {
     "use server";
-    return runShopMutation(async () => {
-      const currentShop = await getShop();
-      const enTrans = currentShop?.translations?.find((tr) => tr.locale === "en");
-      const bnTrans = currentShop?.translations?.find((tr) => tr.locale === "bn");
-
-      await sellerShopApi.updateShopInfo({
-        branding:
-          data.logoId || data.bannerId
-            ? { logoId: data.logoId, bannerId: data.bannerId }
-            : undefined,
-        translations: {
-          en: {
-            name: enTrans?.name || "",
-            description: enTrans?.description || "",
-            businessHours: enTrans?.businessHours || "",
-          },
-          bn: {
-            name: bnTrans?.name || "",
-            description: bnTrans?.description || "",
-            businessHours: bnTrans?.businessHours || "",
-          },
-        },
-      });
-    });
+    return runShopMutation(() => sellerShopApi.updateBranding(data));
   },
   "update-branding-action",
 );
@@ -121,8 +78,6 @@ export const deleteShopAction = action(async (): Promise<ShopMutationResult> => 
   "use server";
   try {
     await sellerShopApi.delete();
-    refetchShop();
-    refetchShopStatus();
     return { success: true };
   } catch (error) {
     return shopMutationError(error);

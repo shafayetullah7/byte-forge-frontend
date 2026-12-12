@@ -1030,6 +1030,11 @@ export const dict = {
     },
     dashboard: {
       orders30d: "অর্ডার (৩০ দিন)",
+      completedRevenue: "সম্পন্ন অর্ডারের আয়",
+      topProducts: "শীর্ষ পণ্য (৩০ দিন)",
+      topProductsHint: "ডেলিভারি হওয়া ও সম্পন্ন অর্ডারের বিক্রিত পরিমাণ অনুযায়ী; প্রদর্শিত মূল্য পণ্যের উপমোট।",
+      noProductSales: "এই সময়ে ডেলিভারি হওয়া বা সম্পন্ন কোনো পণ্য বিক্রি নেই।",
+      unitsSold: "বিক্রিত ইউনিট",
       followers: "অনুসারী",
       campaigns: "প্রকাশিত ক্যাম্পেইন",
       articles: "প্রকাশিত নিবন্ধ",
@@ -1508,6 +1513,9 @@ export const dict = {
       },
       // Product Overview
       productOverview: {
+        metricsUnavailable: "ভিউ, মোট অর্ডার ও আয়ের তথ্য এখনো উপলব্ধ নয়।",
+        activityHistory: "কার্যকলাপের ইতিহাস",
+        activityUnavailable: "পণ্যের কার্যকলাপের ইতিহাস এখনো উপলব্ধ নয়।",
         inventory: "ইনভেন্টরি",
         unitsTotal: "মোট ইউনিট",
         variants: "ভেরিয়েন্ট",

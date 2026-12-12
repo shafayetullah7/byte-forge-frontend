@@ -1,14 +1,15 @@
-import { Component, createMemo, createEffect, Suspense, For, Show } from "solid-js";
-import { createStore } from "solid-js/store";
+import { Show, For, Component, createMemo, Loading, createSignal } from "solid-js";
+import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
-import { A, createAsync, action, useAction, useSubmission } from "@solidjs/router";
+import { action, useAction } from "@solidjs/router";
 import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
     deleteAddress,
+    invalidateAllAddresses,
     setDefaultAddress,
 } from "~/lib/api/endpoints/buyer/address.api";
-import { ApiError } from "~/lib/api/types";
+import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import { toaster } from "~/components/ui/Toast";
 import { SafeErrorBoundary, InlineErrorFallback } from "~/components/errors";
 import {
@@ -33,14 +34,8 @@ const deleteAddressAction = action(async (input: DeleteAddressActionData) => {
         await deleteAddress(input.id);
         return { success: true };
     } catch (error) {
-        const apiError = error as ApiError;
-        return {
-            success: false,
-            error: {
-                statusCode: apiError.statusCode,
-                message: apiError.response?.message ?? apiError.message,
-            },
-        };
+        const { statusCode, message } = normalizeApiError(error, "Failed to delete address");
+        return { success: false, error: { statusCode, message } };
     }
 }, "delete-address-action");
 
@@ -50,14 +45,8 @@ const setDefaultAddressAction = action(async (input: { id: string }) => {
         await setDefaultAddress(input.id);
         return { success: true };
     } catch (error) {
-        const apiError = error as ApiError;
-        return {
-            success: false,
-            error: {
-                statusCode: apiError.statusCode,
-                message: apiError.response?.message ?? apiError.message,
-            },
-        };
+        const { statusCode, message } = normalizeApiError(error, "Failed to set default address");
+        return { success: false, error: { statusCode, message } };
     }
 }, "set-default-address-action");
 
@@ -67,40 +56,57 @@ const AddressesPage: Component = () => {
         tab: "all",
     });
 
-    const addresses = createAsync(
+    const addresses = createMemo(
         () => getAddresses({ type: "both" }),
         { deferStream: true }
     );
     const visibleAddresses = createMemo(() =>
-        (addresses() ?? []).filter(address => filters.tab === "all" || address.type === filters.tab)
+        (addresses() ?? []).filter((address) => filters.tab === "all" || address.type === filters.tab)
     );
 
-    const deleteAddressTrigger = useAction(deleteAddressAction);
-    const deleteSubmission = useSubmission(deleteAddressAction);
-    const setDefaultTrigger = useAction(setDefaultAddressAction);
-    const setDefaultSubmission = useSubmission(setDefaultAddressAction);
+    const deleteAddressTriggerAction = useAction(deleteAddressAction);
+    const [mutationPending, setMutationPending] = createSignal(false);
+    const deleteAddressTrigger = async (...args: Parameters<typeof deleteAddressTriggerAction>) => {
+        if (mutationPending()) return;
+        setMutationPending(true);
+        try {
+            const result = await deleteAddressTriggerAction(...args);
+            if (!result) { toaster.error(t("common.error")); return; }
 
-    createEffect(() => {
-        const result = deleteSubmission.result;
-        if (!result) return;
-
-        if (result.success === true) {
-            toaster.success("Address deleted successfully");
-        } else if (result.success === false && result.error) {
-            toaster.error(result.error.message || "Failed to delete address");
+            if (result.success === true) {
+                await invalidateAllAddresses();
+                toaster.success("Address deleted successfully");
+            } else if (result.success === false && result.error) {
+                toaster.error(result.error.message || "Failed to delete address");
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t("common.error"));
+        } finally {
+            setMutationPending(false);
         }
-    });
+    };
+    const setDefaultTriggerAction = useAction(setDefaultAddressAction);
+    const setDefaultTrigger = async (...args: Parameters<typeof setDefaultTriggerAction>) => {
+        if (mutationPending()) return;
+        setMutationPending(true);
+        try {
+            const result = await setDefaultTriggerAction(...args);
+            if (!result) { toaster.error(t("common.error")); return; }
 
-    createEffect(() => {
-        const result = setDefaultSubmission.result;
-        if (!result) return;
-
-        if (result.success === true) {
-            toaster.success("Default address updated");
-        } else if (result.success === false && result.error) {
-            toaster.error(result.error.message || "Failed to set default address");
+            if (result.success === true) {
+                await invalidateAllAddresses();
+                toaster.success("Default address updated");
+            } else if (result.success === false && result.error) {
+                toaster.error(result.error.message || "Failed to set default address");
+            }
+        } catch (error) {
+            toaster.error(error instanceof Error ? error.message : t("common.error"));
+        } finally {
+            setMutationPending(false);
         }
-    });
+    };
+
+
 
     const handleSetDefault = (id: string) => {
         setDefaultTrigger({ id });
@@ -130,40 +136,52 @@ const AddressesPage: Component = () => {
                                 </p>
                             </div>
                         </div>
-                        <A
+                        <a
                             href="/app/addresses/new"
                             class="inline-flex items-center gap-2 px-5 py-2.5 bg-forest-600 dark:bg-sage-600 hover:bg-forest-700 dark:hover:bg-sage-700 text-white rounded-xl font-semibold text-sm transition-colors shadow-sm"
                         >
                             <PlusIcon class="w-4 h-4" />
                             {t("buyer.addresses.addNew")}
-                        </A>
+                        </a>
                     </div>
                 </div>
 
-                <Suspense fallback={<AddressSkeleton />}>
+                <Loading fallback={<AddressSkeleton />}>
                     <Show when={addresses()}>
-                        <AddressTabs
-                            activeTab={filters.tab}
-                            onTabChange={(tab) => setFilters("tab", tab)}
-                            counts={{
-                                all: addresses()?.length ?? 0,
-                                shipping: addresses()?.filter(a => a.type === "shipping").length ?? 0,
-                                billing: addresses()?.filter(a => a.type === "billing").length ?? 0,
-                            }}
-                        />
-                        <Show when={visibleAddresses().length > 0} fallback={<AddressEmptyState />}>
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                <For each={visibleAddresses()}>
-                                    {(address) => <AddressCard
-                                        address={address}
-                                        onDelete={(id) => deleteAddressTrigger({ id })}
-                                        onSetDefault={handleSetDefault}
-                                    />}
-                                </For>
-                            </div>
-                        </Show>
+                        {(list) => (
+                            <>
+                                {/* Tabs */}
+                                <AddressTabs
+                                    activeTab={filters.tab}
+                                    onTabChange={(tab) => setFilters((draft) => { draft["tab"] = tab; })}
+                                    counts={{
+                                        all: list().length,
+                                        shipping: list().filter((a) => a.type === "shipping").length,
+                                        billing: list().filter((a) => a.type === "billing").length,
+                                    }}
+                                />
+
+                                {/* Address Cards */}
+                                {visibleAddresses().length === 0 ? (
+                                    <AddressEmptyState />
+                                ) : (
+                                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        <For each={visibleAddresses()}>
+                                          {(address) => (
+                                              <AddressCard
+                                                  address={address}
+                                                  isMutating={mutationPending()}
+                                                  onDelete={(id) => deleteAddressTrigger({ id })}
+                                                  onSetDefault={handleSetDefault}
+                                              />
+                                          )}
+                                        </For>
+                                    </div>
+                                )}
+                            </>
+                        )}
                     </Show>
-                </Suspense>
+                </Loading>
             </div>
             </div>
         </SafeErrorBoundary>

@@ -1,6 +1,6 @@
 import { For, type Component } from "solid-js";
 import type { PublicPlantListItem } from "~/lib/api/types/public/plants.types";
-import { PlantCard } from "../../plant-card";
+import { PlantCard } from "~/components/plants/PlantCard";
 import SectionHeader from "./SectionHeader";
 import type { Component as SolidComponent } from "solid-js";
 

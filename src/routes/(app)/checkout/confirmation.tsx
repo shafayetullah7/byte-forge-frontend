@@ -1,17 +1,23 @@
-import { ErrorBoundary, Suspense, Show, createMemo } from "solid-js";
-import { useNavigate, A, useSearchParams, Navigate, createAsync } from "@solidjs/router";
+import { boundaryErrorMessage } from "~/components/errors/boundary-message";
+import RouteRedirect from "~/components/layout/RouteRedirect";
+import { Errored, Loading, Show, createMemo } from "solid-js";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { requireAuth } from "~/lib/auth/guards";
 import { ApiError } from "~/lib/api";
 import { RedirectToLogin } from "~/components/auth/RedirectToLogin";
-import { getActivePaymentMethods } from "~/lib/api/endpoints/public/payment-methods.api";
+import { getOrderGroup } from "~/lib/api/endpoints/buyer/orders.api";
+import { readConfirmationGroupId, verifiedConfirmationOrder } from "~/lib/cart/order-confirmation";
 import {
   ExclamationCircleIcon,
   SpinnerIcon,
 } from "~/components/icons";
 import { Button } from "~/components/ui";
-import type { PaymentMethod } from "~/lib/api/types/checkout.types";
 import { PaymentMethodBadge } from "~/components/orders";
+
+export const route = {
+  load: () => requireAuth(),
+};
 
 function LoadingFallback() {
   const { t } = useI18n();
@@ -28,40 +34,24 @@ function LoadingFallback() {
 }
 
 export default function ConfirmationPage() {
-  const user = createAsync(() => requireAuth(), { deferStream: true });
-  return (
-    <Suspense fallback={<LoadingFallback />}>
-      <Show when={user()}>
-        <ConfirmationPageContent />
-      </Show>
-    </Suspense>
-  );
-}
-
-function ConfirmationPageContent() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const paymentMethods = createAsync(() => getActivePaymentMethods(), { deferStream: true });
-
-  const orderNumber = () => (searchParams.order as string) ?? "";
-  const paymentMethod = () => (searchParams.method as PaymentMethod) ?? null;
-  const groupId = () => (searchParams.groupId as string) ?? "";
-
-  const selectedMethod = createMemo(() => {
-    const method = paymentMethod();
-    const methods = paymentMethods();
-    if (!method || !methods) return null;
-    return methods.find((entry) => entry.key === method) ?? null;
+  const groupId = () => readConfirmationGroupId(searchParams.groupId);
+  const group = createMemo(() => {
+    const id = groupId();
+    return id ? getOrderGroup(id) : Promise.resolve(undefined);
+  }, { deferStream: true });
+  const order = createMemo(() => {
+    const result = group();
+    return result ? verifiedConfirmationOrder(result, groupId()) : undefined;
   });
 
-  if (!orderNumber()) {
-    return <Navigate href="/cart" />;
-  }
-
   return (
-    <ErrorBoundary
-      fallback={(error) => {
+    <Show when={groupId()} fallback={<RouteRedirect href="/cart" />}>
+    <Errored
+      fallback={(readError) => {
+        const error = readError();
         if (error instanceof Response) throw error;
         if (error instanceof ApiError && error.statusCode === 401) {
           return <RedirectToLogin />;
@@ -76,7 +66,7 @@ function ConfirmationPageContent() {
                 </h2>
               </div>
               <p class="text-sm text-red-700 dark:text-red-400 mb-4">
-                {error.message}
+                {boundaryErrorMessage(error)}
               </p>
               <button
                 onClick={() => navigate("/cart", { replace: true })}
@@ -89,23 +79,24 @@ function ConfirmationPageContent() {
         );
       }}
     >
-      <Suspense fallback={<LoadingFallback />}>
+      <Loading fallback={<LoadingFallback />}>
+        <Show when={order()}>
         <div class="min-h-screen bg-cream-50 dark:bg-forest-900">
           <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
             <nav class="flex items-center gap-2 text-sm mb-10">
-              <A
+              <a
                 href="/"
                 class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
               >
                 {t("common.home")}
-              </A>
+              </a>
               <span class="text-gray-300 dark:text-gray-600">/</span>
-              <A
+              <a
                 href="/cart"
                 class="text-gray-500 dark:text-gray-400 hover:text-forest-600 dark:hover:text-forest-400 transition-colors"
               >
                 {t("common.cart")}
-              </A>
+              </a>
               <span class="text-gray-300 dark:text-gray-600">/</span>
               <span class="text-forest-800 dark:text-cream-50 font-medium">
                 {t("checkout.steps.confirmation")}
@@ -123,34 +114,21 @@ function ConfirmationPageContent() {
                 {t("checkout.orderPlaced")}
               </h1>
               <p class="text-lg text-gray-600 dark:text-gray-400 mb-2">
-                {t("checkout.orderNumber")}: <span class="font-mono font-semibold text-forest-800 dark:text-cream-50">{orderNumber()}</span>
+                {t("checkout.orderNumber")}: <span class="font-mono font-semibold text-forest-800 dark:text-cream-50">{order()?.orderNumber}</span>
               </p>
 
-              <Show when={paymentMethod()}>
-                <div class="inline-flex items-center gap-2 px-5 py-2.5 bg-cream-50 dark:bg-forest-800 rounded-lg border border-cream-200 dark:border-forest-700 mb-8">
-                  <Show
-                    when={selectedMethod()}
-                    fallback={
-                      <span class="text-sm font-medium text-forest-800 dark:text-cream-50">
-                        {t("checkout.paymentMethod")}: {paymentMethod()}
-                      </span>
-                    }
-                  >
-                    {(method) => (
-                      <>
-                        <span class="text-sm text-gray-500 dark:text-gray-400">
-                          {t("checkout.paymentMethod")}:
-                        </span>
-                        <PaymentMethodBadge
-                          paymentMethod={method().key}
-                          paymentMethodKey={method().key}
-                          paymentMethodDisplayName={method().displayName}
-                          paymentMethodLogoUrl={method().logoUrl}
-                        />
-                      </>
-                    )}
-                  </Show>
-                </div>
+              <Show when={order()} keyed>
+                {(entry) => (
+                  <div class="inline-flex items-center gap-2 px-5 py-2.5 bg-cream-50 dark:bg-forest-800 rounded-lg border border-cream-200 dark:border-forest-700 mb-8">
+                    <span class="text-sm text-gray-500 dark:text-gray-400">{t("checkout.paymentMethod")}:</span>
+                    <PaymentMethodBadge
+                      paymentMethod={entry.paymentMethod}
+                      paymentMethodKey={entry.paymentMethodKey}
+                      paymentMethodDisplayName={entry.paymentMethodDisplayName}
+                      paymentMethodLogoUrl={entry.paymentMethodLogoUrl}
+                    />
+                  </div>
+                )}
               </Show>
 
               <p class="text-sm text-gray-500 dark:text-gray-400 mb-10 max-w-md mx-auto">
@@ -176,7 +154,9 @@ function ConfirmationPageContent() {
             </div>
           </div>
         </div>
-      </Suspense>
-    </ErrorBoundary>
+        </Show>
+      </Loading>
+    </Errored>
+    </Show>
   );
 }
