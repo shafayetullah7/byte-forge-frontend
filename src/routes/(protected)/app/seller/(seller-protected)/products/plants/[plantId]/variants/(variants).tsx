@@ -38,7 +38,7 @@ export default function VariantsRoute() {
     { deferStream: true }
   );
 
-  const sectionEdit = usePlantSectionEdit(params.plantId as string, plant);
+  const sectionEdit = usePlantSectionEdit(() => params.plantId as string, plant);
 
   const variantSectionId = (id: string): PlantSectionId => `variant:${id}`;
   const newVariantSectionId = () => {

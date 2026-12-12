@@ -19,7 +19,7 @@ export default function CareGuideRoute() {
     { deferStream: true },
   );
 
-  const sectionEdit = usePlantSectionEdit(params.plantId as string, plant);
+  const sectionEdit = usePlantSectionEdit(() => params.plantId as string, plant);
   const overview = usePlantOverviewData(plant);
 
   return (

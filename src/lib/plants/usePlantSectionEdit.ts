@@ -1,4 +1,4 @@
-import { createSignal, type Accessor } from "solid-js";
+import { createEffect, createSignal, type Accessor } from "solid-js";
 import { createStore, reconcile } from "solid-js";
 import { useAction } from "@solidjs/router";
 import { useI18n } from "~/i18n";
@@ -16,7 +16,7 @@ import {
 import { savePlantSectionAction, invalidateAfterSectionSave } from "./plant-section-actions";
 
 export function usePlantSectionEdit(
-  plantId: string,
+  plantId: Accessor<string>,
   plant: Accessor<PlantDetail | undefined>,
 ) {
   const { t } = useI18n();
@@ -47,6 +47,12 @@ export function usePlantSectionEdit(
     setErrors({});
   };
 
+  // A route component is reused when only :plantId changes. A draft belongs to
+  // the plant it was started on, so discard it instead of saving it elsewhere.
+  createEffect(plantId, (id, previous) => {
+    if (previous !== undefined && previous !== id) resetEdit();
+  });
+
   const cancelEdit = () => {
     if (!isSaving()) resetEdit();
   };
@@ -62,12 +68,14 @@ export function usePlantSectionEdit(
       return false;
     }
 
+    // Capture the target before awaiting so the save and its cache refresh agree.
+    const targetPlantId = plantId();
     setIsSaving(true);
     setErrors({});
     try {
-      const result = await saveTrigger({ plantId, sectionId, form: cloneForm(form) });
+      const result = await saveTrigger({ plantId: targetPlantId, sectionId, form: cloneForm(form) });
       if (result?.success) {
-        await invalidateAfterSectionSave(plantId, sectionId);
+        await invalidateAfterSectionSave(targetPlantId, sectionId);
         if (closeEditor) resetEdit();
         toaster.success(t("seller.products.plantSection.saved"));
         return true;

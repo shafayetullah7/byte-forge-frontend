@@ -26,7 +26,7 @@ export default function OverviewRoute() {
     { deferStream: true },
   );
 
-  const sectionEdit = usePlantSectionEdit(params.plantId as string, plant);
+  const sectionEdit = usePlantSectionEdit(() => params.plantId as string, plant);
   const overview = usePlantOverviewData(plant);
 
   return (
@@ -41,13 +41,13 @@ export default function OverviewRoute() {
     >
       <Show when={plant()}>
         {(plantData) => {
-          const p = plantData();
-          const inventory = overview.inventoryStatus();
+          // Read through the accessor in JSX: a value captured here would freeze
+          // at first render and miss the refetch after a section save.
 
           return (
             <div class="space-y-6">
               <PlantIdentitySection
-                plant={p}
+                plant={plantData()}
                 sectionEdit={sectionEdit}
                 enName={overview.enName()}
                 enShortDescription={overview.enShortDescription()}
@@ -61,7 +61,7 @@ export default function OverviewRoute() {
               <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 space-y-6">
                   <CategoryTagsSection
-                    plant={p}
+                    plant={plantData()}
                     sectionEdit={sectionEdit}
                     categoryEn={overview.categoryEn()}
                     categoryBn={overview.categoryBn()}
@@ -69,42 +69,46 @@ export default function OverviewRoute() {
                   />
 
                   <ClassificationSection
-                    plant={p}
+                    plant={plantData()}
                     sectionEdit={sectionEdit}
                     plantDetailsEn={overview.plantDetailsEn}
                     plantDetailsBn={overview.plantDetailsBn}
                   />
 
-                  {p.plantDetails && (
-                    <CareRequirementsSection
-                      plant={p}
-                      sectionEdit={sectionEdit}
-                      plantDetails={p.plantDetails}
-                      careEn={overview.careEn}
-                      careBn={overview.careBn}
-                    />
-                  )}
+                  <Show when={plantData().plantDetails}>
+                    {(details) => (
+                      <CareRequirementsSection
+                        plant={plantData()}
+                        sectionEdit={sectionEdit}
+                        plantDetails={details()}
+                        careEn={overview.careEn}
+                        careBn={overview.careBn}
+                      />
+                    )}
+                  </Show>
 
                   <CareInstructionsPreview
-                    plantId={p.id}
+                    plantId={plantData().id}
                     careEn={overview.careEn}
                     careBn={overview.careBn}
                   />
 
                   <PricingInventorySection
-                    plant={p}
+                    plant={plantData()}
                     priceRange={overview.priceRange()}
                     totalStock={overview.totalStock()}
-                    inventoryLabel={inventory.label}
-                    inventoryVariant={inventory.variant}
+                    inventoryLabel={overview.inventoryStatus().label}
+                    inventoryVariant={overview.inventoryStatus().variant}
                   />
                 </div>
 
                 <div class="space-y-6">
-                  {p.plantDetails && <CareProfileSidebar plantDetails={p.plantDetails} />}
-                  <VariantPreviewSection plant={p} />
-                  <PlantMetadataSection plant={p} />
-                  <PlantQuickActionsPanel plant={p} enName={overview.enName()} />
+                  <Show when={plantData().plantDetails}>
+                    {(details) => <CareProfileSidebar plantDetails={details()} />}
+                  </Show>
+                  <VariantPreviewSection plant={plantData()} />
+                  <PlantMetadataSection plant={plantData()} />
+                  <PlantQuickActionsPanel plant={plantData()} enName={overview.enName()} />
                 </div>
               </div>
             </div>

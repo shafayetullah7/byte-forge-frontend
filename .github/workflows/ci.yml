@@ -65,6 +65,9 @@ jobs:
       - name: Test
         run: pnpm run test:run
 
+      - name: Solid 2 semantics audit (triaged findings only)
+        run: pnpm audit:solid2
+
       - name: Schema regression tests
         run: node --test scripts/verify-candidate-schemas.mjs
 

@@ -61,8 +61,10 @@ export function AdvancedSelect(props: AdvancedSelectProps) {
 
   const handleToggle = () => {
     if (props.disabled) return;
-    setIsOpen(!isOpen());
-    if (isOpen()) {
+    // Solid 2 reads return the previous value until flush; branch on the write.
+    const opening = !isOpen();
+    setIsOpen(opening);
+    if (opening) {
       setSearch("");
       setTimeout(() => inputRef?.focus(), 0);
     }

@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit",
     "typecheck:compat": "tsc6 --noEmit",
     "audit:dependencies": "node scripts/audit-candidate-dependencies.mjs",
-    "audit:routes": "node scripts/audit-candidate-routes.mjs"
+    "audit:routes": "node scripts/audit-candidate-routes.mjs",
+    "audit:solid2": "node scripts/audit-solid2-semantics.mjs --enforce"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.8",

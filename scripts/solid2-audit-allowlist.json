@@ -1,0 +1,104 @@
+[
+  {
+    "rule": "component-oncleanup",
+    "file": "src/components/layout/Navbar.tsx",
+    "code": "onCleanup(() => {",
+    "reason": "Verified by runtime probe: component-body onCleanup still runs on unmount in Solid 2.0.4. Style guidance only (prefer onSettled cleanup)."
+  },
+  {
+    "rule": "component-oncleanup",
+    "file": "src/components/layout/UserMenu.tsx",
+    "code": "onCleanup(() => {",
+    "reason": "Verified by runtime probe: component-body onCleanup still runs on unmount in Solid 2.0.4. Style guidance only (prefer onSettled cleanup)."
+  },
+  {
+    "rule": "component-oncleanup",
+    "file": "src/components/ui/FileUpload.tsx",
+    "code": "onCleanup(() => { const url = localPreview(); if (url) URL.revokeObjectURL(url); });",
+    "reason": "Verified by runtime probe: component-body onCleanup still runs on unmount in Solid 2.0.4; revokes the local preview object URL."
+  },
+  {
+    "rule": "frozen-callback-read",
+    "file": "src/components/ui/SegmentedControl.tsx",
+    "code": "const IconComponent = IconAccessor();",
+    "reason": "option.icon is a static component per option (raw keyed <For> item); freezing the icon reference is the intended behavior."
+  },
+  {
+    "rule": "top-level-read",
+    "file": "src/lib/context/theme-context.tsx",
+    "code": "const [theme, setTheme] = createSignal<Theme>(props.initialTheme || \"system\");",
+    "reason": "Intentional one-time seed from the server cookie; initialTheme never changes after mount. Confirm no STRICT_READ_UNTRACKED dev warning in the Phase 3 runtime sweep."
+  },
+  {
+    "rule": "set-then-read",
+    "file": "src/routes/(app)/find/(find).tsx",
+    "code": "else if (step() === 2 && answers().light) setStep(3);",
+    "reason": "False positive: the write (goNextFromPlacement) is in the if branch and the read in the else-if branch; they never run in the same pass."
+  },
+  {
+    "rule": "set-then-read",
+    "file": "src/routes/(app)/find/(find).tsx",
+    "code": "else if (step() === 2 && answers().light) setStep(3);",
+    "reason": "False positive: the write (goNextFromPlacement) is in the if branch and the read in the else-if branch; they never run in the same pass."
+  },
+  {
+    "rule": "async-read-in-handler",
+    "file": "src/routes/(app)/shops/[slug].tsx",
+    "code": "const current = shop();",
+    "reason": "Handlers are passed to ShopHero, which only renders inside <Show> once shop() has loaded; during refetch the read returns the committed value (verified by probe), not NotReadyError."
+  },
+  {
+    "rule": "async-read-in-handler",
+    "file": "src/routes/(app)/shops/[slug].tsx",
+    "code": "await navigator.share({ title: shop()?.name, url });",
+    "reason": "Handlers are passed to ShopHero, which only renders inside <Show> once shop() has loaded; during refetch the read returns the committed value (verified by probe), not NotReadyError."
+  },
+  {
+    "rule": "async-read-in-handler",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/orders/[orderId]/([orderId]).tsx",
+    "code": "const current = order();",
+    "reason": "Action handler is reachable only from the action bar rendered inside the loaded order view under <Loading>; refetch reads return the committed value (verified by probe)."
+  },
+  {
+    "rule": "async-read-in-handler",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/products/plants/[plantId]/variants/(variants).tsx",
+    "code": "const data = plant();",
+    "reason": "Add/remove variant buttons render inside <Show when={plant()}>; refetch reads return the committed value (verified by probe) and the handlers also guard on missing data."
+  },
+  {
+    "rule": "async-read-in-handler",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/products/plants/[plantId]/variants/(variants).tsx",
+    "code": "const data = plant();",
+    "reason": "Add/remove variant buttons render inside <Show when={plant()}>; refetch reads return the committed value (verified by probe) and the handlers also guard on missing data."
+  },
+  {
+    "rule": "top-level-read",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationForm.tsx",
+    "code": "tradeLicenseNumber: props.initialData?.tradeLicenseNumber || '',",
+    "reason": "Intentional draft seed: the form remounts each time it is shown (inside <Show when={showForm()}>) and must not be overwritten by refetches while the seller edits. Confirm dev diagnostics in Phase 3."
+  },
+  {
+    "rule": "top-level-read",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationForm.tsx",
+    "code": "tinNumber: props.initialData?.tinNumber || '',",
+    "reason": "Intentional draft seed: the form remounts each time it is shown (inside <Show when={showForm()}>) and must not be overwritten by refetches while the seller edits. Confirm dev diagnostics in Phase 3."
+  },
+  {
+    "rule": "top-level-read",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationForm.tsx",
+    "code": "tradeLicenseDocumentId: props.initialData?.tradeLicenseDocumentId || null,",
+    "reason": "Intentional draft seed: the form remounts each time it is shown (inside <Show when={showForm()}>) and must not be overwritten by refetches while the seller edits. Confirm dev diagnostics in Phase 3."
+  },
+  {
+    "rule": "top-level-read",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationForm.tsx",
+    "code": "tinDocumentId: props.initialData?.tinDocumentId || null,",
+    "reason": "Intentional draft seed: the form remounts each time it is shown (inside <Show when={showForm()}>) and must not be overwritten by refetches while the seller edits. Confirm dev diagnostics in Phase 3."
+  },
+  {
+    "rule": "top-level-read",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationForm.tsx",
+    "code": "utilityBillDocumentId: props.initialData?.utilityBillDocumentId || null,",
+    "reason": "Intentional draft seed: the form remounts each time it is shown (inside <Show when={showForm()}>) and must not be overwritten by refetches while the seller edits. Confirm dev diagnostics in Phase 3."
+  }
+]
