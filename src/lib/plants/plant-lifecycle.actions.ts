@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   deletePlant,
   updatePlantStatus,
@@ -10,7 +10,7 @@ export type PlantLifecycleResult =
   | { success: true }
   | { success: false; error: { message: string; statusCode?: number; code?: string } };
 
-export const updatePlantStatusAction = action(
+export const updatePlantStatusAction = formAction(
   async (input: { plantId: string; status: PlantStatus }): Promise<PlantLifecycleResult> => {
     "use server";
     try {
@@ -24,7 +24,7 @@ export const updatePlantStatusAction = action(
   "update-plant-status",
 );
 
-export const deletePlantAction = action(
+export const deletePlantAction = formAction(
   async (input: { plantId: string }): Promise<PlantLifecycleResult> => {
     "use server";
     try {

@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { addWishlistItem, removeWishlistItem } from "./wishlist.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
@@ -6,7 +6,7 @@ export type WishlistMutationResult =
   | { success: true }
   | { success: false; error: { message: string; statusCode?: number } };
 
-export const addToWishlistAction = action(
+export const addToWishlistAction = formAction(
   async (input: { variantId: string }): Promise<WishlistMutationResult> => {
     "use server";
     try {
@@ -20,7 +20,7 @@ export const addToWishlistAction = action(
   "add-to-wishlist",
 );
 
-export const removeFromWishlistAction = action(
+export const removeFromWishlistAction = formAction(
   async (input: { variantId: string }): Promise<WishlistMutationResult> => {
     "use server";
     try {

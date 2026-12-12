@@ -12,12 +12,13 @@ import {
 import { ShopCampaignHistory } from "~/components/shops/public";
 
 export const route = {
-  preload: ({ params }) =>
-    Promise.all([
-      getShopBySlug(params.slug as string),
-      getShopCampaigns(params.slug as string),
-      getShopCampaignHighlights(params.slug as string),
-    ]),
+  // Warm the queries only: returning Promise.all would leave its rejection
+  // unhandled (the router ignores preload's return) and exit the server.
+  preload: ({ params }) => {
+    getShopBySlug(params.slug as string);
+    getShopCampaigns(params.slug as string);
+    getShopCampaignHighlights(params.slug as string);
+  },
 } satisfies RouteDefinition;
 
 export default function ShopCampaignsPage() {

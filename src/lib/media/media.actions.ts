@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { mediaApi } from "~/lib/api/endpoints/user/media.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
@@ -10,7 +10,7 @@ export type DeleteMediaActionResult =
   | { success: true }
   | { success: false; error: { message: string; statusCode?: number } };
 
-export const uploadMediaAction = action(
+export const uploadMediaAction = formAction(
   async (formData: FormData): Promise<UploadMediaActionResult> => {
     "use server";
     try {
@@ -37,7 +37,7 @@ export const uploadMediaAction = action(
   "upload-media",
 );
 
-export const deleteMediaAction = action(
+export const deleteMediaAction = formAction(
   async (input: { id: string }): Promise<DeleteMediaActionResult> => {
     "use server";
     try {

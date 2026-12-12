@@ -1,8 +1,8 @@
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { inventoryApi } from "~/lib/api/endpoints/seller/inventory.api";
 
-export const restockVariantAction = action(async (data: { productId: string; variantId: string; quantity: number; reference?: string; note?: string }) => {
+export const restockVariantAction = formAction(async (data: { productId: string; variantId: string; quantity: number; reference?: string; note?: string }) => {
   "use server";
   try {
     await inventoryApi.restock(data.productId, {
@@ -18,7 +18,7 @@ export const restockVariantAction = action(async (data: { productId: string; var
   }
 }, "restock-variant-action");
 
-export const adjustStockAction = action(async (data: { productId: string; variantId: string; quantityChange: number; reference?: string; note: string }) => {
+export const adjustStockAction = formAction(async (data: { productId: string; variantId: string; quantityChange: number; reference?: string; note: string }) => {
   "use server";
   try {
     await inventoryApi.adjust(data.productId, {
@@ -34,7 +34,7 @@ export const adjustStockAction = action(async (data: { productId: string; varian
   }
 }, "adjust-stock-action");
 
-export const markDamagedAction = action(async (data: { productId: string; variantId: string; quantity: number; note?: string }) => {
+export const markDamagedAction = formAction(async (data: { productId: string; variantId: string; quantity: number; note?: string }) => {
   "use server";
   try {
     await inventoryApi.damaged(data.productId, {

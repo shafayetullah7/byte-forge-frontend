@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { Show, omit } from "solid-js";
 
 export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
   variant?: "default" | "bordered" | "tinted";
@@ -8,10 +8,9 @@ export interface CardProps extends JSX.HTMLAttributes<HTMLDivElement> {
 }
 
 export default function Card(props: CardProps) {
-  const others = () => {
-    const { variant: _variant, class: _class, title: _title, description: _description, children: _children, ...attributes } = props;
-    return attributes;
-  };
+  // omit keeps the rest lazy: destructuring would read every getter,
+  // including children, creating a throwaway copy that breaks hydration.
+  const others = omit(props, "variant", "class", "title", "description", "children");
 
   const variant = () => props.variant || "default";
 
@@ -28,7 +27,7 @@ export default function Card(props: CardProps) {
   const classes = () => [baseStyles, variantStyles[variant()], "p-6", props.class];
 
   return (
-    <div class={classes()} {...others()}>
+    <div class={classes()} {...others}>
       <Show when={props.title}>
         <h3 class="h5 mb-2">
           {props.title}

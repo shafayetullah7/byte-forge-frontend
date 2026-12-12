@@ -1,3 +1,4 @@
+import { omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import {
     buttonBase,
@@ -15,10 +16,9 @@ export interface LinkButtonProps extends JSX.AnchorHTMLAttributes<HTMLAnchorElem
 }
 
 export default function LinkButton(props: LinkButtonProps) {
-    const others = () => {
-        const { variant: _variant, size: _size, class: _class, children: _children, ...attributes } = props;
-        return attributes;
-    };
+    // omit keeps the rest lazy: destructuring would read every getter,
+    // including children, creating a throwaway copy that breaks hydration.
+    const others = omit(props, "variant", "size", "class", "children");
 
     const variant = () => props.variant || "primary";
     const size = () => props.size || "md";
@@ -26,7 +26,7 @@ export default function LinkButton(props: LinkButtonProps) {
     const classes = () => [buttonBase, buttonSizes[size()], buttonVariants[variant()], props.class];
 
     return (
-        <a class={classes()} {...others()}>
+        <a class={classes()} {...others}>
             {props.children}
         </a>
     );

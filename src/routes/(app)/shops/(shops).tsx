@@ -32,17 +32,16 @@ export const route = {
 export default function ShopsDirectoryPage() {
   const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [search, setSearch] = createSignal("");
-  const [debouncedSearch, setDebouncedSearch] = createSignal("");
-  const [sort, setSort] = createSignal<PublicShopSortOption>("popular");
-  const [page, setPage] = createSignal(1);
-
-  createEffect(() => parseShopsSearchParams(searchParams), (parsed) => {
-    setSearch(parsed.search);
-    setDebouncedSearch(parsed.search);
-    setSort(parsed.sort);
-    setPage(parsed.page);
-  });
+  // Seeded from the URL with writable derived signals (see plants page): SSR
+  // renders the requested search/sort/page and back/forward resets local edits.
+  const urlState = createMemo(() => parseShopsSearchParams(searchParams));
+  const urlSearch = createMemo(() => urlState().search);
+  const urlSort = createMemo(() => urlState().sort);
+  const urlPage = createMemo(() => urlState().page);
+  const [search, setSearch] = createSignal(() => urlSearch());
+  const [debouncedSearch, setDebouncedSearch] = createSignal(() => urlSearch());
+  const [sort, setSort] = createSignal<PublicShopSortOption>(() => urlSort());
+  const [page, setPage] = createSignal(() => urlPage());
 
   createEffect(search, (query) => {
     const debounceTimer = setTimeout(() => {
@@ -55,15 +54,19 @@ export default function ShopsDirectoryPage() {
     return () => clearTimeout(debounceTimer);
   });
 
-  createEffect(() => shopsUrlStateFromPageSignals({
+  createEffect(() => {
+    const state = shopsUrlStateFromPageSignals({
       debouncedSearch: debouncedSearch(),
       sort: sort(),
       page: page(),
-    }), (state) => {
-    const desired = serializeShopsUrlState(state).toString();
-    const current = canonicalShopsQueryString(searchParams);
+    });
+    return {
+      state,
+      desired: serializeShopsUrlState(state).toString(),
+      current: canonicalShopsQueryString(searchParams),
+    };
+  }, ({ state, desired, current }) => {
     if (desired === current) return;
-
     setSearchParams(shopsUrlSearchParamsToSetterObject(serializeShopsUrlState(state)));
   });
 
@@ -76,9 +79,13 @@ export default function ShopsDirectoryPage() {
 
   const shopsResult = createMemo(() => listShops(filterParams()), { deferStream: true });
 
-  createEffect(() => isPending(shopsResult) ? undefined : shopsResult()?.meta, (meta) => {
-    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
-  });
+  createEffect(
+    () => (isPending(shopsResult) ? undefined : { meta: shopsResult()?.meta, current: page() }),
+    (snapshot) => {
+      const meta = snapshot?.meta;
+      if (meta && meta.page === snapshot.current) setPage(validStorefrontPage(snapshot.current, meta.pages));
+    },
+  );
 
   const sortOptions = () => [
     { value: "popular", label: t("public.shops.directory.sortPopular") },

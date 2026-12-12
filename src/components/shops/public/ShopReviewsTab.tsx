@@ -26,9 +26,14 @@ const ShopReviewsTabContent: Component<{
   const [page, setPage] = createSignal(1);
   createEffect(() => props.slug, () => { setPage(1); });
   const reviews = createMemo(() => getShopReviews(props.slug, { page: page(), limit: 10 }));
-  createEffect(() => isPending(reviews) ? undefined : reviews()?.meta, (meta) => {
-    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
-  });
+  // page is read in the compute: in apply it would be an untracked snapshot.
+  createEffect(
+    () => (isPending(reviews) ? undefined : { meta: reviews()?.meta, current: page() }),
+    (snapshot) => {
+      const meta = snapshot?.meta;
+      if (meta && meta.page === snapshot.current) setPage(validStorefrontPage(snapshot.current, meta.pages));
+    },
+  );
 
   return (
     <Show when={reviews()}>

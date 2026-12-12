@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { placeOrder } from "~/lib/api/endpoints/buyer/checkout.api";
 import type { PlaceOrderRequest } from "~/lib/api/endpoints/buyer/checkout.api";
 import type { PlaceOrderResponse } from "~/lib/api/types/checkout.types";
@@ -8,7 +8,7 @@ export type PlaceOrderActionResult =
   | { success: true; data: PlaceOrderResponse }
   | { success: false; error: { message: string; statusCode?: number; code?: string } };
 
-export const placeOrderAction = action(
+export const placeOrderAction = formAction(
   async (input: PlaceOrderRequest): Promise<PlaceOrderActionResult> => {
     "use server";
     try {

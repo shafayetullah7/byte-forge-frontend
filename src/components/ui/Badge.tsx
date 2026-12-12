@@ -1,3 +1,4 @@
+import { omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 
 export interface BadgeProps extends JSX.HTMLAttributes<HTMLSpanElement> {
@@ -5,10 +6,9 @@ export interface BadgeProps extends JSX.HTMLAttributes<HTMLSpanElement> {
 }
 
 export default function Badge(props: BadgeProps) {
-  const others = () => {
-    const { variant: _variant, class: _class, children: _children, ...attributes } = props;
-    return attributes;
-  };
+  // omit keeps the rest lazy: destructuring would read every getter,
+  // including children, creating a throwaway copy that breaks hydration.
+  const others = omit(props, "variant", "class", "children");
 
   const variant = () => props.variant || "default";
 
@@ -30,7 +30,7 @@ export default function Badge(props: BadgeProps) {
   const classes = () => [baseStyles, variantStyles[variant()], props.class];
 
   return (
-    <span class={classes()} {...others()}>
+    <span class={classes()} {...others}>
       {props.children}
     </span>
   );

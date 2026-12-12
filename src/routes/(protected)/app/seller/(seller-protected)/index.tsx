@@ -7,9 +7,12 @@ import { getShopStatus } from "~/lib/context/shop-context";
 import { formatAnalyticsRevenue } from "~/lib/seller/analytics-display";
 
 export const route = {
-  preload: async () => {
-    const shop = await getShopStatus();
-    if (shop) await getSellerAnalyticsOverview();
+  // Not async: the router ignores preload's return value, so a rejected
+  // promise from here would be unhandled and exit the server.
+  preload: () => {
+    getShopStatus()
+      .then((shop) => (shop ? getSellerAnalyticsOverview() : undefined))
+      .catch(() => {});
   },
 } satisfies RouteDefinition;
 

@@ -1,6 +1,6 @@
 import { createMutationGate } from "~/lib/hooks/createMutationGate";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
-import { action, useAction } from "@solidjs/router";
+import { formAction, useAction } from "@solidjs/router";
 import {
   createSignal,
   createMemo,
@@ -28,7 +28,7 @@ import { CurrencyInput } from "./components/CurrencyInput";
 import { averagePositiveBaseCost, buildBulkShippingRates, hasBulkShippingChanges, normalizeShippingCost } from "~/lib/shop/shop-contract";
 import { fieldControlClass } from "~/components/ui";
 
-const updateShippingRatesAction = action(
+const updateShippingRatesAction = formAction(
   async (input: { rates: Array<{ districtId: string; cost: string; costPerKg?: string }>; successMessage?: string }) => {
     "use server";
     const { rates, successMessage } = input;

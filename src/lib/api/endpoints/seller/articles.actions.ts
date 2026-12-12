@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   archiveSellerArticle,
   createSellerArticle,
@@ -18,7 +18,7 @@ function mutationError(error: unknown): ArticleMutationResult {
   return { success: false, error: { statusCode, message } };
 }
 
-export const createArticleAction = action(
+export const createArticleAction = formAction(
   async (payload: CreateArticlePayload): Promise<ArticleMutationResult> => {
     "use server";
     try {
@@ -31,7 +31,7 @@ export const createArticleAction = action(
   "create-article",
 );
 
-export const updateArticleAction = action(
+export const updateArticleAction = formAction(
   async (input: { id: string; payload: UpdateArticlePayload }): Promise<ArticleMutationResult> => {
     "use server";
     try {
@@ -44,7 +44,7 @@ export const updateArticleAction = action(
   "update-article",
 );
 
-export const submitArticleAction = action(
+export const submitArticleAction = formAction(
   async (id: string): Promise<ArticleMutationResult> => {
     "use server";
     try {
@@ -57,7 +57,7 @@ export const submitArticleAction = action(
   "submit-article",
 );
 
-export const archiveArticleAction = action(
+export const archiveArticleAction = formAction(
   async (id: string): Promise<ArticleMutationResult> => {
     "use server";
     try {
@@ -70,7 +70,7 @@ export const archiveArticleAction = action(
   "archive-article",
 );
 
-export const deleteArticleAction = action(
+export const deleteArticleAction = formAction(
   async (id: string): Promise<ArticleMutationResult> => {
     "use server";
     try {

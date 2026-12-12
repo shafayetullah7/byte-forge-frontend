@@ -42,9 +42,14 @@ export default function ShopProductsPage() {
     { deferStream: true },
   );
 
-  createEffect(() => isPending(products) ? undefined : products()?.meta, (meta) => {
-    if (meta && meta.page === page()) setPage(validStorefrontPage(page(), meta.pages));
-  });
+  // page is read in the compute: in apply it would be an untracked snapshot.
+  createEffect(
+    () => (isPending(products) ? undefined : { meta: products()?.meta, current: page() }),
+    (snapshot) => {
+      const meta = snapshot?.meta;
+      if (meta && meta.page === snapshot.current) setPage(validStorefrontPage(snapshot.current, meta.pages));
+    },
+  );
 
   const catalogLabels = () => ({
     searchProducts: t("public.shops.detail.searchProducts"),

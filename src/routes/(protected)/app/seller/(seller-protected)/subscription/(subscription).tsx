@@ -14,11 +14,10 @@ import { SubscriptionInvoicesTable } from "./_components/SubscriptionInvoicesTab
 import { getPurchasablePlans } from "./_components/plan-utils";
 
 export const route = {
-  preload: () =>
-    Promise.all([
-      getSellerSubscription(),
-      getSellerSubscriptionInvoices({ page: 1, limit: 10 }),
-    ]),
+  preload: () => {
+    getSellerSubscription();
+    getSellerSubscriptionInvoices({ page: 1, limit: 10 });
+  },
 } satisfies RouteDefinition;
 
 export default function SellerSubscriptionPage() {

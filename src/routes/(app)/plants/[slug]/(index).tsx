@@ -1,6 +1,6 @@
 import { httpStatus } from "@solidjs/web";
 import { For, Show, createSignal, Loading, Errored, createMemo } from "solid-js";
-import { useParams, action, useAction, type RouteDefinition } from "@solidjs/router";
+import { useParams, formAction, useAction, type RouteDefinition } from "@solidjs/router";
 import { Title, Meta, Link } from "@solidjs/meta";
 import { NotFoundStatus } from "~/components/seo/NotFoundStatus";
 import { useI18n } from "~/i18n";
@@ -53,7 +53,7 @@ export const route = {
   preload: ({ params }) => getPlantBySlug(params.slug as string),
 } satisfies RouteDefinition;
 
-const addToCartAction = action(async (data: { variantId: string; quantity: number }) => {
+const addToCartAction = formAction(async (data: { variantId: string; quantity: number }) => {
   "use server";
   try {
     await cartApi.add(data);

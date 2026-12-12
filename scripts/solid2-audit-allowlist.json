@@ -100,5 +100,11 @@
     "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/VerificationForm.tsx",
     "code": "utilityBillDocumentId: props.initialData?.utilityBillDocumentId || null,",
     "reason": "Intentional draft seed: the form remounts each time it is shown (inside <Show when={showForm()}>) and must not be overwritten by refetches while the seller edits. Confirm dev diagnostics in Phase 3."
+  },
+  {
+    "rule": "effect-apply-read",
+    "file": "src/routes/(protected)/app/seller/(seller-protected)/verification/components/DocumentUploader.tsx",
+    "code": "if ((url ?? null) !== previewUrl()) {",
+    "reason": "Deliberate snapshot: an incoming previewUrl prop is compared with the local preview. Tracking previewUrl in the compute would re-run on a local upload and revert the preview to the old prop."
   }
 ]

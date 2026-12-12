@@ -1,6 +1,6 @@
 import { Show, type Component, createMemo, createRenderEffect, createSignal } from "solid-js";
 import { reconcile } from "solid-js";
-import { useNavigate, action, useAction, useParams } from "@solidjs/router";
+import { useNavigate, formAction, useAction, useParams } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
 import { updateAddress, invalidateAllAddresses, getAddressById } from "~/lib/api/endpoints/buyer/address.api";
@@ -17,7 +17,7 @@ interface UpdateAddressActionData {
     data: ReturnType<typeof buildBuyerAddressDto>;
 }
 
-const updateAddressAction = action(async (input: UpdateAddressActionData) => {
+const updateAddressAction = formAction(async (input: UpdateAddressActionData) => {
     "use server";
     try {
         await updateAddress(input.id, input.data);

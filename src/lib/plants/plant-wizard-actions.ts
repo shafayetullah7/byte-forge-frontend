@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { createPlant } from "~/lib/api/endpoints/seller/plants.api";
 import { PRODUCT_STATUS, type CreatePlantRequest } from "~/lib/api/types/seller.types";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
@@ -19,7 +19,7 @@ export function normalizePlantSubmissionError(error: unknown) {
   return normalizeApiError(error, "Failed to save plant");
 }
 
-export const savePlantAction = action(async (data: SavePlantActionData) => {
+export const savePlantAction = formAction(async (data: SavePlantActionData) => {
   "use server";
   try {
     const created = await createPlant(buildPlantSubmissionDto(data));

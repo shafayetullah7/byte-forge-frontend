@@ -1,7 +1,7 @@
 import { createSignal, createEffect, Show, Loading, createMemo } from "solid-js";
 import { createStore } from "solid-js";
 import { slugify } from "~/lib/utils/slugify";
-import { useNavigate, action, useAction, type RouteDefinition } from "@solidjs/router";
+import { useNavigate, formAction, useAction, type RouteDefinition } from "@solidjs/router";
 import { redirect } from "@solidjs/web";
 import { Button, FieldGroup, ImageUpload, Input, Textarea, fieldControlClass } from "~/components/ui";
 import { getShop } from "~/lib/context/shop-context";
@@ -27,7 +27,7 @@ export const route = {
  * Apply as Seller Action
  * Uses single-flight mutation pattern with automatic query revalidation
  */
-const applyAsSellerAction = action(async (formData: ApplyAsSellerRequest) => {
+const applyAsSellerAction = formAction(async (formData: ApplyAsSellerRequest) => {
     "use server";
     try {
         await sellerApi.shops.create(formData);

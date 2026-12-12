@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 import type {
   CreateSubscriptionCheckoutPayload,
@@ -28,7 +28,7 @@ function mutationError(error: unknown): SubscriptionMutationError {
   return { message, statusCode, code };
 }
 
-export const redeemSubscriptionCouponAction = action(
+export const redeemSubscriptionCouponAction = formAction(
   async (
     payload: RedeemSubscriptionCouponPayload,
   ): Promise<SubscriptionMutationResult<SellerSubscription>> => {
@@ -43,7 +43,7 @@ export const redeemSubscriptionCouponAction = action(
   "redeem-subscription-coupon",
 );
 
-export const createSubscriptionCheckoutAction = action(
+export const createSubscriptionCheckoutAction = formAction(
   async (
     payload: CreateSubscriptionCheckoutPayload,
   ): Promise<SubscriptionMutationResult<SubscriptionCheckoutSession>> => {
@@ -58,7 +58,7 @@ export const createSubscriptionCheckoutAction = action(
   "create-subscription-checkout",
 );
 
-export const createSubscriptionBillingPortalAction = action(
+export const createSubscriptionBillingPortalAction = formAction(
   async (): Promise<SubscriptionMutationResult<SubscriptionBillingPortalSession>> => {
     "use server";
     try {

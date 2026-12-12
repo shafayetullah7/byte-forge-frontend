@@ -1,6 +1,6 @@
 import { refreshShopMutationCaches } from "~/lib/shop/shop-cache";
 import { createSignal, Show, Loading, onSettled, createMemo } from 'solid-js';
-import { useNavigate, action, useAction, revalidate } from '@solidjs/router';
+import { useNavigate, formAction, useAction, revalidate } from '@solidjs/router';
 import { VerificationStatusCard } from './components/VerificationStatusCard';
 import { VerificationForm, type VerificationFormData } from './components/VerificationForm';
 import { sellerShopApi } from '~/lib/api/endpoints/seller/shop-detail.api';
@@ -16,7 +16,7 @@ import { BoltIcon } from '~/components/icons';
  */
 const dateOrNull = (value: string | Date | null | undefined) => value ? new Date(typeof value === 'string' ? value : value.getTime()) : null;
 
-const submitVerificationAction = action(async (data: VerificationFormData) => {
+const submitVerificationAction = formAction(async (data: VerificationFormData) => {
     "use server";
     try {
         const dto: {

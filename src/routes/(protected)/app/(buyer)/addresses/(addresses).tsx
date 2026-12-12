@@ -1,7 +1,7 @@
 import { Show, For, Component, createMemo, Loading, createSignal } from "solid-js";
 import { createStore } from "solid-js";
 import { useI18n } from "~/i18n";
-import { action, useAction } from "@solidjs/router";
+import { formAction, useAction } from "@solidjs/router";
 import { MapPinIcon, PlusIcon } from "~/components/icons";
 import {
     getAddresses,
@@ -28,7 +28,7 @@ interface DeleteAddressActionData {
     id: string;
 }
 
-const deleteAddressAction = action(async (input: DeleteAddressActionData) => {
+const deleteAddressAction = formAction(async (input: DeleteAddressActionData) => {
     "use server";
     try {
         await deleteAddress(input.id);
@@ -39,7 +39,7 @@ const deleteAddressAction = action(async (input: DeleteAddressActionData) => {
     }
 }, "delete-address-action");
 
-const setDefaultAddressAction = action(async (input: { id: string }) => {
+const setDefaultAddressAction = formAction(async (input: { id: string }) => {
     "use server";
     try {
         await setDefaultAddress(input.id);

@@ -18,6 +18,9 @@ const RULES = {
   "component-oncleanup": "onCleanup in a component body; Solid 2 reserves it for computations (use onSettled cleanup)",
   "store-path-setter": "Store setter called with a Solid 1 path argument; Solid 2 setters are draft-first",
   "async-read-in-handler": "Async memo read inside an event handler; throws NotReadyError while pending",
+  "props-destructure": "Object destructuring of props in a body reads every getter (children included): use omit/props.x so JSX children are not created twice",
+  "effect-apply-read": "Signal/params read synchronously in an effect's apply callback; untracked (STRICT_READ_UNTRACKED) and may be a stale snapshot: read it in the compute",
+  "preload-unhandled-promise": "Route preload is async or returns a composed promise; the router ignores it, so a rejection is unhandled and exits the Node server",
 };
 
 const files = [];
@@ -155,6 +158,41 @@ for (const file of files) {
       if (ts.isConditionalExpression(e) || (ts.isBinaryExpression(e) && [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind))) {
         report("conditional-handler", n, n.name.getText(sf));
       }
+    }
+    // props-destructure: `const { a, ...rest } = props` anywhere (parameters are destructured-props)
+    if (ts.isVariableDeclaration(n) && ts.isObjectBindingPattern(n.name) && n.initializer && ts.isIdentifier(n.initializer) && n.initializer.text === "props") {
+      report("props-destructure", n, n.name.elements.some(e => e.dotDotDotToken) ? "rest copy" : "fields");
+    }
+    // effect-apply-read: createEffect(compute, apply) where apply reads a getter synchronously
+    if (ts.isCallExpression(n) && ["createEffect", "createRenderEffect"].includes(calleeName(n)) && n.arguments[1] && isFn(n.arguments[1])) {
+      const apply = n.arguments[1];
+      const scan = (m) => {
+        if (m !== apply && isFn(m)) return; // nested callbacks (timers, handlers) run later, outside apply
+        if (ts.isCallExpression(m) && ts.isIdentifier(m.expression) && m.arguments.length === 0 && (signals.has(m.expression.text) || asyncMemos.has(m.expression.text))) {
+          report("effect-apply-read", m, m.expression.text + "()");
+        }
+        if (ts.isIdentifier(m) && reactiveObjects.has(m.text) && m.parent && !(ts.isPropertyAccessExpression(m.parent) && m.parent.name === m)) {
+          report("effect-apply-read", m, m.text);
+        }
+        ts.forEachChild(m, scan);
+      };
+      ts.forEachChild(apply, scan);
+    }
+    // preload-unhandled-promise
+    // The router attaches .catch to each query promise created during preload but
+    // never awaits what preload returns: Promise.all/then chains and async preloads
+    // produce a fresh promise whose rejection reaches process "unhandledRejection".
+    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === "preload" && n.initializer && (ts.isArrowFunction(n.initializer) || ts.isFunctionExpression(n.initializer))) {
+      const fn = n.initializer;
+      const isAsync = fn.modifiers?.some(m => m.kind === ts.SyntaxKind.AsyncKeyword);
+      const returned = [];
+      if (!ts.isBlock(fn.body)) returned.push(fn.body);
+      else {
+        const collectReturns = (m) => { if (isFn(m)) return; if (ts.isReturnStatement(m) && m.expression) returned.push(m.expression); ts.forEachChild(m, collectReturns); };
+        ts.forEachChild(fn.body, collectReturns);
+      }
+      const composed = returned.some(e => /\bPromise\.|\.(then|catch|finally)\(/.test(e.getText(sf)));
+      if (isAsync || composed) report("preload-unhandled-promise", n, isAsync ? "async preload" : "returns composed promise");
     }
     // frozen-callback-read inside <For>/<Show>/<Match> function children
     if ((ts.isJsxElement(n)) && ["For", "Show", "Match"].includes(n.openingElement.tagName.getText(sf))) {

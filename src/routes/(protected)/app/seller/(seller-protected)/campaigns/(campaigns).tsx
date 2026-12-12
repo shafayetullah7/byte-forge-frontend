@@ -20,7 +20,10 @@ import {
 } from "~/lib/seller/content-form-validation";
 
 export const route = {
-  preload: () => Promise.all([getSellerCampaigns({ page: 1, limit: 20 }), getShop()]),
+  preload: () => {
+    getSellerCampaigns({ page: 1, limit: 20 });
+    getShop();
+  },
 } satisfies RouteDefinition;
 
 const STATUS_FILTERS = ["", "DRAFT", "PENDING", "APPROVED", "REJECTED", "ARCHIVED"] as const;

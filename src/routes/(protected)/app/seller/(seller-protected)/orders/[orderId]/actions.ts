@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   cancelSellerOrder,
   shipSellerOrder,
@@ -62,7 +62,7 @@ export interface SellerOrderCancelActionData extends CancelSellerOrderRequest {
   orderId: string;
 }
 
-export const updateSellerOrderStatusAction = action(
+export const updateSellerOrderStatusAction = formAction(
   async (input: SellerOrderStatusActionData) => {
     "use server";
     const { orderId, ...body } = input;
@@ -71,7 +71,7 @@ export const updateSellerOrderStatusAction = action(
   "seller-update-order-status",
 );
 
-export const shipSellerOrderAction = action(
+export const shipSellerOrderAction = formAction(
   async (input: SellerOrderShipActionData) => {
     "use server";
     const { orderId, ...body } = input;
@@ -80,7 +80,7 @@ export const shipSellerOrderAction = action(
   "seller-ship-order",
 );
 
-export const cancelSellerOrderAction = action(
+export const cancelSellerOrderAction = formAction(
   async (input: SellerOrderCancelActionData) => {
     "use server";
     const { orderId, ...body } = input;

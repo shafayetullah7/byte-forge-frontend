@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   archiveSellerCampaign,
   createSellerCampaign,
@@ -18,7 +18,7 @@ function mutationError(error: unknown): CampaignMutationResult {
   return { success: false, error: { statusCode, message } };
 }
 
-export const createCampaignAction = action(
+export const createCampaignAction = formAction(
   async (payload: CreateCampaignPayload): Promise<CampaignMutationResult> => {
     "use server";
     try {
@@ -31,7 +31,7 @@ export const createCampaignAction = action(
   "create-campaign",
 );
 
-export const updateCampaignAction = action(
+export const updateCampaignAction = formAction(
   async (input: { id: string; payload: UpdateCampaignPayload }): Promise<CampaignMutationResult> => {
     "use server";
     try {
@@ -44,7 +44,7 @@ export const updateCampaignAction = action(
   "update-campaign",
 );
 
-export const submitCampaignAction = action(
+export const submitCampaignAction = formAction(
   async (id: string): Promise<CampaignMutationResult> => {
     "use server";
     try {
@@ -57,7 +57,7 @@ export const submitCampaignAction = action(
   "submit-campaign",
 );
 
-export const archiveCampaignAction = action(
+export const archiveCampaignAction = formAction(
   async (id: string): Promise<CampaignMutationResult> => {
     "use server";
     try {
@@ -70,7 +70,7 @@ export const archiveCampaignAction = action(
   "archive-campaign",
 );
 
-export const deleteCampaignAction = action(
+export const deleteCampaignAction = formAction(
   async (id: string): Promise<CampaignMutationResult> => {
     "use server";
     try {

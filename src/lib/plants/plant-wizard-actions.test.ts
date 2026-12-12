@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "~/lib/api/types";
 import { buildPlantSubmissionDto, normalizePlantSubmissionError } from "./plant-wizard-actions";
 
-vi.mock("@solidjs/router", () => ({ action: (fn: unknown) => fn }));
+vi.mock("@solidjs/router", () => ({ formAction: (fn: unknown) => fn }));
 vi.mock("~/lib/api/endpoints/seller/plants.api", () => ({ createPlant: vi.fn() }));
 
 describe("plant submission action helpers", () => {

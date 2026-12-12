@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { Show, omit } from "solid-js";
 import {
   buttonBase,
   buttonSizes,
@@ -16,10 +16,9 @@ export interface ButtonProps
 }
 
 export default function Button(props: ButtonProps) {
-  const others = () => {
-    const { variant: _variant, size: _size, class: _class, children: _children, loading: _loading, disabled: _disabled, ...attributes } = props;
-    return attributes;
-  };
+  // omit keeps the rest lazy: destructuring would read every getter,
+  // including children, creating a throwaway copy that breaks hydration.
+  const others = omit(props, "variant", "size", "class", "children", "loading", "disabled");
 
   const variant = () => props.variant || "primary";
   const size = () => props.size || "md";
@@ -30,7 +29,7 @@ export default function Button(props: ButtonProps) {
     <button 
       class={classes()} 
       disabled={props.loading || props.disabled}
-      {...others()}
+      {...others}
     >
       <Show when={props.loading}>
         <svg 

@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   removeCartItem,
   updateCartItem,
@@ -9,7 +9,7 @@ export type CartMutationResult =
   | { success: true }
   | { success: false; error: { message: string; statusCode?: number } };
 
-export const updateCartItemAction = action(
+export const updateCartItemAction = formAction(
   async (input: { itemId: string; quantity: number }): Promise<CartMutationResult> => {
     "use server";
     try {
@@ -23,7 +23,7 @@ export const updateCartItemAction = action(
   "update-cart-item",
 );
 
-export const removeCartItemAction = action(
+export const removeCartItemAction = formAction(
   async (input: { itemId: string }): Promise<CartMutationResult> => {
     "use server";
     try {

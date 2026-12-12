@@ -242,6 +242,34 @@ try {
       assert.ok(!html.includes("Resource not found"), "Outage presented as 404");
     });
   }
+  // Listing filters live in the URL; the server render must query with them
+  // (state seeded only by client effects rendered page 1, unfiltered, on SSR).
+  for (const [path, api] of [["/plants?search=candidatefern&page=2", "/api/v1/plants"], ["/shops?search=candidatenursery&page=2", "/api/v1/shops"]]) {
+    await check("SSR listing honours URL filters: " + path, async () => {
+      const before = requests.length;
+      const response = await request(path);
+      await response.arrayBuffer();
+      const term = new URL(path, origin).searchParams.get("search");
+      const hit = requests.slice(before).find(r => r.path === api && new URLSearchParams(r.query).get("search") === term);
+      assert.ok(hit, "Server did not query " + api + " with search=" + term);
+      assert.equal(new URLSearchParams(hit.query).get("page"), "2", "Server ignored page=2");
+    });
+  }
+  // A preload that returns a composed promise (Promise.all, async) leaves its
+  // rejection unhandled, which exits Node: one guest request took the site down.
+  await check("rejecting route preloads do not exit the server", async () => {
+    const guest = ["candidate-missing", "candidate-unavailable"].flatMap(slug =>
+      ["/campaigns/", "/campaigns/candidate-missing", "/articles/", "/articles/candidate-missing", "/products", "/reviews"]
+        .map(sub => "/shops/" + slug + sub));
+    const seller = ["/app/seller/", "/app/seller/campaigns/", "/app/seller/articles/", "/app/seller/subscription/", "/app/seller/my-shop/storefront"];
+    for (const path of guest) await (await request(path)).arrayBuffer();
+    for (const path of seller) await (await request(path, { headers: { cookie: "bfAccessToken=fixture-alice" } })).arrayBuffer();
+    await delay(500);
+    if (child) assert.equal(child.exitCode, null, "Production server exited after a rejected preload");
+    const health = await request("/health");
+    assert.equal(health.status, 200, "Server unavailable after rejected preloads");
+    await health.arrayBuffer();
+  });
   await check("session verification outage does not redirect to login", async () => {
     const response = await request("/app/settings", { headers: { cookie: "bfAccessToken=fixture-unavailable" } });
     assert.equal(response.status, 503);

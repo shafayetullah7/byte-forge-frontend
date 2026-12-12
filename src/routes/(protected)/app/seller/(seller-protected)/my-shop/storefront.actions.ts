@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   replaceValuePoints,
   replaceWhyChooseUs,
@@ -28,7 +28,7 @@ async function runStorefrontMutation(
   }
 }
 
-export const updateStorefrontProfileAction = action(
+export const updateStorefrontProfileAction = formAction(
   async (payload: UpdateStorefrontProfilePayload): Promise<StorefrontMutationResult> => {
     "use server";
     return runStorefrontMutation(() => updateStorefrontProfile(payload));
@@ -36,7 +36,7 @@ export const updateStorefrontProfileAction = action(
   "update-storefront-profile",
 );
 
-export const replaceWhyChooseUsAction = action(
+export const replaceWhyChooseUsAction = formAction(
   async (payload: ReplaceStorefrontListPayload): Promise<StorefrontMutationResult> => {
     "use server";
     return runStorefrontMutation(() => replaceWhyChooseUs(payload));
@@ -44,7 +44,7 @@ export const replaceWhyChooseUsAction = action(
   "replace-why-choose-us",
 );
 
-export const replaceValuePointsAction = action(
+export const replaceValuePointsAction = formAction(
   async (payload: ReplaceStorefrontListPayload): Promise<StorefrontMutationResult> => {
     "use server";
     return runStorefrontMutation(() => replaceValuePoints(payload));

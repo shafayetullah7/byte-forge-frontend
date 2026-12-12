@@ -1,6 +1,6 @@
 import { type Component, createSignal } from "solid-js";
 import { reconcile } from "solid-js";
-import { useNavigate, action, useAction } from "@solidjs/router";
+import { useNavigate, formAction, useAction } from "@solidjs/router";
 import { useI18n } from "~/i18n";
 import { MapPinIcon, ChevronLeftIcon } from "~/components/icons";
 import { createAddress, invalidateAllAddresses } from "~/lib/api/endpoints/buyer/address.api";
@@ -15,7 +15,7 @@ interface CreateAddressActionData {
     data: ReturnType<typeof buildBuyerAddressDto>;
 }
 
-const createAddressAction = action(async (input: CreateAddressActionData) => {
+const createAddressAction = formAction(async (input: CreateAddressActionData) => {
     "use server";
     try {
         await createAddress(input.data);

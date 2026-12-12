@@ -1,5 +1,5 @@
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { updatePlant, invalidateAllPlantCaches } from "~/lib/api/endpoints/seller/plants.api";
 import { invalidateInventory } from "~/lib/api/endpoints/seller/inventory.api";
 import type { PlantFormState } from "~/lib/types/plant-form";
@@ -15,7 +15,7 @@ export interface SavePlantSectionPayload {
   form: PlantFormState;
 }
 
-export const savePlantSectionAction = action(async (payload: SavePlantSectionPayload) => {
+export const savePlantSectionAction = formAction(async (payload: SavePlantSectionPayload) => {
   "use server";
   try {
     await updatePlant(payload.plantId, toUpdatePlantDto(payload.form, payload.sectionId === "careGuide"));

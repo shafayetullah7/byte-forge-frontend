@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import { followShop, unfollowShop } from "./shop-follow.api";
 import { shopFollowIntentSchema, validateFavoriteRequest } from "~/lib/favorites/favorites-contract";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
@@ -7,7 +7,7 @@ export type ShopFollowMutationResult =
   | { success: true; following: boolean }
   | { success: false; error: { message: string; statusCode?: number } };
 
-export const toggleShopFollowAction = action(
+export const toggleShopFollowAction = formAction(
   async (input: { slug: string; follow: boolean }): Promise<ShopFollowMutationResult> => {
     "use server";
     try {

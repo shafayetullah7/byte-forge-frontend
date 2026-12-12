@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   cancelOrder,
   confirmDelivery,
@@ -25,7 +25,7 @@ export interface SubmitReviewActionData {
   comment?: string;
 }
 
-export const cancelOrderAction = action(async (input: CancelOrderActionData) => {
+export const cancelOrderAction = formAction(async (input: CancelOrderActionData) => {
   "use server";
   try {
     await cancelOrder(input.orderId, input.reason);
@@ -36,7 +36,7 @@ export const cancelOrderAction = action(async (input: CancelOrderActionData) => 
   }
 }, "cancel-order-action");
 
-export const confirmDeliveryAction = action(async (input: ConfirmDeliveryActionData) => {
+export const confirmDeliveryAction = formAction(async (input: ConfirmDeliveryActionData) => {
   "use server";
   try {
     await confirmDelivery(input.orderId);
@@ -47,7 +47,7 @@ export const confirmDeliveryAction = action(async (input: ConfirmDeliveryActionD
   }
 }, "confirm-delivery-action");
 
-export const submitReviewAction = action(async (input: SubmitReviewActionData) => {
+export const submitReviewAction = formAction(async (input: SubmitReviewActionData) => {
   "use server";
   try {
     await createReview({

@@ -26,6 +26,7 @@ import {
   plantsUrlSearchParamsToSetterObject,
   plantsUrlStateFromPageSignals,
   serializePlantsUrlState,
+  type ParsedPlantsUrlState,
 } from "~/lib/plants/plants-url";
 
 const ITEMS_PER_PAGE = 12;
@@ -46,40 +47,45 @@ export const route = {
 export default function PlantsPage() {
   const { t } = useI18n();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [searchQuery, setSearchQuery] = createSignal("");
-  const [debouncedSearch, setDebouncedSearch] = createSignal("");
-  const [categoryId, setCategoryId] = createSignal("");
-  const [selectedTagIds, setSelectedTagIds] = createSignal<Set<string>>(new Set());
-  const [careDifficulty, setCareDifficulty] = createSignal("");
-  const [lightRequirement, setLightRequirement] = createSignal("");
-  const [wateringFrequency, setWateringFrequency] = createSignal("");
-  const [humidityLevel, setHumidityLevel] = createSignal("");
-  const [growthRate, setGrowthRate] = createSignal("");
-  const [minPrice, setMinPrice] = createSignal("");
-  const [maxPrice, setMaxPrice] = createSignal("");
-  const [inStockOnly, setInStockOnly] = createSignal(false);
-  const [sortBy, setSortBy] = createSignal("name");
-  const [sortOrder, setSortOrder] = createSignal<"asc" | "desc">("asc");
-  const [currentPage, setCurrentPage] = createSignal(1);
-  const [sidebarOpen, setSidebarOpen] = createSignal(false);
+  // Filter state is seeded from the URL with writable derived signals: SSR
+  // renders the requested filters/page, local edits stick until their own URL
+  // param changes, and back/forward resets them without an effect writing signals.
+  const urlState = createMemo(() => parsePlantsSearchParams(searchParams));
+  const fromUrl = <K extends Exclude<keyof ParsedPlantsUrlState, "selectedTagIds">>(key: K) =>
+    createMemo(() => urlState()[key]);
+  const urlSearch = fromUrl("search");
+  const urlCategoryId = fromUrl("categoryId");
+  const urlTagKey = createMemo(() => [...urlState().selectedTagIds].sort().join(","));
+  const urlCareDifficulty = fromUrl("careDifficulty");
+  const urlLightRequirement = fromUrl("lightRequirement");
+  const urlWateringFrequency = fromUrl("wateringFrequency");
+  const urlHumidityLevel = fromUrl("humidityLevel");
+  const urlGrowthRate = fromUrl("growthRate");
+  const urlMinPrice = fromUrl("minPrice");
+  const urlMaxPrice = fromUrl("maxPrice");
+  const urlInStockOnly = fromUrl("inStockOnly");
+  const urlSortBy = fromUrl("sortBy");
+  const urlSortOrder = fromUrl("sortOrder");
+  const urlPage = fromUrl("page");
 
-  createEffect(() => parsePlantsSearchParams(searchParams), (parsed) => {
-    setSearchQuery(parsed.search);
-    setDebouncedSearch(parsed.search);
-    setCategoryId(parsed.categoryId);
-    setSelectedTagIds(new Set(parsed.selectedTagIds));
-    setCareDifficulty(parsed.careDifficulty);
-    setLightRequirement(parsed.lightRequirement);
-    setWateringFrequency(parsed.wateringFrequency);
-    setHumidityLevel(parsed.humidityLevel);
-    setGrowthRate(parsed.growthRate);
-    setMinPrice(parsed.minPrice);
-    setMaxPrice(parsed.maxPrice);
-    setInStockOnly(parsed.inStockOnly);
-    setSortBy(parsed.sortBy);
-    setSortOrder(parsed.sortOrder);
-    setCurrentPage(parsed.page);
-  });
+  const [searchQuery, setSearchQuery] = createSignal(() => urlSearch());
+  const [debouncedSearch, setDebouncedSearch] = createSignal(() => urlSearch());
+  const [categoryId, setCategoryId] = createSignal(() => urlCategoryId());
+  const [selectedTagIds, setSelectedTagIds] = createSignal<Set<string>>(
+    () => new Set(urlTagKey() ? urlTagKey().split(",") : []),
+  );
+  const [careDifficulty, setCareDifficulty] = createSignal(() => urlCareDifficulty());
+  const [lightRequirement, setLightRequirement] = createSignal(() => urlLightRequirement());
+  const [wateringFrequency, setWateringFrequency] = createSignal(() => urlWateringFrequency());
+  const [humidityLevel, setHumidityLevel] = createSignal(() => urlHumidityLevel());
+  const [growthRate, setGrowthRate] = createSignal(() => urlGrowthRate());
+  const [minPrice, setMinPrice] = createSignal(() => urlMinPrice());
+  const [maxPrice, setMaxPrice] = createSignal(() => urlMaxPrice());
+  const [inStockOnly, setInStockOnly] = createSignal(() => urlInStockOnly());
+  const [sortBy, setSortBy] = createSignal<string>(() => urlSortBy());
+  const [sortOrder, setSortOrder] = createSignal<"asc" | "desc">(() => urlSortOrder());
+  const [currentPage, setCurrentPage] = createSignal(() => urlPage());
+  const [sidebarOpen, setSidebarOpen] = createSignal(false);
 
   createEffect(searchQuery, (query) => {
     const debounceTimer = setTimeout(() => {
@@ -92,7 +98,10 @@ export default function PlantsPage() {
     return () => clearTimeout(debounceTimer);
   });
 
-  createEffect(() => plantsUrlStateFromPageSignals({
+  // Push local filter edits to the URL. The current URL is read in the compute
+  // so it is consistent with the derived state (equal after back/forward).
+  createEffect(() => {
+    const state = plantsUrlStateFromPageSignals({
       debouncedSearch: debouncedSearch(),
       categoryId: categoryId(),
       selectedTagIds: selectedTagIds(),
@@ -107,14 +116,15 @@ export default function PlantsPage() {
       sortBy: sortBy() as NonNullable<PublicPlantFilter["sortBy"]>,
       sortOrder: sortOrder(),
       page: currentPage(),
-    }), (state) => {
-    const desired = serializePlantsUrlState(state).toString();
-    const current = canonicalPlantsQueryString(searchParams);
+    });
+    return {
+      state,
+      desired: serializePlantsUrlState(state).toString(),
+      current: canonicalPlantsQueryString(searchParams),
+    };
+  }, ({ state, desired, current }) => {
     if (desired === current) return;
-
-    setSearchParams(
-      plantsUrlSearchParamsToSetterObject(serializePlantsUrlState(state)),
-    );
+    setSearchParams(plantsUrlSearchParamsToSetterObject(serializePlantsUrlState(state)));
   });
 
   const filterParams = createMemo<PublicPlantFilter>(() => parsedPlantsUrlToFilter(plantsUrlStateFromPageSignals({

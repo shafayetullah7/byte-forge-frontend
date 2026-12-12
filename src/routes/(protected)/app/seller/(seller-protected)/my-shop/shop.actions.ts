@@ -1,4 +1,4 @@
-import { action } from "@solidjs/router";
+import { formAction } from "@solidjs/router";
 import {
   sellerShopApi,
   type UpdateAddressDto,
@@ -34,7 +34,7 @@ async function runShopMutation(
   }
 }
 
-export const updateAddressAction = action(
+export const updateAddressAction = formAction(
   async (data: UpdateAddressDto): Promise<ShopMutationResult> => {
     "use server";
     return runShopMutation(() => sellerShopApi.updateAddress(data));
@@ -42,7 +42,7 @@ export const updateAddressAction = action(
   "update-address-action",
 );
 
-export const updateContactAction = action(
+export const updateContactAction = formAction(
   async (data: UpdateContactDto): Promise<ShopMutationResult> => {
     "use server";
     return runShopMutation(() => sellerShopApi.updateContact(data));
@@ -50,7 +50,7 @@ export const updateContactAction = action(
   "update-contact-action",
 );
 
-export const updateBrandingAction = action(
+export const updateBrandingAction = formAction(
   async (data: { logoId?: string; bannerId?: string }): Promise<ShopMutationResult> => {
     "use server";
     return runShopMutation(() => sellerShopApi.updateBranding(data));
@@ -58,7 +58,7 @@ export const updateBrandingAction = action(
   "update-branding-action",
 );
 
-export const updateShopInfoAction = action(
+export const updateShopInfoAction = formAction(
   async (dto: UpdateShopInfoDto): Promise<ShopMutationResult> => {
     "use server";
     return runShopMutation(() => sellerShopApi.updateShopInfo(dto));
@@ -66,7 +66,7 @@ export const updateShopInfoAction = action(
   "update-shop-info",
 );
 
-export const submitShopForReviewAction = action(
+export const submitShopForReviewAction = formAction(
   async (dto: UpdateShopInfoDto): Promise<ShopMutationResult> => {
     "use server";
     return runShopMutation(() => sellerShopApi.submitForReview(dto));
@@ -74,7 +74,7 @@ export const submitShopForReviewAction = action(
   "submit-shop-for-review",
 );
 
-export const deleteShopAction = action(async (): Promise<ShopMutationResult> => {
+export const deleteShopAction = formAction(async (): Promise<ShopMutationResult> => {
   "use server";
   try {
     await sellerShopApi.delete();

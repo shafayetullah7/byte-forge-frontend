@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Show, createUniqueId, createMemo } from "solid-js";
+import { Show, createUniqueId, createMemo, omit } from "solid-js";
 import {
   fieldControlClass,
   fieldCounterIdle,
@@ -19,10 +19,9 @@ export interface TextareaProps extends JSX.TextareaHTMLAttributes<HTMLTextAreaEl
 }
 
 export default function Textarea(props: TextareaProps) {
-  const others = () => {
-    const { label: _label, error: _error, class: _class, required: _required, maxLength: _maxLength, minLength: _minLength, maxlength: _maxlength, minlength: _minlength, size: _size, id: _id, onInput: _onInput, ...attributes } = props;
-    return attributes;
-  };
+  // omit keeps the rest lazy: destructuring would read every getter,
+  // including children, creating a throwaway copy that breaks hydration.
+  const others = omit(props, "label", "error", "class", "required", "maxLength", "minLength", "maxlength", "minlength", "size", "id", "onInput");
 
   const generatedId = createUniqueId();
   const textareaId = () => props.id ?? generatedId;
@@ -83,7 +82,7 @@ export default function Textarea(props: TextareaProps) {
         <textarea
           id={textareaId()}
           class={textareaClass()}
-          {...others()}
+          {...others}
           required={props.required}
           maxlength={maxLength()}
           minlength={minLength()}

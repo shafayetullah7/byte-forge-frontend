@@ -1,7 +1,7 @@
 import { createSignal, For, Show, createMemo } from "solid-js";
 import { Errored } from "solid-js";
 import { normalizeBoundaryError } from "~/components/errors";
-import { action, useAction, useParams } from "@solidjs/router";
+import { formAction, useAction, useParams } from "@solidjs/router";
 import {
   ChatBubbleLeftRightIcon,
   CheckBadgeIcon,
@@ -15,7 +15,7 @@ import { formatDate } from "../helpers";
 import { getSellerProductReviews, reportSellerReview, invalidateSellerProductReviews } from "~/lib/api/endpoints/seller/reviews.api";
 import { normalizeApiError } from "~/lib/api/normalize-api-error";
 
-const reportReviewAction = action(
+const reportReviewAction = formAction(
   async (input: { productId: string; reviewId: string; reason: string; details?: string }) => {
     "use server";
     try {

@@ -3,7 +3,7 @@ import { getRequestEvent } from "@solidjs/web";
 import { verifySession, readOptionalSession } from "./session-verification";
 import { authUserSchema } from "~/lib/api/types/auth.types";
 import { confirmLocalLogout, clearAfterConfirmedLogout } from "./local-logout";
-import { query, action } from "@solidjs/router";
+import { query, formAction } from "@solidjs/router";
 import { authApi } from "~/lib/api/endpoints/user/auth.api";
 import { notifySessionChange } from "./session-sync";
 import { withBrowserRefreshLock } from "~/lib/api/browser-refresh-lock";
@@ -24,7 +24,7 @@ export const getSession = query(async () => {
   return verifySession(() => authApi.oidcCheck());
 }, "user-session");
 
-export const logoutAction = action(async (): Promise<{ success: boolean }> => {
+export const logoutAction = formAction(async (): Promise<{ success: boolean }> => {
   "use server";
   const success = await confirmLocalLogout(authApi.logout);
   if (!success) return { success: false };

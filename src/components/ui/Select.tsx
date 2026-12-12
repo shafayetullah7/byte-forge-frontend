@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, createUniqueId } from "solid-js";
+import { For, Show, createUniqueId, omit } from "solid-js";
 import {
   fieldControlClass,
   fieldError,
@@ -24,10 +24,9 @@ export interface SelectProps
 }
 
 export function Select(props: SelectProps) {
-  const rest = () => {
-    const { label: _label, options: _options, error: _error, class: _class, value: _value, id: _id, placeholder: _placeholder, required: _required, size: _size, ...attributes } = props;
-    return attributes;
-  };
+  // omit keeps the rest lazy: destructuring would read every getter,
+  // including children, creating a throwaway copy that breaks hydration.
+  const rest = omit(props, "label", "options", "error", "class", "value", "id", "placeholder", "required", "size");
   const generatedId = createUniqueId();
   const id = () => props.id ?? generatedId;
   const errorId = () => `${id()}-error`;
@@ -44,7 +43,7 @@ export function Select(props: SelectProps) {
         </label>
       </Show>
       <select
-        {...rest()}
+        {...rest}
         id={id()}
         value={props.value ?? ""}
         class={[fieldControlClass({ size: size(), error: !!props.error }), props.class]}
