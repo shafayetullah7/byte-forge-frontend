@@ -14,7 +14,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-CMD ["pnpm", "run", "dev"]
+# Bind beyond the container loopback so the published port is reachable.
+CMD ["pnpm", "run", "dev", "--host", "0.0.0.0"]
 
 FROM base AS builder
 

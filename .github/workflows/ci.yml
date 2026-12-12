@@ -14,7 +14,9 @@ env:
 
 jobs:
   ci:
+    name: Typecheck, lint, test, build, SSR and browser
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -22,6 +24,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-frontend
+
+      - name: Verify strict peer dependency resolution
+        run: |
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+          git diff --exit-code -- package.json pnpm-lock.yaml pnpm-workspace.yaml
 
       - name: Enforce dependency security on the committed lockfile
         run: node scripts/verify-dependency-security.mjs "$RUNNER_TEMP/dependency-audit" --enforce
@@ -35,9 +42,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Reject removed Solid 1 router submission API
+        run: |
+          if git grep -n -w useSubmission -- src; then
+            echo "::error::Legacy router submission API remains in application source"
+            exit 1
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then exit "$status"; fi
+          fi
+
       - name: Typecheck
         run: |
           pnpm exec tsc --version | grep -Fx 'Version 7.0.2'
+          pnpm exec tsc6 --version | grep -E '^Version 6\.'
           pnpm typecheck
           pnpm typecheck:compat
 
@@ -47,14 +65,120 @@ jobs:
       - name: Test
         run: pnpm run test:run
 
+      - name: Schema regression tests
+        run: node --test scripts/verify-candidate-schemas.mjs
+
       - name: Build
         env:
           VITE_API_BASE_URL: http://127.0.0.1:3005
-          VITE_SITE_URL: http://127.0.0.1:3000
+          VITE_SITE_URL: https://candidate.example.invalid
           VITE_APONIKA_REGISTER_URL: http://127.0.0.1:3011/register
           VITE_CLIENT_TIMEOUT: 30000
           VITE_SERVER_TIMEOUT: 10000
         run: pnpm build
 
+      - name: Verify production output
+        run: |
+          test -s dist/server/node.js
+          test -d dist/client
+          test -n "$(find dist/client -type f -name '*.js' -print -quit)"
+          test -n "$(find dist/client -type f -name '*.css' -print -quit)"
+          du -sh dist/client dist/server
+
+      - name: Audit filesystem route discovery
+        run: node scripts/audit-candidate-routes.mjs
+
+      - name: Inventory Solid 2 memo streaming choices
+        run: node scripts/audit-defer-stream.mjs
+
       - name: Built storefront authorization smoke
+        timeout-minutes: 3
         run: node scripts/verify-client-auth-runtime.mjs
+
+      - name: Prepare isolated browser test runner
+        timeout-minutes: 3
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.51.0
+          command -v google-chrome
+          google-chrome --version
+
+      - name: Verify server functions, middleware, SSR and browser hydration
+        timeout-minutes: 5
+        env:
+          CANDIDATE_BROWSER_MODULE: ${{ runner.temp }}/browser/node_modules/playwright/index.mjs
+        run: node scripts/verify-candidate-server.mjs
+
+  container:
+    name: Production container
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build production image
+        timeout-minutes: 10
+        run: |
+          docker build --target production \
+            --build-arg VITE_API_BASE_URL=http://127.0.0.1:3005 \
+            --build-arg VITE_SITE_URL=https://candidate.example.invalid \
+            -t byteforge-frontend:ci .
+          docker image inspect byteforge-frontend:ci --format '{{.Size}}'
+
+      - name: Verify production runtime isolation
+        run: |
+          docker run --rm --entrypoint sh byteforge-frontend:ci -ec '
+            test "$(id -u)" != 0
+            test ! -d src
+            test ! -d .output
+            test ! -e node_modules/typescript
+            test ! -e node_modules/vite
+            test -s dist/server/node.js
+            test -d dist/client
+            test "$(node --version)" = v26.14.0
+          '
+
+      - name: Verify HTTP contract inside production container
+        timeout-minutes: 4
+        env:
+          CANDIDATE_DOCKER_IMAGE: byteforge-frontend:ci
+        run: node scripts/verify-candidate-server.mjs
+
+  architecture:
+    name: Static architecture inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Inspect source without installing dependencies
+        run: node scripts/capture-architecture-inventory.mjs | tee "$RUNNER_TEMP/architecture-inventory.json"
+      - name: Check removed fixture references in source and tests
+        run: node scripts/verify-removed-fixtures.mjs
+      - name: Inspect static module graph
+        run: node scripts/inspect-module-graph.mjs | tee "$RUNNER_TEMP/module-graph.json"
+      - name: Inventory security-sensitive source sinks
+        run: node scripts/audit-security-sinks.mjs | tee "$RUNNER_TEMP/security-sinks.json"
+      - name: Preserve architecture inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: architecture-inventory
+          path: |
+            ${{ runner.temp }}/architecture-inventory.json
+            ${{ runner.temp }}/module-graph.json
+            ${{ runner.temp }}/security-sinks.json

@@ -16,7 +16,7 @@ const fixture = createServer((request, response) => {
 });
 fixture.listen(3005, "127.0.0.1");
 await once(fixture, "listening");
-const app = spawn(process.execPath, [".output/server/index.mjs"], {
+const app = spawn(process.execPath, ["dist/server/node.js"], {
   env: { ...process.env, HOST: "127.0.0.1", PORT: "3000", NODE_ENV: "production" },
   stdio: "inherit",
 });
